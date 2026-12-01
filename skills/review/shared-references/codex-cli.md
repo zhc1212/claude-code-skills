@@ -19,8 +19,9 @@ Pick the row by what the call does (Dr.Z, 2026-11-28):
   call outside any skill, picks its row here. An explicit request from the user
   overrides the table.
 - Pass both on every call, resume included: a call without them runs on the config
-  default, `gpt-6.2-sol` at medium (CLI 0.167.0, tested 2026-11-22). A resume may
-  change row, e.g. a brainstorm thread resumed for a review.
+  default in `$CODEX_HOME/config.toml`, `gpt-6.2-sol` at high since 2026-12-01
+  (medium before; CLI 0.171.0, live call), so an astra step that omits them drops to
+  sol. A resume may change row, e.g. a brainstorm thread resumed for a review.
 - `gpt-6.2-sol` at `high` takes images through `-i` (CLI 0.171.0, live call 2026-12-01).
 
 New thread. It prints the `threadId`, and Codex's reply goes to the `-o` file:

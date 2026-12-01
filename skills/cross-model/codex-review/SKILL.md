@@ -328,7 +328,7 @@ then only the items they accept as real debt go out.
 `-c model_reasoning_effort=high` before `exec`, add the shared reference's `$LEAN`
 flags and `skills.include_instructions=false`; leave the sandbox at its default
 (`../shared-references/codex-cli.md`). A bare `reasoning_effort` key is silently
-ignored (live call, 2026-09-04), so the call runs at the config default, `medium`.
+ignored (live call, 2026-09-04), so the call runs at the config default (`codex-cli.md`).
 Use `high`, the review row of the scenario table there; go higher only when the user
 asks. `gpt-6.2-sol` at `high` answered a live call on 2026-12-01; an unsupported model name returns HTTP 400 rather than falling back,
 so that error means the pin needs updating, not a transient failure.

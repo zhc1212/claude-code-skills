@@ -428,7 +428,7 @@ When loop ends (positive assessment or max rounds):
 
 - **Large file handling**: If the Write tool fails due to file size, immediately retry using Bash (`cat << 'EOF' > file`) to write in chunks. Do NOT ask the user for permission — just do it silently.
 
-- ALWAYS set `config: {"model_reasoning_effort": "high"}` — without it the call runs at the config default, `medium`, and the key must be `model_reasoning_effort` (a bare `reasoning_effort` is silently ignored)
+- ALWAYS set `config: {"model_reasoning_effort": "high"}` — without it the call runs at the config default (`shared-references/codex-cli.md`), and the key must be `model_reasoning_effort` (a bare `reasoning_effort` is silently ignored)
 - Save threadId from first call, use `codex exec resume` for subsequent rounds
 - **Anti-hallucination citations**: When adding references during fixes, NEVER fabricate BibTeX. Use the same DBLP → CrossRef → `[VERIFY]` chain as `/paper-write`: (1) `curl -s "https://dblp.org/search/publ/api?q=TITLE&format=json"` → get key → `curl -s "https://dblp.org/rec/{key}.bib"`, (2) if not found, `curl -sLH "Accept: application/x-bibtex" "https://doi.org/{doi}"`, (3) if both fail, mark with `% [VERIFY]`. Do NOT generate BibTeX from memory.
 - Be honest — include negative results and failed experiments

@@ -106,7 +106,7 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "0e197f3aa01539daccc81bfc7f98f8db23e156f96f847ac961939387dc599121"
+      "installed_skill_sha256": "304cd6aa5b4511c7a6738cb96743ec03b65adc75cf49a9d71c56ec9df2b04912"
     },
     {
       "name": "autoresearch",
@@ -201,7 +201,7 @@
       "name": "codex-review",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "0bac2b9b4b04508d013cecfe99c24b73b5cea3280d584048bd10c04b41525754"
+      "installed_skill_sha256": "479949ba3ebe1b49f4e599c14506d260dd38d2eaf12f72ab6cff94e4a441e0b9"
     },
     {
       "name": "codex-skill-optimizer",

@@ -284,7 +284,9 @@ multi-round discussion; the skills still pinned astra at xhigh on every call.
   Phase 2 idea generation (now pinned there, so the sol `REVIEWER_MODEL` that `idea-discovery` passes down does not
   reach it), and `codex-skill-optimizer`'s own calls. That skill's craftsmanship standard for other skills now asks
   for the table's row instead of `xhigh`.
-- `codex-review` and `auto-review-loop` said a missing effort falls back to `low`; the config default is `medium`.
+- `codex-review` and `auto-review-loop` said a missing effort falls back to `low`; the config default was `medium`.
+  Later on 2026-12-01 Dr.Z raised it to `high` in `$CODEX_HOME/config.toml` (a bare call then ran on
+  `gpt-6.2-sol` / `high`), and the skills now point at `codex-cli.md` for the default instead of naming it.
 - Verified: a live call through the new template with `-m gpt-6.2-sol`, `high` and `-i` a PNG answered in 11 s, and
   the Codex session log recorded `gpt-6.2-sol` / `high` (CLI 0.171.0, 2026-12-01).
 
