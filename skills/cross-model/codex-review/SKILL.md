@@ -219,9 +219,9 @@ not-merging, not a PR comment.
 
 ```
 codex exec:
-  model: gpt-6.2-astra
+  model: gpt-6.2-sol
   cwd: <the tree from the snapshot — the worktree, not the primary checkout>
-  config: {"model_reasoning_effort": "xhigh"}
+  config: {"model_reasoning_effort": "high"}
   prompt: |
     Adversarial code review, round 1. You have read access to this repo — read
     what you need; nothing has been curated for you.
@@ -325,12 +325,12 @@ then only the items they accept as real debt go out.
 ## Codex CLI
 
 **Call shape.** Pass the model as `-m`, the tree as `-C`, and reasoning effort as
-`-c model_reasoning_effort=xhigh` before `exec`, add the shared reference's `$LEAN`
+`-c model_reasoning_effort=high` before `exec`, add the shared reference's `$LEAN`
 flags and `skills.include_instructions=false`; leave the sandbox at its default
 (`../shared-references/codex-cli.md`). A bare `reasoning_effort` key is silently
-ignored, leaving the model default `low` — verified by a live call on 2026-09-04. Use `xhigh`; reserve
-`max`/`ultra` for genuinely subtle code. `gpt-6.2-astra` answered a live call on
-2026-11-20; an unsupported model name returns HTTP 400 rather than falling back,
+ignored (live call, 2026-09-04), so the call runs at the config default, `medium`.
+Use `high`, the review row of the scenario table there; go higher only when the user
+asks. `gpt-6.2-sol` at `high` answered a live call on 2026-12-01; an unsupported model name returns HTTP 400 rather than falling back,
 so that error means the pin needs updating, not a transient failure.
 
 **On failure before any edit**: tell the user, offer a Claude-only review, and

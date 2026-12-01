@@ -146,7 +146,7 @@ Send via `codex exec` with `model: gpt-6.2-astra` and `config: {"model_reasoning
 - Confidence calibration on findings
 - Blind independence in cross-model protocols
 - Evidence-grounded claims with falsifiers
-- `xhigh` reasoning, threadId for follow-up
+- Model and effort from the scenario table in `shared-references/codex-cli.md`, threadId for follow-up
 - Edge case handling, cross-file consistency
 
 ### Task
@@ -219,7 +219,7 @@ Score across 10 dimensions. Mark dimensions as N/A when they don't apply
 | Cross-File Consistency | References align with SKILL.md, shared terminology |
 | Safety | Secrets, consent, destructive operations |
 | Follow-Up | threadId preserved, follow-up modes documented |
-| Codex Integration | xhigh config, error handling, initial failure path |
+| Codex Integration | model and effort match the `codex-cli.md` scenario table, error handling, initial failure path |
 | Craftsmanship | Line count, progressive disclosure, organization |
 
 For each dimension: score 1-10, note issues found. Fix all issues
@@ -263,8 +263,9 @@ boundaries referencing sibling skills.
 without reasoning. Progressive structure (high at boundaries, light in
 middle). Evidence-grounded claims with confidence + falsifiers.
 
-**Codex CLI**: calls follow `shared-references/codex-cli.md`: `model: gpt-6.2-astra`,
-`config: {"model_reasoning_effort": "xhigh"}`, and `codex exec resume` with the
+**Codex CLI**: calls follow `shared-references/codex-cli.md`: model and effort from
+its scenario table (`gpt-6.2-sol` at `high` for review, `gpt-6.2-astra` at `xhigh`
+only for deep brainstorming and multi-round discussion), and `codex exec resume` with the
 saved threadId for follow-ups. Handle initial connection failure.
 
 **Organization**: SKILL.md under 500 lines. Reference files for domain
@@ -272,7 +273,7 @@ detail, categories, templates. Lean body, rich references.
 
 ## Codex CLI
 
-- **First call**: `codex exec` with `model: gpt-6.2-astra` and `config: {"model_reasoning_effort": "xhigh"}`
+- **First call**: `codex exec` with `model: gpt-6.2-astra` and `config: {"model_reasoning_effort": "xhigh"}`, the discussion row of `../shared-references/codex-cli.md` (blind review plus debate rounds)
 - **Follow-ups**: `codex exec resume` with saved `threadId`
 - On Codex CLI error: tell user, offer Claude-only audit (still valuable, just
   not cross-model validated)

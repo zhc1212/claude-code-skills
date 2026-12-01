@@ -18,8 +18,8 @@ Autonomously iterate: review → implement fixes → re-review, until the extern
 - MAX_ROUNDS = 4
 - POSITIVE_THRESHOLD: score >= 6/10, or verdict contains "accept", "sufficient", "ready for submission"
 - REVIEW_DOC: `review-stage/AUTO_REVIEW.md` (cumulative log) *(fall back to `./AUTO_REVIEW.md` for legacy projects)*
-- REVIEWER_MODEL = `gpt-6.2-astra` — Model used via Codex CLI. Must be an OpenAI model (e.g., `gpt-6.2-astra`, `gpt-5.6-sol`, `gpt-5.5`)
-- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (xhigh). Override with `— reviewer: oracle-pro` for GPT-5.6-sol via Oracle MCP. See `shared-references/reviewer-routing.md`.
+- REVIEWER_MODEL = `gpt-6.2-sol` — Model used via Codex CLI. Must be an OpenAI model (e.g., `gpt-6.2-sol`, `gpt-6.2-astra`)
+- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (`gpt-6.2-sol`, high). Override with `— reviewer: oracle-pro` for GPT-5.6-sol via Oracle MCP. See `shared-references/reviewer-routing.md`.
 - **OUTPUT_DIR = `review-stage/`** — All review-stage outputs go here. Create the directory if it doesn't exist.
 - **HUMAN_CHECKPOINT = false** — When `true`, pause after each round's review (Phase B) and present the score + weaknesses to the user. Wait for user input before proceeding to Phase C. The user can: approve the suggested fixes, provide custom modification instructions, skip specific fixes, or stop the loop early. When `false` (default), the loop runs fully autonomously.
 - **COMPACT = false** — When `true`, (1) read `EXPERIMENT_LOG.md` and `findings.md` instead of parsing full logs on session recovery, (2) append key findings to `findings.md` after each round.
@@ -91,7 +91,7 @@ Send comprehensive context to the external reviewer:
 ```
 codex exec:
   model: REVIEWER_MODEL
-  config: {"model_reasoning_effort": "xhigh"}
+  config: {"model_reasoning_effort": "high"}
   prompt: |
     [Round N/MAX_ROUNDS of autonomous review loop]
 
@@ -117,7 +117,7 @@ Same as medium, but **prepend Reviewer Memory** to the prompt:
 ```
 codex exec:
   model: REVIEWER_MODEL
-  config: {"model_reasoning_effort": "xhigh"}
+  config: {"model_reasoning_effort": "high"}
   prompt: |
     [Round N/MAX_ROUNDS of autonomous review loop]
 
@@ -248,7 +248,7 @@ Send Claude's rebuttal back to GPT for a ruling:
 ```
 codex exec resume:
   threadId: [saved]
-  config: {"model_reasoning_effort": "xhigh"}
+  config: {"model_reasoning_effort": "high"}
   prompt: |
     The author rebuts your review:
 
@@ -428,7 +428,7 @@ When loop ends (positive assessment or max rounds):
 
 - **Large file handling**: If the Write tool fails due to file size, immediately retry using Bash (`cat << 'EOF' > file`) to write in chunks. Do NOT ask the user for permission — just do it silently.
 
-- ALWAYS set `config: {"model_reasoning_effort": "xhigh"}` — the model's own default is `low`, and the key must be `model_reasoning_effort` (a bare `reasoning_effort` is silently ignored)
+- ALWAYS set `config: {"model_reasoning_effort": "high"}` — without it the call runs at the config default, `medium`, and the key must be `model_reasoning_effort` (a bare `reasoning_effort` is silently ignored)
 - Save threadId from first call, use `codex exec resume` for subsequent rounds
 - **Anti-hallucination citations**: When adding references during fixes, NEVER fabricate BibTeX. Use the same DBLP → CrossRef → `[VERIFY]` chain as `/paper-write`: (1) `curl -s "https://dblp.org/search/publ/api?q=TITLE&format=json"` → get key → `curl -s "https://dblp.org/rec/{key}.bib"`, (2) if not found, `curl -sLH "Accept: application/x-bibtex" "https://doi.org/{doi}"`, (3) if both fail, mark with `% [VERIFY]`. Do NOT generate BibTeX from memory.
 - Be honest — include negative results and failed experiments
@@ -444,7 +444,7 @@ When loop ends (positive assessment or max rounds):
 ```
 codex exec resume:
   threadId: [saved from round 1]
-  config: {"model_reasoning_effort": "xhigh"}
+  config: {"model_reasoning_effort": "high"}
   prompt: |
     [Round N update]
 

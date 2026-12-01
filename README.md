@@ -266,6 +266,28 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## Codex model and effort by scenario — v1.0.44
+
+Fixed on 2026-12-01 after Dr.Z asked which model and effort Codex calls use. Dr.Z's rule of 2026-11-28 is
+`gpt-6.2-sol` at `high` for ordinary Codex work and `gpt-6.2-astra` at `xhigh` only for deep brainstorming and
+multi-round discussion; the skills still pinned astra at xhigh on every call.
+
+- `shared-references/codex-cli.md` opens with a scenario table: review, verification, correctness checks, debugging
+  and extraction run on sol at high; the debates, idea generation and `codex-skill-optimizer`'s blind review and
+  debate run on astra at xhigh; sol at high when unsure. Its command templates take `<model>` and `<effort>`, and
+  every call, resume included, passes both.
+- Moved to sol at high: `codex-review`, `codex-paper-adversary`, `codex-experiment-critic`, `codex-debug-pair`,
+  `research-review`, `auto-review-loop`, `auto-paper-improvement-loop`, `experiment-bridge`, `novelty-check`,
+  `figure-audit`, `paper-plan`, `paper-write`, `paper-figure`, and the reviewer text in `paper-writing`,
+  `research-pipeline` and `research-lit`.
+- Kept on astra at xhigh: the debates in `debate-protocol.md` (`codex-debate`, `tri-debate`), `idea-creator`'s
+  Phase 2 idea generation (now pinned there, so the sol `REVIEWER_MODEL` that `idea-discovery` passes down does not
+  reach it), and `codex-skill-optimizer`'s own calls. That skill's craftsmanship standard for other skills now asks
+  for the table's row instead of `xhigh`.
+- `codex-review` and `auto-review-loop` said a missing effort falls back to `low`; the config default is `medium`.
+- Verified: a live call through the new template with `-m gpt-6.2-sol`, `high` and `-i` a PNG answered in 11 s, and
+  the Codex session log recorded `gpt-6.2-sol` / `high` (CLI 0.171.0, 2026-12-01).
+
 ## Add paperbanana — v1.0.43
 
 Installed on 2026-11-25 at Dr.Z's request.

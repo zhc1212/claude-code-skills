@@ -5,7 +5,7 @@ argument-hint: [topic-or-scope]
 allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, Agent
 ---
 
-# Research Review via Codex CLI (xhigh reasoning)
+# Research Review via Codex CLI (high reasoning)
 
 > Codex calls (`codex exec`, `codex exec resume`) follow `../shared-references/codex-cli.md`.
 
@@ -13,8 +13,8 @@ Get a multi-round critical review of research work from an external LLM at high 
 
 ## Constants
 
-- REVIEWER_MODEL = `gpt-6.2-astra` — Model used via Codex CLI. Must be an OpenAI model (e.g., `gpt-6.2-astra`, `gpt-5.6-sol`, `gpt-5.5`)
-- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (xhigh). Override with `— reviewer: oracle-pro` for GPT-5.6-sol Pro via Oracle MCP. See `shared-references/reviewer-routing.md`.
+- REVIEWER_MODEL = `gpt-6.2-sol` — Model used via Codex CLI. Must be an OpenAI model (e.g., `gpt-6.2-sol`, `gpt-6.2-astra`)
+- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (`gpt-6.2-sol`, high). Override with `— reviewer: oracle-pro` for GPT-5.6-sol Pro via Oracle MCP. See `shared-references/reviewer-routing.md`.
 
 ## Context: $ARGUMENTS
 
@@ -32,12 +32,12 @@ Before calling the external reviewer, compile a comprehensive briefing:
 3. Identify: core claims, methodology, key results, known weaknesses
 
 ### Step 2: Initial Review (Round 1)
-Send a detailed prompt at xhigh reasoning:
+Send a detailed prompt at high reasoning:
 
 ```
 codex exec:
   model: REVIEWER_MODEL
-  config: {"model_reasoning_effort": "xhigh"}
+  config: {"model_reasoning_effort": "high"}
   prompt: |
     [Full research context + specific questions]
     Please act as a senior ML reviewer (NeurIPS/ICML level). Identify:
@@ -81,7 +81,7 @@ Update project memory/notes with key review conclusions.
 
 ## Key Rules
 
-- ALWAYS use `config: {"model_reasoning_effort": "xhigh"}` for reviews
+- ALWAYS use `config: {"model_reasoning_effort": "high"}` for reviews
 - Send comprehensive context in Round 1 — the external model cannot read your files
 - Be honest about weaknesses — hiding them leads to worse feedback
 - Push back on criticisms you disagree with, but accept valid ones

@@ -13,7 +13,7 @@ Check whether a proposed method/idea has already been done in the literature: **
 
 ## Constants
 
-- REVIEWER_MODEL = `gpt-6.2-astra` — Model used via Codex CLI. Must be an OpenAI model (e.g., `gpt-6.2-astra`, `gpt-5.6-sol`, `gpt-5.5`)
+- REVIEWER_MODEL = `gpt-6.2-sol` — Model used via Codex CLI. Must be an OpenAI model (e.g., `gpt-6.2-sol`, `gpt-6.2-astra`)
 
 ## Instructions
 
@@ -43,10 +43,10 @@ For EACH core claim, search using ALL available sources:
 3. **Read abstracts**: For each potentially overlapping paper, WebFetch its abstract and related work section
 
 ### Phase C: Cross-Model Verification
-Call REVIEWER_MODEL via Codex CLI (`codex exec`) at xhigh reasoning:
+Call REVIEWER_MODEL via Codex CLI (`codex exec`) at high reasoning:
 ```
 model: REVIEWER_MODEL
-config: {"model_reasoning_effort": "xhigh"}
+config: {"model_reasoning_effort": "high"}
 ```
 Prompt should include:
 - The proposed method description

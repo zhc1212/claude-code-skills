@@ -5,26 +5,42 @@ A skill step written as `codex exec` (with `model`, `config`, `prompt`) starts a
 new thread; one written as `codex exec resume` (with `threadId`, `prompt`)
 continues an existing thread.
 
+## Model and effort
+
+Pick the row by what the call does (Dr.Z, 2026-11-28):
+
+| The call does | Model | Effort |
+|---|---|---|
+| Ordinary work: code and claim review, verification, correctness checks, debugging, extraction, critique of a paper, plan, figure or experiment design | `gpt-6.2-sol` | `high` |
+| Deep brainstorming and multi-round discussion: the debates in `debate-protocol.md`, idea generation, `codex-skill-optimizer`'s blind review and debate | `gpt-6.2-astra` | `xhigh` |
+
+- When unsure, use `gpt-6.2-sol` at `high`.
+- Skill steps name their row's model and effort. A step that names neither, and a
+  call outside any skill, picks its row here. An explicit request from the user
+  overrides the table.
+- Pass both on every call, resume included: a call without them runs on the config
+  default, `gpt-6.2-sol` at medium (CLI 0.167.0, tested 2026-11-22). A resume may
+  change row, e.g. a brainstorm thread resumed for a review.
+- `gpt-6.2-sol` at `high` takes images through `-i` (CLI 0.171.0, live call 2026-12-01).
+
 New thread. It prints the `threadId`, and Codex's reply goes to the `-o` file:
 
 ```bash
 LEAN="--disable multi_agent --disable apps --disable plugins --disable browser_use \
   --disable computer_use --disable image_generation --disable goals --disable tool_suggest \
   --disable skill_search --disable in_app_browser"
-codex -c model_reasoning_effort=xhigh -c skills.include_instructions=false \
-  exec $LEAN --json --skip-git-repo-check -m gpt-6.2-astra \
+codex -c model_reasoning_effort=<effort> -c skills.include_instructions=false \
+  exec $LEAN --json --skip-git-repo-check -m <model> \
   -o /tmp/codex-reply.md - <<'PROMPT' | jq -r 'select(.type=="thread.started").thread_id'
 <prompt>
 PROMPT
 ```
 
-Follow-up in the same thread. Repeat the first call's model and effort: a resume
-without them runs on the config default, `gpt-6.2-sol` at medium (CLI 0.167.0,
-tested 2026-11-22):
+Follow-up in the same thread, with this step's model and effort:
 
 ```bash
-codex -c model_reasoning_effort=xhigh -c skills.include_instructions=false \
-  exec resume <threadId> -m gpt-6.2-astra $LEAN --json --skip-git-repo-check \
+codex -c model_reasoning_effort=<effort> -c skills.include_instructions=false \
+  exec resume <threadId> -m <model> $LEAN --json --skip-git-repo-check \
   -o /tmp/codex-reply.md - <<'PROMPT' >/dev/null
 <prompt>
 PROMPT
