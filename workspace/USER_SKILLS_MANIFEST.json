@@ -99,14 +99,14 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "77554812444331e2664e85389e78a7538360e1eecc51e1c7cb9df1ff2e00d7c7"
+      "installed_skill_sha256": "8e95cfb610e1e1be6e20379e420761d7dd9a1d2e91ccace45ac97465b017801c"
     },
     {
       "name": "auto-review-loop",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "304cd6aa5b4511c7a6738cb96743ec03b65adc75cf49a9d71c56ec9df2b04912"
+      "installed_skill_sha256": "91a0a9f71f702159139c1cedee52284761b11ad3737d30f6f78ee60ad12b2bff"
     },
     {
       "name": "autoresearch",
@@ -183,31 +183,31 @@
       "name": "codex-debug-pair",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "809b41f6e0e1facc5bb3230c371e3a7e74c6e1fe24bd1ef8e3a66b48adf51e5b"
+      "installed_skill_sha256": "0e1167cfd2378a3480deaee7d8faf63c8395a13028d5563589e60be92945416d"
     },
     {
       "name": "codex-experiment-critic",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "2684b6734e2083b72e3db3c15bf3c01193395dfd77ac163922e3660b8f28bd11"
+      "installed_skill_sha256": "e7d9a4a00d97f9ca75f576116b0c93476d6bef8dda9e866334833ec0005f1dc6"
     },
     {
       "name": "codex-paper-adversary",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "7b18df547c1b508b97c8f2aaf28429d4cea8e7576fc4898a396223e78f9a8af5"
+      "installed_skill_sha256": "601d86e905936c2d4c6010aa0cd92485a2f47e452c47261e73ce913473a40916"
     },
     {
       "name": "codex-review",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "479949ba3ebe1b49f4e599c14506d260dd38d2eaf12f72ab6cff94e4a441e0b9"
+      "installed_skill_sha256": "03de8ecf043bd7206fc4ed2d2a783eb086df9df318463015aedab367f7127344"
     },
     {
       "name": "codex-skill-optimizer",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "f8a81dc34cb6d23ef47fc14640b6daa96534bee9702087c295f38f2971fc85f1"
+      "installed_skill_sha256": "30664cb6ab822e7406b573f376b127a14b530b90249e7502c90123e8b1ba281c"
     },
     {
       "name": "collect-results",
@@ -298,13 +298,13 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "e2dc0fc533cc08b947ac4a5fb77bba9890e15aeecb0e7ae8a0aea35c3ee5b597"
+      "installed_skill_sha256": "f450e0dfd0a07c5a602744de103b1126232ed9d2e0d69a5d24a50ea65e3e5740"
     },
     {
       "name": "figure-audit",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "bf5977ccb4fa1f7c4af4cedb48519afeadc0189844c42336bf6e355b54684dc8"
+      "installed_skill_sha256": "18556dbe868cc2b18623af6a447e932cb333951a2899bfb7558c93d8c33761aa"
     },
     {
       "name": "figure-designer",
@@ -529,14 +529,14 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "866feb62323af7d4c8a4fda6a3d497a1c90d09cc818d3dcf4f5c37b194281a55"
+      "installed_skill_sha256": "c4a8dd2d4bd9d827975d0eb4edc2256b1175f8aef989d49ec3458438bcea533f"
     },
     {
       "name": "idea-discovery",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "6f13d4c638b063533b807443488789494efab05f31364bfb53c93965ad391cdd"
+      "installed_skill_sha256": "27ca2990dab8adc85fecb59aafaf3b7c78e265305069260b95bf75eb93095ced"
     },
     {
       "name": "idea-evaluator",
@@ -628,7 +628,7 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "fdccc7fcfea723f9c56a11bb4287bf8c75c680c5f6183e9e4c5b35b7f51b5004"
+      "installed_skill_sha256": "a1a09dcd4755e88d8efc48e2c57a99f70f303165441c289eb9a0c03bedbddc24"
     },
     {
       "name": "oral-paragraph-audit",
@@ -649,7 +649,7 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "7e379706bfe1eaef802e3fbbed19fb6ad4d4c3eebe24e92832f9249f0f76517c"
+      "installed_skill_sha256": "86f8ca3a508e2334e7160bbdf8bd52b72a517d9baf52d19b6559114a0ee4e999"
     },
     {
       "name": "paper-illustration",
@@ -663,7 +663,7 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "f044a85de5720fa87f959eac3ffbb23034f7f94e6f4d20c78e4d12dd5d33f6ae"
+      "installed_skill_sha256": "a2d4703f9a93db040972f6eecf5221f11da87cd58f6df8c19ab13ba010640fe5"
     },
     {
       "name": "paper-polish",
@@ -684,7 +684,7 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "4cccef011955ddd40ad0b921e83432160e37fc0e4f90ae602c9666d67a4b59de"
+      "installed_skill_sha256": "cd13296d6aa196e2f944e8dfb5d7aaef5fcec91828af7c22c24a3c049fb067b8"
     },
     {
       "name": "paper-writer",
@@ -699,7 +699,7 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "aeb9f6e53ae7ced0119c304edd9c7b45518b8b17530f39db9587d6a2d78e6be7"
+      "installed_skill_sha256": "94f5ce452c29b39bd9982a8e7ce23ac97c13f4ff4e62f23830955015cb13d75d"
     },
     {
       "name": "paperbanana",
@@ -752,7 +752,7 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "05dc786ec03159db72d0f61681a5d722ce73f46987b14b4f51f481276aa100aa"
+      "installed_skill_sha256": "96422321c56bcb1e0d5c64bb0f8cd50bd3ae138a03f99ec7200bec51bc4150e5"
     },
     {
       "name": "research-paper-writing",
@@ -767,14 +767,14 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "90b07dfdf4b39dfb87224a3b8bbf15159058faf6dbdd4ae4ab3ea64707520d03"
+      "installed_skill_sha256": "2fa5f2a65784fb295896a2482dec20e05c49733664f6e03c9b1e47b790d8e2e2"
     },
     {
       "name": "research-review",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "9ca49f347eacf70109dc0e6a3503db56967cf374d6e8eb7f0657c66a174c8335"
+      "installed_skill_sha256": "1e11d9ff56f8896e7edd7fa7178b95ea93914b6aa17386ec269bc17c62e481f8"
     },
     {
       "name": "retro",

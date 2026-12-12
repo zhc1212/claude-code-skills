@@ -13,8 +13,8 @@ Get a multi-round critical review of research work from an external LLM at high 
 
 ## Constants
 
-- REVIEWER_MODEL = `gpt-6.2-sol` — Model used via Codex CLI. Must be an OpenAI model (e.g., `gpt-6.2-sol`, `gpt-6.2-astra`)
-- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (`gpt-6.2-sol`, high). Override with `— reviewer: oracle-pro` for GPT-5.6-sol Pro via Oracle MCP. See `shared-references/reviewer-routing.md`.
+- REVIEWER_MODEL = `gpt-6.3-astra` — Model used via Codex CLI. Must be an OpenAI model (e.g., `gpt-6.3-astra`, `gpt-6.2-sol`)
+- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (`gpt-6.3-astra`, high). Override with `— reviewer: oracle-pro` for GPT-5.6-sol Pro via Oracle MCP. See `shared-references/reviewer-routing.md`.
 
 ## Context: $ARGUMENTS
 

@@ -13,13 +13,13 @@ calibrated confidence to ensure reasoning quality, not just persuasive prose.
 
 | | Codex | Carbon |
 |---|---|---|
-| Model | `gpt-6.2-astra`, `model_reasoning_effort` `xhigh` | Gemini 4 Carbon, effort `high` |
-| First call | [`codex-cli.md`](codex-cli.md): `codex exec` with `model: gpt-6.2-astra`, `config: {"model_reasoning_effort": "xhigh"}` and, for a repository topic, `cwd: <repository root>` | [`agy-cli.md`](agy-cli.md): its call form, without `--conversation` |
+| Model | `gpt-6.3-astra`, `model_reasoning_effort` `xhigh` | Gemini 4 Carbon, effort `high` |
+| First call | [`codex-cli.md`](codex-cli.md): `codex exec` with `model: gpt-6.3-astra`, `config: {"model_reasoning_effort": "xhigh"}` and, for a repository topic, `cwd: <repository root>` | [`agy-cli.md`](agy-cli.md): its call form, without `--conversation` |
 | Later calls | `codex exec resume` with the saved `threadId` | the same call form with `--conversation <conversation_id>` |
 | Read-only line | `Read-only: analyse and report; do not create, modify, or delete any file.` | the read-only line in `agy-cli.md` |
 | Exchange files | `thread_id`; `r{N}-codex.md` (the `-o` file) | `conversation_id`; `r{N}-agy.json`, its `.response` saved as `r{N}-agy.md` |
 | Ledger label | `X:` | `G:` |
-| Record line | `Codex: gpt-6.2-astra, xhigh, thread {threadId}` | `agy: gemini-4-carbon, high, conversation {conversation_id}` |
+| Record line | `Codex: gpt-6.3-astra, xhigh, thread {threadId}` | `agy: gemini-4-carbon, high, conversation {conversation_id}` |
 | Evidence access | opens the repository through `cwd` | opens files only by exact path; see "Evidence access" in `agy-cli.md` |
 
 Claude's ledger label is `C:`. Every prompt to an opponent, first and follow-up, carries its read-only line (the

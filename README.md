@@ -266,6 +266,27 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## Codex calls move to gpt-6.3-astra — v1.0.45
+
+Changed on 2026-12-12 after GPT-6.3 Astra launched in Codex (2026-12-11) with three times the GPT-6.2 Astra usage.
+Dr.Z chose Astra for all Codex work, replacing the 2026-11-28 split that sent ordinary work to sol.
+
+- `shared-references/codex-cli.md`: ordinary work runs on `gpt-6.3-astra` at high, brainstorms and debates on
+  `gpt-6.3-astra` at xhigh, and input that will not fit Astra's 272K context on `gpt-6.2-sol` at high (Sol has 500K).
+  Every skill that named `gpt-6.2-sol` or `gpt-6.2-astra` now names `gpt-6.3-astra` at its row's effort; the example
+  model lists keep `gpt-6.2-sol` as the alternative.
+- `gpt-6.3-astra` needs Codex CLI 0.177.3; 0.171.0 rejects it with "not supported when using Codex with a ChatGPT
+  account". The local `codex` wrapper now runs 0.177.3, and `codex-cli.md` records the requirement.
+- On CLI 0.177.3, `--disable multi_agent` no longer removes the v2 sub-agent tools (`spawn_agent`, `wait_agent`).
+  The `codex-cli.md` templates and `codex-review`'s call shape add `-c agents.enabled=false`, which does (first
+  request 16.1K → 12.8K input tokens; a resume keeps it off).
+- The config default in `$CODEX_HOME/config.toml` stays `gpt-6.2-sol` at medium: it is Dr.Z's everyday Codex config,
+  which skills leave alone and override per call. `codex-cli.md` and `USER_CLAUDE.md` had said high; both now give
+  the real value.
+- Verified on CLI 0.177.3 through the `codex-cli.md` templates: `gpt-6.3-astra` at xhigh answered in 11 s, its
+  `exec resume` at high in 12 s, `gpt-6.3-astra` at high with `-i` a PNG in 13 s, and `gpt-6.2-sol` at high with `-i`
+  in 10 s; the session logs record those models and efforts.
+
 ## Codex model and effort by scenario — v1.0.44
 
 Fixed on 2026-12-01 after Dr.Z asked which model and effort Codex calls use. Dr.Z's rule of 2026-11-28 is

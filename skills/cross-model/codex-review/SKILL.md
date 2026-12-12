@@ -219,7 +219,7 @@ not-merging, not a PR comment.
 
 ```
 codex exec:
-  model: gpt-6.2-sol
+  model: gpt-6.3-astra
   cwd: <the tree from the snapshot — the worktree, not the primary checkout>
   config: {"model_reasoning_effort": "high"}
   prompt: |
@@ -326,11 +326,11 @@ then only the items they accept as real debt go out.
 
 **Call shape.** Pass the model as `-m`, the tree as `-C`, and reasoning effort as
 `-c model_reasoning_effort=high` before `exec`, add the shared reference's `$LEAN`
-flags and `skills.include_instructions=false`; leave the sandbox at its default
+flags, `skills.include_instructions=false` and `agents.enabled=false`; leave the sandbox at its default
 (`../shared-references/codex-cli.md`). A bare `reasoning_effort` key is silently
 ignored (live call, 2026-09-04), so the call runs at the config default (`codex-cli.md`).
 Use `high`, the review row of the scenario table there; go higher only when the user
-asks. `gpt-6.2-sol` at `high` answered a live call on 2026-12-01; an unsupported model name returns HTTP 400 rather than falling back,
+asks. `gpt-6.3-astra` at `high` answered a live call on 2026-12-12; an unsupported model name returns HTTP 400 rather than falling back,
 so that error means the pin needs updating, not a transient failure.
 
 **On failure before any edit**: tell the user, offer a Claude-only review, and

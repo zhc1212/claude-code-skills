@@ -13,7 +13,7 @@ Check whether a proposed method/idea has already been done in the literature: **
 
 ## Constants
 
-- REVIEWER_MODEL = `gpt-6.2-sol` — Model used via Codex CLI. Must be an OpenAI model (e.g., `gpt-6.2-sol`, `gpt-6.2-astra`)
+- REVIEWER_MODEL = `gpt-6.3-astra` — Model used via Codex CLI. Must be an OpenAI model (e.g., `gpt-6.3-astra`, `gpt-6.2-sol`)
 
 ## Instructions
 

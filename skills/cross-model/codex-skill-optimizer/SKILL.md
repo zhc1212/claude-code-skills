@@ -125,7 +125,7 @@ Build a neutral evidence packet containing:
 
 Exclude: Claude's position, Claude's specific claims, user reactions.
 
-Send via `codex exec` with `model: gpt-6.2-astra` and `config: {"model_reasoning_effort": "xhigh"}`:
+Send via `codex exec` with `model: gpt-6.3-astra` and `config: {"model_reasoning_effort": "xhigh"}`:
 
 ```
 ## Independent Skill Review: {skill name}
@@ -264,7 +264,7 @@ without reasoning. Progressive structure (high at boundaries, light in
 middle). Evidence-grounded claims with confidence + falsifiers.
 
 **Codex CLI**: calls follow `shared-references/codex-cli.md`: model and effort from
-its scenario table (`gpt-6.2-sol` at `high` for review, `gpt-6.2-astra` at `xhigh`
+its scenario table (`gpt-6.3-astra` at `high` for review, `gpt-6.3-astra` at `xhigh`
 only for deep brainstorming and multi-round discussion), and `codex exec resume` with the
 saved threadId for follow-ups. Handle initial connection failure.
 
@@ -273,7 +273,7 @@ detail, categories, templates. Lean body, rich references.
 
 ## Codex CLI
 
-- **First call**: `codex exec` with `model: gpt-6.2-astra` and `config: {"model_reasoning_effort": "xhigh"}`, the discussion row of `../shared-references/codex-cli.md` (blind review plus debate rounds)
+- **First call**: `codex exec` with `model: gpt-6.3-astra` and `config: {"model_reasoning_effort": "xhigh"}`, the discussion row of `../shared-references/codex-cli.md` (blind review plus debate rounds)
 - **Follow-ups**: `codex exec resume` with saved `threadId`
 - On Codex CLI error: tell user, offer Claude-only audit (still valuable, just
   not cross-model validated)
