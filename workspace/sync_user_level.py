@@ -117,13 +117,16 @@ def verify(entry, repo):
         if head.get(rel) == h or rel in allowed or (rel not in history and rel not in head):
             continue  # identical, registered deviation, or a local-only addition (PROVENANCE, LICENSE)
         (behind if h in history.get(rel, ()) else modified).append(rel)
-    if base:  # a root-level skill (humanizer) shares its upstream tree with README and CI files
-        modified += [rel for rel in head if rel not in local and rel not in allowed]  # deleted locally
     skill_md = blob(LIVE / entry['name'] / 'SKILL.md')
     if ('SKILL.md', skill_md) in first_commit:
         entry['upstream_commit'] = first_commit[('SKILL.md', skill_md)]
     elif head['SKILL.md'] == skill_md:  # introduced by a merge commit
         entry['upstream_commit'] = git(repo, 'rev-parse', 'origin/HEAD').strip()
+    if base:  # a root-level skill (humanizer) shares its upstream tree with README and CI files
+        pinned = set(git(repo, 'ls-tree', '-r', '--name-only', entry['upstream_commit'], '--', base).splitlines())
+        for rel in head:  # missing here: deleted locally if it existed at the pin, else added upstream since
+            if rel not in local and rel not in allowed:
+                (modified if prefix + rel in pinned else behind).append(rel)
     if modified:
         return 'MODIFIED locally', modified
     return ('behind upstream', behind) if behind else ('current', [])

@@ -290,6 +290,8 @@ On 2026-12-16 every upstream skill that had fallen behind was re-copied from its
   offers one-page Explainers and Code Analysis.
 - `chief-of-staff` is retired: upstream renamed it `ea` (mattpocock `4cf254e`), which is not installed.
 - `drawio-reconstruction` moved upstream to `others/drawio-reconstruction`; the manifest follows.
+- `sync_user_level.py --verify` reported files an upstream added after the pinned commit as local deletions
+  (`MODIFIED locally`); it now reports them as `behind upstream` and keeps `MODIFIED` for files that existed at the pin.
 - The four version fields, left at 1.0.45 by v1.0.46, move to 1.0.47.
 
 ## Port the Codex drawing-skill revision — v1.0.46
