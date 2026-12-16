@@ -1,0 +1,96 @@
+# Method & Architecture Diagram Reference
+
+Load this file for `Hero Method Overview`, `Mechanism Sub-diagram`, or the diagram panels of a composite figure.
+
+## 1. Layout Archetypes (Physical Gutters First)
+
+Compute physical inter-column gutters first so the `>= 8 pt` gutter floor holds across every target column width (`3.03 in` through `6.75 in`), then distribute the remaining net width (`net_pt = width_pt - (n_cols - 1) * gutter_pt`) by normalized weights:
+
+```python
+width_pt = width_in * 72.0
+gutter_pt = max(8.0, 0.02 * width_pt)   # 0.03 * width_pt for compact single-column strips
+net_pt = width_pt - (n_cols - 1) * gutter_pt
+col_widths_pt = [w * net_pt for w in weights]  # sum(weights) == 1.0
+```
+
+### A. Three-Column Pipeline (`01 → 02 → 03` or `A → B → C`)
+Suited to multi-stage frameworks (*EMRB*, *SCBT*, *SLIM*, *IRDS*).
+- **Column weights**: `weights = (0.28, 0.42, 0.30)` (widest column for the core mechanism) or equal `(1/3, 1/3, 1/3)` over `net_pt`.
+- **Stage headers**: Place a `2.2 pt` solid colored top accent bar flush across each column top, paired with a compact step badge (`01` / `A`) and bold title.
+- **Stage connectors**: Separate columns with a `0.65 pt` vertical dashed hairline (`#CBD5E1`) or a single `1.1 pt` arrow carrying the handoff tensor/symbol.
+
+### B. Left Inputs → Center Visual Metaphor → Right Derivation / Deployment
+Suited to optimization, representation geometry, and theoretical methods (*RidgeSteer*).
+- **Column weights**: `weights = (0.27, 0.46, 0.27)` over `net_pt`.
+- **Center stage**: Keep open white space for the core geometric illustration, placing one color-bound objective equation directly above it.
+- **Right stack**: Present the closed-form or update rule, a whisper-tinted property callout (e.g., convexity or rank guarantee), and a compact inference flow.
+
+### C. Compact Single-Column Three-Stage Strip
+Suited to secondary system diagrams (`width=\linewidth` in a single column, aspect ratio ~`2.3:1`, *ReconPilot* style).
+- Set `gutter_pt = max(8.0, 0.03 * width_pt)` and `weights = (1/3, 1/3, 1/3)` over `net_pt` (e.g., at `3.25 in` = `234 pt`, `gutter_pt = 8.0 pt`, each card = `72.67 pt`). Place three white cards side-by-side: `2.2 pt` colored top bar, crisp vector icon, 2-word title, one-line arrow pipeline (`A → B → C`), and a compact rectangular whisper-tinted footer strip (`4 pt` corner radius).
+
+## 2. Visual Primitive Vocabulary
+
+Select a concrete visual primitive for each mechanism before drafting any text container:
+
+| Mechanism / Mathematical Object | Editorial Visual Primitive |
+|---|---|
+| Multi-term objective trade-off | Overlapping soft schematic contour basins on a tilted 2D plane illustrating the joint objective optimum (label clearly as schematic rather than literal intersection of individual optima), color-bound to the equation terms above |
+| Low-rank / SVD factorization | Proportional matrix blocks showing tall-thin `U`, gated singular strip `Σ`, and wide-thin `V^T`, visually differentiating active (saturated) vs. pruned (muted) ranks |
+| Soft gating / sparse pruning | Mini horizontal bar gauge or fading cell strip showing retained vs. attenuated entries with numeric gate ticks |
+| Sequential token states across layers | Horizontal node chain `h_{l,t} → h_{l,t+1}` encoding within-layer token transitions `Δh`, stacked vertically by layer `l` with vertical connectors for cross-layer alignment |
+| Covariance / attention / similarity matrix | Compact `6×6` or `8×8` monochromatic heatmap grid (one hue per matrix role) |
+| Greedy / top-k subset selection | Candidate point cloud → descending marginal-gain bar strip → compact selected subset cards |
+| Trainable vs. frozen modules | Vector geometric badge (e.g., solid accent border + small vector flame path vs. dashed slate border + vector crystal/lock path) paired with a 2-item inline legend |
+| Verification / branching loop | Compact diamond decision node splitting into two light-tinted rectangular outcome cards (`Stable / Keep` in teal tint vs. `Flip / Discard` in coral tint) |
+
+## 3. Diagram Palette (WCAG-Verified Text & Mark Roles)
+
+Keep neutral scaffolding separate from semantic accents. Use **at most 3 semantic accents** per diagram (4 only when a 4-way taxonomy strictly requires it). Across `#FFFFFF`, `#FAFBFC`, and all six whisper tints below, every text/equation hex achieves **≥ 5.1:1** contrast and every mark/bar hex achieves **≥ 4.4:1** contrast:
+
+| Role | Text / Equation Hex (≥5.1:1) | Mark / Bar Hex (≥4.4:1) | Whisper Tint Fill | Light Border |
+|---|---|---|---|---|
+| Primary ink | `#1F2D3D` | `#1F2D3D` | — | — |
+| Secondary annotation text | `#4B5B6B` | `#5C6975` | `#F6F8FA` | `#CBD5E1` (decorative) |
+| Accent 1 — Editorial Blue (Primary / Ours) | `#184E8A` | `#1B6CA8` | `#F2F7FC` | `#9EC5E5` |
+| Accent 2 — Deep Teal (Verify / Preserve) | `#0B765A` | `#0F8060` | `#F2FBF8` | `#8FD4BF` |
+| Accent 3 — Terracotta Coral (Target / Loss) | `#B44424` | `#C24D29` | `#FDF5F2` | `#EDB4A3` |
+| Accent 4 — Muted Violet (Regularization / Stage 3) | `#674AB3` | `#674AB3` | `#F7F5FC` | `#C3B5E8` |
+| Accent 5 — Deep Ochre (Optional 4th accent) | `#8A5A00` | `#986300` | `#FDF9EE` | `#E8CD8C` |
+
+### Color-Bound Equation Syntax by Engine
+- **LaTeX / TikZ** (requires `\usepackage{amsmath,xcolor}`):
+  ```latex
+  \mathcal{L} =
+  \textcolor[HTML]{B44424}{\mathcal{L}_{\text{fit}}}
+  + \lambda_1 \textcolor[HTML]{184E8A}{\mathcal{L}_{\text{pres}}}
+  + \lambda_2 \textcolor[HTML]{674AB3}{\mathcal{L}_{\text{reg}}}
+  ```
+- **Typst**: `#text(fill: rgb("#B44424"))[$cal(L)_"fit"$]`
+- **SVG**: `<tspan fill="#B44424">L</tspan>`
+- **Matplotlib canvas**: Compose adjacent colored segments with `matplotlib.offsetbox.HPacker` + `TextArea(..., textprops={"color": "#B44424"})`, because Matplotlib's default `mathtext` does not parse `\textcolor`.
+
+## 4. Authoritative Typography, Strokes, and Spacing
+
+- **Font selection**: Probe installed fonts with `fc-match` first. On Linux headless environments, use `Liberation Sans` or `DejaVu Sans` (use `Helvetica Neue`, `Avenir Next`, or `Inter` only when `fc-match` confirms native resolution without fallback). Pair with LaTeX Computer Modern or `STIXGeneral` math italics.
+- **Printed size targets** (evaluated at `f_printed` after paper scaling):
+  - Stage headers: `9.5–11.0 pt` Bold (`#1F2D3D`)
+  - Block titles / focal equations: `8.5–9.5 pt` Bold/Medium
+  - Node labels / primary annotations: `7.5–8.5 pt` Regular
+  - Secondary notes: `7.0–7.5 pt` Regular (`#4B5B6B`)
+  - Floor: `>= 6.5 pt` for primary text labels (math sub/superscripts scale proportionally and are verified visually).
+- **Authoritative stroke & spacing specs**:
+  - Stage top accent bar: `2.2 pt` solid
+  - Primary data/signal arrow: `1.1 pt`, clean triangular head (`5 pt`)
+  - Card border: `0.7 pt` light border, `4 pt` corner radius
+  - Structural divider / feedback arrow: `0.65 pt` dashed (`3pt, 2.5pt`)
+  - Minimum text-to-border padding: `5 pt`; minimum inter-column gutter: `8 pt`
+
+## 5. Executable Toolchain Selection (Linux-First)
+
+Choose the first path confirmed runnable in Step 1:
+
+1. **Standalone TikZ (`pdflatex` + `tikz` + `xcolor`) — default Linux path**: Zero desktop dependencies, exact LaTeX math and `\textcolor[HTML]{...}`, native vector PDF with embedded fonts. Keep styling strictly to §§3–4 (flat whisper tints, `0.7 pt` borders, `4 pt` corners, vector geometric badges drawn as TikZ paths).
+2. **Python / Matplotlib vector canvas (`Agg` → PDF with `pdf.fonttype=42`)**: Ideal when the diagram embeds quantitative sub-elements (actual heatmaps, bar strips, contour plots, or matrix grids) alongside clean `FancyBboxPatch` / `FancyArrowPatch` layout.
+3. **Typst + CeTZ** or **SVG → PDF (`rsvg-convert` / `inkscape`)**: Use only after confirming in Step 1 that the binary runs inside the current environment/sandbox and produces embedded fonts passing Step 4.
+4. **Desktop vector tools (PowerPoint / Keynote / Figma / Draw.io)**: When the author edits manually on macOS/desktop, deliver the exact §§1–4 blueprint and verify the exported vector PDF through Step 4.

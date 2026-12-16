@@ -1,6 +1,6 @@
 ---
 name: figure-pipeline
-description: "Fixes the figures of a compiled paper against figure-audit's findings: edits the figure sources in a staging copy, regenerates, recompiles, proves the plotted data unchanged, and verifies every fix with a figure-audit Recheck before writing back. Use after figure-audit reports Blocking or Major findings, for a visible defect (legend over data, clipped labels, text too small after scaling, Type 3 fonts), to redesign a plot or redraw a diagram that misses the top-venue bar or looks generated ('改成顶会风格', '去AI味', '重画方法图'), or when the user says 'fix the figures', 'fix the audit findings', 'figure pipeline', '修图', '修图流程', '按审计修图', '把图都修好', '统一图风格', '修复审美问题'. Not for report-only audits (figure-audit), new figures (paper-figure, nature-figure), or AI illustrations (paper-illustration)."
+description: "Fixes the figures of a compiled paper against figure-audit's findings: edits the figure sources in a staging copy, regenerates, recompiles, proves the plotted data unchanged, and verifies every fix with a figure-audit Recheck before writing back. Use after figure-audit reports Blocking or Major findings, for a visible defect (legend over data, clipped labels, text too small after scaling, Type 3 fonts), to redesign a plot or redraw a diagram that misses the top-venue bar or looks generated ('改成顶会风格', '去AI味', '重画方法图'), or when the user says 'fix the figures', 'fix the audit findings', 'figure pipeline', '修图', '修图流程', '按审计修图', '把图都修好', '统一图风格', '修复审美问题'. Not for report-only audits (figure-audit), new figures (paper-figure, nature-figure), or AI raster drafts (paperbanana)."
 argument-hint: "[paper-dir or main.tex path] [finding IDs]"
 ---
 
@@ -95,7 +95,7 @@ For each selected finding, fill one row:
   | Inline TikZ/pgfplots | Edit the TeX; verify on the compiled page |
   | Hand-drawn vector (Inkscape, draw.io) | Edit the native file, keeping entities and connections |
   | Diagram whose drawing is the defect (slide canvas, G5–G7) | Redraw (below), once the user approves it |
-  | AI illustration, or no source | Redraw when the user approves one; otherwise BLOCKED: a repair brief for the user or `paper-illustration` |
+  | AI illustration, or no source | Redraw when the user approves one; otherwise BLOCKED: a repair brief for the user or `paper-figure` |
 
 - **Recipe**: from `references/repair-recipes.md`, by check. The audit's fix text is the target;
   the recipe is the method.

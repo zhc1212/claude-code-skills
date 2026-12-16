@@ -73,8 +73,9 @@ Dr.Z's user-level Claude Code configuration and research workflow skills. This r
 | `figure-audit` | Audit a compiled paper's figures: readability, venue rules, top-venue bar |
 | `figure-pipeline` | Fix audited figures in a staged copy, prove the data unchanged, recheck |
 | `figure-designer` | Design the core figures: motivating example, overview, results |
-| `paper-figure` | Plots and tables from experiment results |
-| `paper-illustration` | AI-generated method illustrations (Gemini) |
+| `paper-figure` | Draw and revise paper figures: editable method drawings (PowerPoint/Figma), reproducible plots and tables |
+| `figure-spec` | Deterministic SVG diagrams from FigureSpec JSON |
+| `mingxu-figure-style` | Mingxu Zhang-style editorial method diagrams and plots |
 | `paperbanana` | Method diagrams from methodology text (PaperBanana multi-agent pipeline, raster output) |
 | `gen-figure-caption` | English figure captions from Chinese descriptions |
 | `gen-table-caption` | English table captions from Chinese descriptions |
@@ -266,6 +267,26 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## Port the Codex drawing-skill revision — v1.0.46
+
+On 2026-12-16 the Codex copies of the drawing skills were revised; at Dr.Z's request the Claude side follows.
+
+- `paper-figure` is rewritten around the reader's task: state what each figure must convey, compose from real
+  published figures (`references/composition.md`), deliver native editable PowerPoint/Figma drawings
+  (`references/editable.md`; `scripts/check_pptx.py` is a structural preflight) or reproducible plots, then verify
+  arrows, data and print size in that order. It keeps the `/paper-writing` contract: it reads the Figure Plan of
+  `PAPER_PLAN.md` and writes `figures/latex_includes.tex`.
+- `figure-audit` gains the ICML 2027 figure rules, checked against the live template and author instructions on
+  2026-12-16, and a procedure-figure check in Phase 2.
+- `paper-writing` Phase 2b defaults to `editable` (`/paper-figure`); `figurespec`, `mermaid`, `image`
+  (`/paperbanana`, a raster layout draft to redraw as vector) and `false` remain.
+- `figure-spec` returns. v1.0.30 retired it because `figure_renderer.py` was missing; it now ships the ARIS renderer
+  (git blob `11e22656`, MIT) and covers FigureSpec JSON only.
+- New `mingxu-figure-style`: Mingxu Zhang-inspired editorial styling for method diagrams and Matplotlib plots, with
+  WCAG-checked palettes and print gates. Its corpus notes keep style observations only.
+- `paper-illustration` is retired, as on the Codex side; `figure-pipeline`, `auto-review-loop` and
+  `mingxu-figure-style` redirect their pointers, and AI raster drafts go to `paperbanana`.
+
 ## Codex calls move to gpt-6.3-astra — v1.0.45
 
 Changed on 2026-12-12 after GPT-6.3 Astra launched in Codex (2026-12-11) with three times the GPT-6.2 Astra usage.
@@ -286,6 +307,16 @@ Dr.Z chose Astra for all Codex work, replacing the 2026-11-28 split that sent or
 - Verified on CLI 0.177.3 through the `codex-cli.md` templates: `gpt-6.3-astra` at xhigh answered in 11 s, its
   `exec resume` at high in 12 s, `gpt-6.3-astra` at high with `-i` a PNG in 13 s, and `gpt-6.2-sol` at high with `-i`
   in 10 s; the session logs record those models and efforts.
+
+## Add colab (local only)
+
+Installed on 2026-12-04 at Dr.Z's request.
+
+- `colab` is the skill of Dr.Z's Colab kit (`colab-kit-20261204`), which runs detached GPU/TPU jobs on Google Colab
+  and mirrors their results to Google Drive. `~/.claude/skills/colab` is a symlink into the kit at
+  `~/huicheng/colab/skill`, so the skill is not copied here; the manifest lists it under `local_only_skills`.
+- On this machine `colab-job run` starts each run's watchdog as a `sandbox-job`, so it outlives the Claude session.
+  `USER_CLAUDE.md` gains a usage note with the restart command.
 
 ## Codex model and effort by scenario — v1.0.44
 

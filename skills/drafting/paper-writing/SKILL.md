@@ -1,6 +1,6 @@
 ---
 name: paper-writing
-description: "Workflow 3: Full paper writing pipeline. Orchestrates paper-plan → paper-figure → figure-spec/paper-illustration/mermaid-diagram → paper-write → paper-compile → auto-paper-improvement-loop to go from a narrative report to a polished PDF. At `— effort: max | beast` (or explicit `— assurance: submission`), Phase 6 gates the Final Report on `# (verify_paper_audits removed — use paper-presubmit-audit skill)`; the PDF is labelled `submission-ready` only when the external verifier is green. Use when user says \"写论文全流程\", \"write paper pipeline\", \"从报告到PDF\", \"paper writing\", or wants the complete paper generation workflow."
+description: "Workflow 3: Full paper writing pipeline. Orchestrates paper-plan → paper-figure → editable method drawings or figure-spec → paper-write → paper-compile → auto-paper-improvement-loop to go from a narrative report to a polished PDF. At `— effort: max | beast` (or explicit `— assurance: submission`), Phase 6 gates the Final Report on `# (verify_paper_audits removed — use paper-presubmit-audit skill)`; the PDF is labelled `submission-ready` only when the external verifier is green. Use when user says \"写论文全流程\", \"write paper pipeline\", \"从报告到PDF\", \"paper writing\", or wants the complete paper generation workflow."
 argument-hint: "[narrative-report-path-or-topic] [— style-ref: <source>]"
 allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, Agent, Skill
 ---
@@ -8,7 +8,7 @@ allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, Agent, Skill
 # Workflow 3: Paper Writing Pipeline
 
 > Codex calls (`codex exec`, `codex exec resume`) follow `../shared-references/codex-cli.md`.
-> Not installed on this machine: `/proof-checker`, `/paper-claim-audit`, `/citation-audit`, `/kill-argument`, `/mermaid-diagram` and `/paper-illustration-image2`, with no installed equivalent. Skip any step that calls one and list it as NOT RUN in the final report. `/figure-spec` is retired: for `illustration: figurespec` (the default), draw the figure with `figgenie:figgenie-paper-diagram` instead. A gate that depends on one is NOT RUN, never PASS, so the paper is not submission-ready on that gate. `illustration: mermaid` and `illustration: codex-image2` are unavailable; use `figurespec` or `gemini`.
+> Not installed on this machine: `/proof-checker`, `/paper-claim-audit`, `/citation-audit`, `/kill-argument` and `/mermaid-diagram`, with no installed equivalent. Skip any step that calls one and list it as NOT RUN in the final report. A gate that depends on one is NOT RUN, never PASS, so the paper is not submission-ready on that gate. `illustration: mermaid` writes the Mermaid source by hand; the retired `gemini` and the uninstalled `codex-image2` renderers map to `illustration: image`.
 
 Orchestrate a complete paper writing workflow for: **$ARGUMENTS**
 
@@ -32,9 +32,9 @@ In this hybrid pack, the pipeline itself is unchanged, but `paper-plan` and `pap
 - **REVIEWER_MODEL = `gpt-6.3-astra`** — Model used via Codex CLI for plan review, figure review, writing review, and improvement loop.
 - **AUTO_PROCEED = true** — Auto-continue between phases. Set `false` to pause and wait for user approval after each phase.
 - **HUMAN_CHECKPOINT = false** — When `true`, the improvement loop (Phase 5) pauses after each round's review to let you see the score and provide custom modification instructions. When `false` (default), the loop runs fully autonomously. Passed through to `/auto-paper-improvement-loop`.
-- **ILLUSTRATION = `figurespec`** — Architecture/illustration generator for Phase 2b: `figurespec` (default, deterministic JSON→SVG via `/figure-spec`, best for architecture/workflow/topology), `gemini` (AI-generated via `/paper-illustration`, best for qualitative method illustrations; needs `GEMINI_API_KEY`), `codex-image2` (AI-generated via `/paper-illustration-image2` through the local Codex native image bridge — no external API key, uses your ChatGPT Plus/Pro quota; experimental), `mermaid` (Mermaid syntax via `/mermaid-diagram`, free, best for flowcharts), or `false` (skip Phase 2b, manual only).
+- **ILLUSTRATION = `editable`** — Phase 2b uses `/paper-figure` for editable method drawings by default. The `figurespec`, `mermaid`, `image` and `false` options are described in Phase 2b.
 
-> Override inline: `/paper-writing "NARRATIVE_REPORT.md" — venue: NeurIPS, illustration: gemini, human checkpoint: true`
+> Override inline: `/paper-writing "NARRATIVE_REPORT.md" — venue: NeurIPS, illustration: figurespec, human checkpoint: true`
 > IEEE example: `/paper-writing "NARRATIVE_REPORT.md" — venue: IEEE_JOURNAL`
 
 ## Inputs
@@ -70,7 +70,7 @@ esac
 Then forward `— style-ref: <source>` only to the **writer-side** sub-skills:
 - `/paper-plan` (Phase 1) — outline structure
 - `/paper-write` (Phase 3) — section-by-section prose
-- `/paper-illustration` (Phase 2b) — figure structural matching, optional
+- `/paper-figure` (Phase 2b) — figure structural matching, optional
 
 Sources accepted: local TeX dir / file, local PDF, arXiv id, http(s) URL. Overleaf URLs/IDs are rejected — clone via `/overleaf-sync setup <id>` first and pass the local clone path.
 
@@ -175,67 +175,21 @@ Invoke `/paper-figure` to generate data-driven plots and tables:
 - Generate matplotlib/seaborn plots from JSON/CSV data
 - Generate LaTeX comparison tables
 - Create `figures/latex_includes.tex` for easy insertion
-- GPT-6.3-Astra reviews figure quality and captions
+- Check captions and figures at their final size; run `/figure-audit` after compilation
 
-**Output:** `figures/` directory with PDFs, generation scripts, and LaTeX snippets.
+**Output:** `figures/` directory with plot sources, tables, PDF exports and LaTeX snippets.
 
-> **Scope:** `paper-figure` covers data plots and comparison tables. Architecture diagrams, pipeline figures, and method illustrations are handled in Phase 2b below.
+#### Phase 2b: Architecture and method drawings
 
-#### Phase 2b: Architecture & Illustration Generation
+**Skip this step if `illustration: false`.** For each method figure in the plan, follow the requested format and keep the user's reference at hand while composing. If the style-ref helper skipped a reference, a legible original figure can still serve as a visual example.
 
-**Skip this step entirely if `illustration: false`.**
+- `editable` (default) — `/paper-figure` draws native, grouped PowerPoint drawings (or the requested editable format) with a print-size vector PDF; inspect the diagram in the manuscript.
+- `figurespec` — `/figure-spec` for a structured JSON topology; keep the JSON and the SVG with its PDF.
+- `mermaid` — write Mermaid syntax for a requested flowchart or state diagram and render it with a local renderer if one is available.
+- `image` — `/paperbanana` for a requested qualitative illustration. Its raster output is a layout draft: redraw it as vector before it enters the paper.
+- `false` — skip generation and keep the existing assets.
 
-If the paper plan includes architecture diagrams, pipeline figures, audit cascades, or method illustrations, invoke the appropriate generator based on the `illustration` parameter:
-
-**When `illustration: figurespec`** (default) — invoke `/figure-spec`:
-```
-/figure-spec "[architecture/workflow description from PAPER_PLAN.md]"
-```
-- Deterministic JSON → SVG vector rendering (editable, reproducible)
-- Best for: system architecture, workflow pipelines, audit cascades, layered topology
-- Output: `figures/*.svg` + `figures/*.pdf` (via rsvg-convert) + `figures/specs/*.json`
-- No external API, runs fully local
-
-If `— style-ref: <source>` was passed and the helper succeeded above, append `— style-ref: <source>` to the invocation below as well.
-
-**When `illustration: gemini`** — invoke `/paper-illustration`:
-```
-/paper-illustration "[method description from PAPER_PLAN.md or NARRATIVE_REPORT.md]"
-```
-- Claude plans → Gemini optimizes → Nano Banana Pro renders → Claude reviews (score ≥ 9)
-- Best for: qualitative method illustrations, natural-style diagrams, result grids
-- Output: `figures/ai_generated/*.png`
-- Requires `GEMINI_API_KEY` environment variable
-
-**When `illustration: mermaid`** — invoke `/mermaid-diagram`:
-```
-/mermaid-diagram "[method description from PAPER_PLAN.md]"
-```
-- Generates Mermaid syntax diagrams (flowchart, sequence, class, state, etc.)
-- Best for: lightweight flowcharts, state machines, simple sequence diagrams
-- Output: `figures/*.mmd` + `figures/*.png`
-- Free, no API key needed
-
-**When `illustration: codex-image2`** — invoke `/paper-illustration-image2`:
-```
-/paper-illustration-image2 "[method description from PAPER_PLAN.md or NARRATIVE_REPORT.md]"
-```
-- Claude plans → Codex native image generation renders → Claude reviews (same multi-stage workflow as `gemini`, different renderer)
-- Best for: users who want a GPT-image-style renderer without needing `GEMINI_API_KEY`; uses your existing Codex / ChatGPT Plus/Pro quota
-- Output: `figures/ai_generated/figure_final.png` + `latex_include.tex` + `review_log.json` (emitted via `tools/paper_illustration_image2.py finalize`)
-- **Prerequisites** (beyond ARIS's standard Claude Code + Codex coexistence): the local Codex app-server must be signed in (`codex debug app-server send-message-v2 "ping"` succeeds), and the dedicated MCP bridge must be registered — see `mcp-servers/codex-image2/README.md` for the one-time `claude mcp add` command. Run `python3 tools/paper_illustration_image2.py preflight --workspace .` to confirm before relying on this path.
-- **Experimental**: this renderer shells through the Codex debug app-server, which Codex documents as an unstable surface. Prefer `figurespec` or `gemini` for production submission flows until `codex-image2` stabilizes.
-
-**When `illustration: false`** — skip entirely. All non-data figures must be created manually (draw.io, Figma, TikZ) and placed in `figures/` before Phase 3.
-
-**Choosing the right mode:**
-- Formal architecture / workflow / topology figures → `figurespec` (default)
-- Method concept illustrations with natural style, have `GEMINI_API_KEY` → `gemini`
-- Method concept illustrations, prefer ChatGPT Plus/Pro quota over Gemini key → `codex-image2`
-- Quick flowchart / state machine → `mermaid`
-- Full manual control → `false`
-
-These are complementary, not mutually exclusive: you can run multiple generators for different figures in the same paper by re-invoking with different `illustration` overrides.
+Systems-paper architecture figures can also go to `figgenie:figgenie-paper-diagram`.
 
 **Checkpoint:** List generated vs manual figures.
 
@@ -246,7 +200,7 @@ These are complementary, not mutually exclusive: you can run multiple generators
 - Manual (need your input): [list]
 - LaTeX snippets: figures/latex_includes.tex
 
-[If manual figures needed]: Please add them to figures/ before I proceed.
+[If source material is missing]: name the missing input and continue with independent work.
 [If all auto]: Shall I proceed with LaTeX writing?
 ```
 
@@ -660,7 +614,7 @@ or directly if `assurance=draft`)
 - **Large file handling**: If the Write tool fails due to file size, immediately retry using Bash (`cat << 'EOF' > file`) to write in chunks. Do NOT ask the user for permission — just do it silently.
 - **Don't skip phases.** Each phase builds on the previous one — skipping leads to errors.
 - **Checkpoint between phases** when AUTO_PROCEED=false. Present results and wait for approval.
-- **Manual figures first.** If the paper needs architecture diagrams or qualitative results, the user must provide them before Phase 3.
+- **Method figures.** Create requested drawings in Phase 2b. Ask for outside material only if it is necessary and unavailable.
 - **Compilation must succeed** before entering the improvement loop. Fix all errors first.
 - **Preserve all PDFs.** The user needs round0/round1/round2 for comparison.
 - **Document everything.** The pipeline report should be self-contained.

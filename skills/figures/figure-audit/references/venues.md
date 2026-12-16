@@ -6,6 +6,17 @@ readability default). Venue rules change every cycle: re-read the target's curre
 instructions before reporting a required rule, and mark the finding provisional when the live
 source is unavailable.
 
+## ICML 2027
+
+Checked 2026-12-16 against the live [template](https://media.icml.cc/Conferences/ICML2027/styles/example_paper.pdf)
+and [author instructions](https://icml.cc/Conferences/2027/AuthorInstructions). Two columns, 6.75 in overall with
+0.25 in between, so 3.25 in per column (§2.1). §2.6: lines dark and at least 0.5 pt thick, no text on a grey
+background, every distinct component labelled, each axis named with a legend for each curve, no title inside the
+figure; the caption sits below the graphic in 9 pt. The 9 pt caption rule is distinct from the in-figure label size.
+The template asks for vector formats (.eps/.pdf) for plots and says to avoid Type-3 fonts, while the author
+instructions say "there is no Type 3 font check" and recommend vector graphics for plots; report Type 3 as a
+recommendation, not a requirement. A project may impose stricter rules.
+
 ## Widths (planning only)
 
 Audit the width a figure actually has: `scripts/figure_text_audit.py` reports each placed width

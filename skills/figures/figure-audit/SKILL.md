@@ -89,6 +89,12 @@ measurements; independence comes only from Phase 4.
 3. **Exemplar comparison**: per figure, against two or three bar figures of its task type
    (`references/top-venue.md`), until every applicable B row and every G row has a disposition.
 
+For procedure figures, trace a single object through every transformation: resolve the direction of each
+dependency, which inputs are held fixed, and where the update stops. For a style reference, compare the actual
+figure in the linked paper with the draft; see the composition examples in
+`../paper-figure/references/composition.md`. Review at final width, including a grayscale pass. If the optional
+local crop collection is absent, use the available paper PDFs.
+
 For papers with more than five figures, one subagent per page may run Phase 2 in parallel.
 
 | # | Check | Applies to | Key signal | Defined in |

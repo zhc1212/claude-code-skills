@@ -1,10 +1,10 @@
 {
   "snapshot_date": "2026-10-16",
   "source": "~/.claude/skills",
-  "active_skill_count": 131,
+  "active_skill_count": 132,
   "retained_repository_only_skills": [],
   "local_only_skills": {
-    "note": "Installed in ~/.claude/skills but never copied here: the source repository has no license. sync_user_level.py skips these names.",
+    "note": "Installed in ~/.claude/skills but never copied here: the eunomia-bpf source repository has no license, and colab (2026-12-04) is a symlink into Dr.Z's Colab kit at ~/huicheng/colab/skill. sync_user_level.py skips these names.",
     "source": "https://github.com/eunomia-bpf/research-skills",
     "upstream_path": "skills/",
     "upstream_commit": "bc0de6643266152bc201efade1a5dc1f36812384",
@@ -14,6 +14,7 @@
       "check-paper-citations",
       "check-paper-structure-flow",
       "check-terminology-infoflow",
+      "colab",
       "iter-refine-ideas",
       "iter-refine-writing",
       "iter-review-critique",
@@ -106,7 +107,7 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "91a0a9f71f702159139c1cedee52284761b11ad3737d30f6f78ee60ad12b2bff"
+      "installed_skill_sha256": "9c01ab209c16fa345fb2f4ae9ca18bf1b12c78a8184a5debca75f1031ee20b5e"
     },
     {
       "name": "autoresearch",
@@ -304,7 +305,7 @@
       "name": "figure-audit",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "18556dbe868cc2b18623af6a447e932cb333951a2899bfb7558c93d8c33761aa"
+      "installed_skill_sha256": "6893c880ba75f8a3c132e46bb16baad223f21e2736a09eaded0cd40d12c3e1e0"
     },
     {
       "name": "figure-designer",
@@ -318,7 +319,14 @@
       "name": "figure-pipeline",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "3eed2cf16eb03d726a141f62a7c805f25254ec6879009dcea97b9a9b88fc2a72"
+      "installed_skill_sha256": "875b7033ad8897015d1525c107f612cee2d198b13f0ea5a9cf51914d36b65cad"
+    },
+    {
+      "name": "figure-spec",
+      "origin": "own",
+      "source": "https://github.com/zhc1212/claude-code-skills",
+      "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
+      "installed_skill_sha256": "44026be5cc446adab7d13311378f469623233da24246ab1ca8eee55bae328a69"
     },
     {
       "name": "fse-artifact-evaluation",
@@ -595,6 +603,12 @@
       "installed_skill_sha256": "e44d1cc3e760fb86ac42964c2a5f1fcac511715db50fb375f3f7be814de1eaa7"
     },
     {
+      "name": "mingxu-figure-style",
+      "origin": "own",
+      "source": "https://github.com/zhc1212/claude-code-skills",
+      "installed_skill_sha256": "2812fda24d55dfa313fc905290bb6f9f3cd7fbb389931e2f4910664e21c3bf91"
+    },
+    {
       "name": "monitor-experiment",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
@@ -649,14 +663,7 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "86f8ca3a508e2334e7160bbdf8bd52b72a517d9baf52d19b6559114a0ee4e999"
-    },
-    {
-      "name": "paper-illustration",
-      "origin": "own",
-      "source": "https://github.com/zhc1212/claude-code-skills",
-      "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "6849b7ee0e9b1e61da2cff4beb425e18b766bbcfa7228e8cc5e446be4790fba9"
+      "installed_skill_sha256": "7a72995f2d26cd3e5716abab4eb029ca12b865b3b58a5b914733428232b31b12"
     },
     {
       "name": "paper-plan",
@@ -699,7 +706,7 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "94f5ce452c29b39bd9982a8e7ce23ac97c13f4ff4e62f23830955015cb13d75d"
+      "installed_skill_sha256": "acc7202a089a687954781fdec3c0e66ac9ae71c0ac0829a7ef43bea37b932bf5"
     },
     {
       "name": "paperbanana",
