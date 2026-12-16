@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Visual-language ground variants: every language has its light ground and one contrast ground (inks pass 4.5:1, a different look by the register-pixels distance), use(ground='auto') avoids the look history (a printed board stays light), and the record, the direction preview and the gate name the variant."""
 from __future__ import annotations
+import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
 import sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -15,6 +16,7 @@ def check(cond, msg):
 
 
 import json, subprocess
+from pil_compat import pixels
 import deckkit as dk, visual_languages as vl, register_surface as rs, check_register_pixels as crp, check_visual_language as cvl
 def rgb(h): return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 CONTRAST = {"editorial": "ink", "soft": "dusk", "collage": "slate", "storybook": "meadow"}
@@ -53,8 +55,10 @@ for name, var in CONTRAST.items():
     if name == "collage":
         qs = prs.slides[4]
         fills = [str(sh.fill.fore_color.rgb) for sh in qs.shapes if sh.shape_type == 1 and sh.fill.type == 1]
-        check("FFFFFF" in fills and vl.VARIANTS["collage"]["slate"]["palette"]["panel"] in fills,
-              "collage slate: prints stay white, the note card takes the variant panel: {}".format(fills))
+        # Phase 3 (2026-10-15): the prints' borders and the note card are CREAM paper on slate — white prints were the
+        # brightest thing on a dark page and the note, the ground's own panel, a dark slab; kraft keeps white
+        check("FFFFFF" not in fills and fills.count("E8DFC9") >= 2,
+              "collage slate: the prints and the note card are cream paper, neither white nor the dark panel: {}".format(fills))
         hl = [(r_.font.color.rgb, r_._r.find(".//" + dk.qn("a:highlight"))) for sh in prs.slides[1].shapes                 # slide 0 is the rs.card page; the cover is next
               if getattr(sh, "has_text_frame", False) for p_ in sh.text_frame.paragraphs for r_ in p_.runs
               if r_._r.find(".//" + dk.qn("a:highlight")) is not None]
@@ -86,7 +90,7 @@ for g in ("light", "meadow"):
     k.image_text(s_, kicker="Tools", title="You need very few tools", body="A trowel.", image=wc)
     pics = [sh for sh in s_.shapes if sh.shape_type == 13]
     im = Image.open(io.BytesIO(pics[0].image.blob)).convert("RGBA")
-    px = [p_[:3] for p_ in im.getdata() if p_[3] > 230]
+    px = [p_[:3] for p_ in pixels(im) if p_[3] > 230]
     px.sort(key=lambda c: sum(c))
     paper = px[int(len(px) * 0.9)]                     # the light end of the painting: its paper
     d = crp._dist(paper, rgb(vl.VARIANTS["storybook"][g]["palette"]["ground"]))
@@ -158,6 +162,9 @@ _home = Path(tempfile.mkdtemp())
 (_home / ".slide-maker" / "slide-templates").mkdir(parents=True)
 (_home / ".slide-maker" / "slide-templates" / "taste.md").write_text(Path(_cream).read_text(encoding="utf-8"), encoding="utf-8")
 _env = dict(_os.environ, HOME=str(_home))
+# this block isolates by a fake HOME, whose host-neutral root holds the taste.md; the registry override
+# (tests/_hermetic.py) is exclusive, so it would hide that root — drop it for these subprocesses
+_env.pop("SLIDE_MAKER_REGISTRY", None)
 _a4 = Path(tempfile.mkdtemp()); dk.blank_deck(8.27, 11.69).save(str(_a4 / "board.pptx"))
 r_ = subprocess.run([sys.executable, "scripts/visual_languages.py", "--gates", "editorial", "--ground", "auto", "--deck", str(_a4)],
                     cwd=str(ROOT), capture_output=True, text=True, env=_env)

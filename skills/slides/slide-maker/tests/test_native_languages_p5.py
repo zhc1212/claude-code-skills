@@ -3,6 +3,7 @@
 them, every page × ground × canvas × script composes, nothing leaves the page or trips PowerPoint, the words only the
 caller can give are never invented, and a structure (a route) is drawn only when the caller says the points are ordered."""
 from __future__ import annotations
+import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
 import contextlib, io, re, sys, tempfile, zipfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -580,17 +581,18 @@ for g in ("light", "dark"):
         check(n_ == 0 and not nt_, "interface {} {}x{}: the progress bar passes the hand-off lint ({} {})".format(
             g, cw, chh, why_[:1], nt_[:1]))
 
-# the chat bubble's square tail corner keeps the outline: the hairline runs along its top and left edges (the corner
-# patch covered the rounded outline and read as a darker notch on the dark ground — docs-only run)
+# the chat bubble's tail is a real triangle drawn in the bubble's outline colour: its two outer edges are a stroke in
+# `line`, so they read against both the card and the ground (the old square corner patch read as a darker notch on the
+# dark ground — docs-only run — and, in the faint hairline colour, was invisible on the light one; Phase 3 Task 5 D)
 dkb = dk.blank_deck(13.333, 7.5)
 slb = dk.add_slide(dkb)
 na.ui_bubble(slb, 1.0, 1.0, 6.0, 2.0, fill="171A21", line="2A2F3A")
-thin = [sh for sh in slb.shapes if sh.shape_type == 1 and str(getattr(sh.fill.fore_color, "rgb", "")) == "2A2F3A"
-        if sh.fill.type == 1]
-top_ = [t for t in thin if abs(t.top / E_ - 1.0) < 0.02 and t.height / E_ < 0.03 and t.left / E_ <= 1.01 and t.width / E_ >= 0.3]
-left_ = [t for t in thin if abs(t.left / E_ - 1.0) < 0.02 and t.width / E_ < 0.03 and t.top / E_ <= 1.01 and t.height / E_ >= 0.3]
-check(top_ and left_, "ui_bubble: the tail corner carries the hairline on its top and left edges ({} top, {} left)".format(
-    len(top_), len(left_)))
+tail_ = [sh for sh in slb.shapes if sh.shape_type == 5 and str(getattr(sh.line.color, "rgb", "")) == "2A2F3A"]
+check(tail_ and all(t.left / E_ < 0.85 and t.left / E_ + t.width / E_ <= 1.02 and t.height / E_ >= 0.2 for t in tail_),
+      "ui_bubble: the tail is a triangle in the outline colour reaching out past the bubble's left edge ({} strokes)".format(
+          len(tail_)))
+body_ = [sh for sh in slb.shapes if sh.shape_type == 1 and str(getattr(sh.line.color, "rgb", "")) == "2A2F3A"]
+check(len(body_) == 1, "ui_bubble: the body's outline is the same colour as the tail's ({} bodies)".format(len(body_)))
 
 # ── final review (2026-10-10) ──
 def _page_texts(sl_):
@@ -716,12 +718,14 @@ for n in ("interface", "wayfinding"):
     check("`{}`".format(n) in ref and "→ `{}`".format(n) in ref, "the reference documents {} and when to offer it".format(n))
 for ex in ("crumb=", "status=", "actions=", "toggles=", "line=", "interchange=", "board="):
     check(ex in ref, "the reference documents {}".format(ex))
-check("### The third set" in ref and "fifteen" in ref.splitlines()[0], "the reference has the third set and counts fifteen")
+check("### The third set" in ref and "<!-- vl:count-all -->" in ref.splitlines()[0], "the reference has the third set and its count is a vl block")
 import sigs
 for fn in ("route", "roundel", "sign_panel", "ui_window", "ui_button", "ui_device", "vl_interface", "vl_wayfinding"):
     check(fn in sigs.EXAMPLES, "sigs.py --example {} has a runnable scaffold".format(fn))
-skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
-check("`interface`" in skill and "`wayfinding`" in skill and "eleven drawn" in skill, "SKILL.md names the eleven drawn languages")
+skill = re.sub(r"<!--.*?-->", "", (ROOT / "SKILL.md").read_text(encoding="utf-8"))   # read as rendered: counts are vl blocks
+import visual_languages as _vlc, vl_docs as _vld          # the count grows with every language: read it, never hard-code it
+_drawn = "{} drawn".format(_vld._en(len(_vlc.NATIVE)))
+check("`interface`" in skill and "`wayfinding`" in skill and _drawn in skill, "SKILL.md names the {} languages".format(_drawn))
 import directions_diversity as ddv
 check({"interface", "wayfinding"} <= set(ddv.NATIVE_LANGS), "directions_diversity offers interface and wayfinding as native languages")
 for doc in ("interview-protocol.md", "codex-runtime.md", "file-inventory.md"):

@@ -9,7 +9,11 @@ forward-looking content you added, open questions (e.g. a missing real brand ass
 authoritative hand-off checklist; the owning rules point here):** the `provenance: N checked · N
 confirmed · N fixed · N cut` line (research-sourced decks — the PRIMARY-SOURCE GATE's artifact;
 when the user answered `none` at the post-build question it reads
-`provenance: skipped — user declined post-build review`, never a tally that implies it ran), the
+`provenance: skipped — user declined post-build review`, never a tally that implies it ran; a deck
+built from the user's own files carries the number-trace tally instead or as well — `N numbers traced
+to your files · N rounded · N derived · N read off images (not machine-checked) · N material
+contradictions resolved` — the image count and each resolved contradiction named, because those are
+the figures only the user can vouch for), the
 **capability ledger** (the four host lines from Step 0, plus what was LOST wherever a
 capability was absent — a degraded run must be legible as degraded), the
 **`review:` line** (the tier that ran plus HOW it was reached at the post-build question —
@@ -62,7 +66,8 @@ when the profile can carry what the vetted deck *proved* — this is collaborati
 persist, re-timed: one save, one owner); **skip the offer entirely under a per-deck auto directive**
 — never an un-consented registry write; **(b) the taste write-back FYI** — whenever the Step-6 close
 below wrote anything to `taste.md`, one line: *"recorded to your taste profile: <X> — say the word
-and I'll drop it"* (visibility + easy veto is what keeps a memory trustworthy). Do
+and I'll drop it"* (visibility + easy veto is what keeps a memory trustworthy), plus the observation count
+`memory.py close` printed and any proposal waiting on the user's yes (a PROFILE line or a new taught rule). Do
 **not** narrate the deck slide-by-slide, restate what they can see in the render, or self-praise the
 result — a tight hand-off respects their time and reads as senior.
 
@@ -71,6 +76,11 @@ result — a tight hand-off respects their time and reads as senior.
 in the file a reader receives — the plain export carried none) and, when the deck has notes,
 `<deck>-notes.pdf`, the **speaker handout**: one page per slide, the slide above its own notes, to
 rehearse from and to hand out. A deliverable the user is not told about is one they never open.
+
+**Optional `version:` line — when `<deck-dir>/.versions/` exists.** Paste the `HAND-OFF LINE:` that
+`python3 scripts/deck_versions.py list <deck-dir>` prints: `version: v007 · 3 slides changed since v004,
+the version you last saw` (the comparison is against the newest version snapshotted with `--keep`).
+If slides changed, link the `versions-diff_vA_vB.html` that `deck_versions.py diff <deck-dir> vA vB` writes.
 
 🔴 **Report the COVERAGE line, not just the pass.** The gate run ends with
 `COVERAGE: N section(s) ran — X bound, Y NOT CHECKED`. If anything was not checked, say which and
@@ -108,3 +118,7 @@ generically "better". On each user-feedback round, add one **`user-dials:`** lin
 record — `dimension → direction, layer — "verbatim user words"` (e.g. `colour: +vivid, content
 layer — "太素了"`) — WHY the round happened is the datum the taste profile promotes from, and the
 evidence the pendulum-overshoot check cites (`references/handoff-and-iteration.md` "Move the dial").
+
+**Undo a round with versions, not by memory.** Every rebuild through `deck_cycle.py` is snapshotted
+into `.versions/`, so a round that went the wrong way is undone with
+`python3 scripts/deck_versions.py restore <deck-dir> vNNN [--slides N]`, never by re-typing the old content.

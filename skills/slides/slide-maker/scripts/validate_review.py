@@ -230,6 +230,15 @@ def _rubric_overlay(obj, errors):
     norm = val.strip().lower()
     if norm in RUBRIC_OVERLAYS:
         return
+    if norm.startswith("playbook:"):            # the genres added in 2026-11 carry a playbook, not an overlay section
+        try:
+            import purposes as _pp
+            if norm.split(":", 1)[1].strip().replace(" ", "_") in _pp.BY_NAME:
+                return
+        except Exception:
+            pass
+        errors.append("$.rubric_overlay: %r names no registered purpose — `python3 scripts/purposes.py --list`" % val)
+        return
     if norm.startswith("none"):
         tail = norm[4:].lstrip(" -—:")
         if len(tail) >= 8:
@@ -858,6 +867,16 @@ def main(argv):
     print("OK — valid %s output" % kind)
     if record_dir is not None:
         print("[gate] %s" % record_gate(kind, obj, path, record_dir))
+    if kind == "critic":
+        # The review stage's TELL THE USER line (progress.py), for hosts with no dispatch script: a
+        # valid critic review is the one review-stage event every path produces. Said once.
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import progress
+            _d = record_dir or (os.path.dirname(os.path.abspath(path)) if path != "-" else os.getcwd())
+            progress.announce(_d, "review")
+        except Exception:
+            pass
     return 0
 
 

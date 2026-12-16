@@ -135,6 +135,22 @@ def poly(slide, pts, *, fill=None, alpha=None, line=None, line_w=0.75):
                    line=line, line_w=line_w)
 
 
+def multipoly(slide, polys, fill, *, alpha=None):
+    """Many closed straight-edged polygons as ONE editable shape (a stripe colour, a stamp's perforations, a barcode's
+    bars) — a hundred shapes would be a hundred objects to select. None when there is nothing to draw. Not clipped:
+    keep the polygons on the page (or declare the shape's bleed)."""
+    polys = [p for p in polys if len(p) >= 3]
+    if not polys:
+        return None
+    xs = [x for p in polys for x, _y in p]
+    ys = [y for p in polys for _x, y in p]
+    x0, y0 = min(xs), min(ys)
+    w, h = max(max(xs) - x0, 0.01), max(max(ys) - y0, 0.01)
+    d = "".join(orn._ring([((x - x0) / w * U, (y - y0) / h * U) for x, y in p]) for p in polys)
+    return _custom(slide, x0, y0, w, h, '<a:path w="{u}" h="{u}">{d}</a:path>'.format(u=U, d=d), fill=hexstr(fill),
+                   alpha=alpha)
+
+
 def band(slide, top_pts, bottom_y, *, fill, alpha=None):
     """A band whose top edge is a smooth curve through `top_pts` and whose foot is flat — x clamped to the page,
     the foot to the page bottom, so a bleed reaches the edge and stops there."""
@@ -498,6 +514,98 @@ def balloon(slide, x, y, d, label, *, ink, accent, face, fill):
     return [b, tb]
 
 
+def strokes(slide, segs, color, *, w=0.6, dash=False, alpha=None):
+    """Straight pen strokes [((x0, y0), (x1, y1)), ...] (inches) drawn as ONE outline-only shape — a drawing's whole line
+    work is a single object, not a hundred connectors. None when there is nothing to draw."""
+    segs = [((float(a[0]), float(a[1])), (float(b[0]), float(b[1]))) for a, b in segs]
+    if not segs:
+        return None
+    xs = [p[0] for sg in segs for p in sg]
+    ys = [p[1] for sg in segs for p in sg]
+    x0, y0 = min(xs), min(ys)
+    bw, bh = max(max(xs) - x0, 0.01), max(max(ys) - y0, 0.01)
+    u = lambda p: ((p[0] - x0) / bw * U, (p[1] - y0) / bh * U)               # noqa: E731
+    d = "".join("<a:moveTo>{}</a:moveTo><a:lnTo>{}</a:lnTo>".format(orn._pt(*u(a)), orn._pt(*u(b))) for a, b in segs)
+    sh = _custom(slide, x0, y0, bw, bh, '<a:path w="{u}" h="{u}" fill="none">{d}</a:path>'.format(u=U, d=d),
+                 line=dk._as_rgb(hexstr(color)), line_w=w)
+    ln = sh._element.spPr.find(qn("a:ln"))
+    if alpha is not None:
+        clr = ln.find(qn("a:solidFill"))[0]
+        clr.append(clr.makeelement(qn("a:alpha"), {"val": str(_pct(alpha))}))
+    if dash:
+        ln.append(ln.makeelement(qn("a:prstDash"), {"val": "dash"}))
+    return sh
+
+
+def _circle_pts(cx, cy, r, n=40):
+    return [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n + 1)]
+
+
+def _dim_h(x0, x1, y, t=0.07):
+    """A horizontal dimension line from x0 to x1 at y: its extension stubs are drawn by the caller; slash ends."""
+    return [((x0, y), (x1, y))] + [((x - t, y + t), (x + t, y - t)) for x in (x0, x1)]
+
+
+def _dim_v(x, y0, y1, t=0.07):
+    return [((x, y0), (x, y1))] + [((x - t, y + t), (x + t, y - t)) for y in (y0, y1)]
+
+
+def _fit(segs_solid, segs_dash, x, y, w, h):
+    """Scale and centre a drawing (two stroke lists in local units) into the rect (x, y, w, h)."""
+    pts = [p for sg in segs_solid + segs_dash for p in sg]
+    x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
+    y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
+    f = min(w / max(x1 - x0, 1e-6), h / max(y1 - y0, 1e-6))
+    ox, oy = x + (w - (x1 - x0) * f) / 2.0 - x0 * f, y + (h - (y1 - y0) * f) / 2.0 - y0 * f
+    mv = lambda sg: [((ox + a[0] * f, oy + a[1] * f), (ox + b[0] * f, oy + b[1] * f)) for a, b in sg]   # noqa: E731
+    return mv(segs_solid), mv(segs_dash), f
+
+
+def ghost_iso(slide, x, y, w, h, *, ink, alpha=0.30):
+    """A faint isometric box in (x, y, w, h): visible edges solid, hidden ones dashed, a height and a length dimension
+    with slash ends, a dashed centre line. Drawing furniture — no words, no numbers. Returns the shapes."""
+    L, c = 1.0, 0.75                                   # edge, height (local units: scaled to fit below)
+    T = lambda a, b, z=0.0: (_iso(0, 0, a, b)[0], _iso(0, 0, a, b)[1] + z)   # noqa: E731
+    top = [T(0, 0), T(L, 0), T(L, L), T(0, L)]
+    bot = [(p[0], p[1] + c) for p in top]
+    solid = [(top[i], top[(i + 1) % 4]) for i in range(4)]
+    solid += [(top[3], bot[3]), (top[2], bot[2]), (top[1], bot[1]), (bot[3], bot[2]), (bot[2], bot[1])]
+    dash = [(top[0], bot[0]), (bot[0], bot[3]), (bot[0], bot[1])]
+    xr = top[1][0] + 0.30                              # height dimension, right of the box
+    solid += _dim_v(xr, top[1][1], bot[1][1])
+    solid += [((top[1][0] + 0.06, top[1][1]), (xr + 0.1, top[1][1])), ((bot[1][0] + 0.06, bot[1][1]), (xr + 0.1, bot[1][1]))]
+    e, n = (0.866, 0.5), (-0.5, 0.866)                 # length dimension under the front-left edge, offset outward
+    p, q = (bot[3][0] + n[0] * 0.30, bot[3][1] + n[1] * 0.30), (bot[2][0] + n[0] * 0.30, bot[2][1] + n[1] * 0.30)
+    solid += [(p, q)]
+    for m in (p, q):
+        solid.append(((m[0] - 0.05, m[1] - 0.07), (m[0] + 0.05, m[1] + 0.07)))
+    solid += [(bot[3], (p[0] + n[0] * 0.08, p[1] + n[1] * 0.08)), (bot[2], (q[0] + n[0] * 0.08, q[1] + n[1] * 0.08))]
+    dash += [((top[0][0], top[0][1] - 0.18), (top[0][0], bot[2][1] + 0.18))]
+    s_, d_, _f = _fit(solid, dash, x, y, w, h)
+    out = [strokes(slide, s_, ink, w=0.8, alpha=alpha), strokes(slide, d_, ink, w=0.7, dash=True, alpha=alpha)]
+    return [o for o in out if o is not None]
+
+
+def ghost_detail(slide, x, y, w, h, *, ink, alpha=0.30):
+    """A faint section detail in (x, y, w, h): a plate with a bored hole and a smaller ring, dashed centre lines, a leader
+    with a shelf, a length and a height dimension. No words, no numbers. Returns the shapes."""
+    a, b = 1.5, 1.0
+    cx, cy = a / 2.0, b / 2.0
+    solid = [((0, 0), (a, 0)), ((a, 0), (a, b)), ((a, b), (0, b)), ((0, b), (0, 0))]
+    for r in (0.30, 0.17):
+        pts = _circle_pts(cx, cy, r)
+        solid += [(pts[i], pts[i + 1]) for i in range(len(pts) - 1)]
+    dash = [((cx - 0.55, cy), (cx + 0.55, cy)), ((cx, cy - 0.45), (cx, cy + 0.45))]
+    ang = math.radians(-40)
+    lx, ly = cx + 0.30 * math.cos(ang), cy + 0.30 * math.sin(ang)
+    solid += [((lx, ly), (a + 0.25, -0.22)), ((a + 0.25, -0.22), (a + 0.62, -0.22))]
+    solid += _dim_h(0, a, b + 0.30) + [((0, b + 0.04), (0, b + 0.38)), ((a, b + 0.04), (a, b + 0.38))]
+    solid += _dim_v(-0.30, 0, b) + [((-0.04, 0), (-0.38, 0)), ((-0.04, b), (-0.38, b))]
+    s_, d_, _f = _fit(solid, dash, x, y, w, h)
+    out = [strokes(slide, s_, ink, w=0.8, alpha=alpha), strokes(slide, d_, ink, w=0.7, dash=True, alpha=alpha)]
+    return [o for o in out if o is not None]
+
+
 def clipped_block(slide, x, y, w, h, deg, *, fill):
     """A rotated colour block drawn as its polygon cut to the page (a rotated rectangle would hang off it)."""
     cx, cy, a = x + w / 2.0, y + h / 2.0, math.radians(deg)
@@ -703,29 +811,28 @@ def board_frame(slide, wood, chalk):
     return (t, t, W - 2 * t, H - 2 * t)
 
 
-def chip_width(text, size, face, *, bold=True):
-    """The width (in) of a one-line pill holding `text` at `size`: every CJK character an em, each Latin run measured
-    in `face` (0.62 em a character when the face is not installed here), plus the pill's padding."""
+def chip_width(text, size, face, *, bold=True, ea_face=None):
+    """The width (in) of a one-line pill holding `text` at `size`, plus the pill's padding: the wider of the lints'
+    reading (every CJK character an em, the rest in `face` — 0.62 em a character when the face is not installed here)
+    and LibreOffice's (display_type.line_width: each script in its own face — `ea_face` for CJK, an em a character
+    without one — and the autospace at every change between CJK and Latin, which "GPT-5 模型" has and a pill that never
+    wraps has no room for). Measured in the face the weight renders in: a .ttc family's bold, not its face 0."""
     import display_type as _dt
-    em = size / 72.0
-
-    def run_w(r):
-        if not r:
-            return 0.0
-        g = _dt._glyph_width(r, size, face, bold)
-        return g if g is not None else 0.62 * em * len(r)
-    w, run = 0.0, ""
-    for ch in text:
-        if dk._has_cjk(ch):
-            w, run = w + run_w(run) + em, ""
-        else:
-            run += ch
-    return w + run_w(run) + 1.2 * em
+    w = _dt.em_width(text, size, face, bold)
+    if dk._has_cjk(text):
+        w = max(w, _dt.line_width(text, size, face, ea_face, bold))
+    return w + 1.2 * size / 72.0
 
 
-def chip(slide, x, y, text, *, size, fill, ink, face, ea_face=None, bold=True):
-    """A pill label: rounded, one line that never wraps, as wide as its measured words. Returns (x, y, w, h)."""
-    w, h = chip_width(text, size, face, bold=bold), size / 72.0 * 1.9
+def chip(slide, x, y, text, *, size, fill, ink, face, ea_face=None, bold=True, roomy=False):
+    """A pill label: rounded, one line that never wraps, as wide as its measured words. Returns (x, y, w, h).
+    `roomy=True` (a visual language's card-sized pill) gives a pill taller than 0.35in half an em above and below."""
+    # every pill is 1.9em tall unless its caller asks for room (ordinary decks unchanged at every size — a 14pt chip
+    # grew 0.37 -> 0.41in when the room was decided by size alone, final review 2026-10-16); a roomy one big enough to
+    # read as a card gets half an em above and below its line — a CJK line is set taller, so its pill is too
+    w, h = chip_width(text, size, face, bold=bold, ea_face=ea_face), size / 72.0 * 1.9
+    if roomy and h > 0.35:
+        h = size / 72.0 * (2.4 if dk._has_cjk(text) else 2.1)
     dk.box(slide, x, y, w, h, fill=hexstr(fill), round=True, r=h / 2.0)
     run = (text, size, dk._as_rgb(hexstr(ink)), bold, False, face) + ((ea_face,) if ea_face else ())
     tb = dk.text(slide, x, y, w, h, [[run]], align=dk.PP_ALIGN.CENTER, anchor=dk.MSO_ANCHOR.MIDDLE)
@@ -855,9 +962,9 @@ def ui_cursor(slide, x, y, *, fill, edge, size=0.34):
     return sh
 
 
-def ui_device(slide, x, y, w, h, kind, *, frame, screen):
+def ui_device(slide, x, y, w, h, kind, *, frame, screen, edge=None):
     """A device frame around a picture: "browser" (a window with a slim bar and three dots) or "phone" (a rounded
-    bezel). Returns the screen rect the picture goes in."""
+    bezel, with a hairline in `edge` when given). Returns the screen rect the picture goes in."""
     if kind == "browser":
         dk.box(slide, x, y, w, h, fill=hexstr(frame), line=dk._as_rgb(hexstr(screen)), line_w=0.75, round=True, r=0.14)
         bar = min(0.36, 0.09 * h)
@@ -866,19 +973,26 @@ def ui_device(slide, x, y, w, h, kind, *, frame, screen):
             dk.decorative(dot, "browser window chrome")
         return (x + 0.06, y + bar, w - 0.12, h - bar - 0.06)
     if kind == "phone":
-        dk.box(slide, x, y, w, h, fill=hexstr(frame), round=True, r=min(w, h) * 0.16)
+        dk.box(slide, x, y, w, h, fill=hexstr(frame), round=True, r=min(w, h) * 0.16,
+               **({"line": dk._as_rgb(hexstr(edge)), "line_w": 0.75} if edge else {}))
         m = max(0.06, 0.045 * w)
         return (x + m, y + m * 1.6, w - 2 * m, h - m * 3.2)
     raise ValueError("ui_device(): kind must be 'browser' or 'phone', got {!r}".format(kind))
 
 
-def ui_bubble(slide, x, y, w, h, *, fill, line, r=0.32):
-    """A chat bubble: a rounded panel whose top-left corner is square (the tail side). Returns its rect."""
+def ui_bubble(slide, x, y, w, h, *, fill, line, r=0.32, tail=True):
+    """A chat bubble: a rounded panel with a real TAIL — a triangle on its left edge, just below the corner, pointing
+    out toward the avatar. The body and the tail share one outline colour `line`: the tail's two outer edges are an
+    open stroke and its base is a fill-only patch over the body's outline, so the outline runs unbroken into it.
+    (The old tail was a square patch on the corner in the faint hairline colour, 1.3:1 against the card.)
+    Returns its rect."""
     dk.box(slide, x, y, w, h, fill=hexstr(fill), line=dk._as_rgb(hexstr(line)), line_w=0.75, round=True, r=r)
-    sq = dk.box(slide, x, y, r, r, fill=hexstr(fill))
-    dk.decorative(sq, "the bubble's tail corner")
-    # the patch covers the rounded outline there, so the hairline is carried along its two outer edges (without it
-    # the corner read as a darker notch on the dark ground — docs-only run, 2026-10-10)
-    for hx, hy, hw, hh in ((x, y, r + 0.02, 0.0104), (x, y, 0.0104, r + 0.02)):
-        dk.decorative(dk.box(slide, hx, hy, hw, hh, fill=hexstr(line)), "the bubble's outline along its tail corner")
+    if tail:
+        ln = 0.95 * r                                         # how far the tail reaches, and how long its base is
+        y0 = y + r                                            # the base starts where the left edge turns straight
+        pts = [(x, y0), (x - ln, y0 + 0.6 * ln), (x, y0 + ln)]
+        patch = poly(slide, [(x + 0.012, y0 + 0.004), (x - ln, y0 + 0.6 * ln), (x + 0.012, y0 + ln - 0.004)], fill=fill)
+        dk.decorative(patch, "the bubble's tail, filled like the bubble")
+        edge = polyline(slide, pts, line, w=0.75)
+        dk.decorative(edge, "the bubble's tail outline")
     return (x, y, w, h)

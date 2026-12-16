@@ -34,7 +34,7 @@ sys.path.insert(0, HERE)
 # supply the geometry". Leaving the surface kits out of it therefore did worse than hide them — it
 # told anyone asking for `halftone` or `starburst` to hand-roll the thing that had just been built.
 MODULES = ("deckkit", "designed_charts", "register_surface", "citations", "ornaments", "image_fx",
-           "image_series", "surfaces", "display_type", "collage", "visual_languages", "native_art")
+           "image_series", "display_type", "visual_languages", "native_art", "sci_figs")
 
 # The three call-shape errors that actually cost round-trips on a real build. They are properties of
 # the API that no single signature line states, so they are printed with every lookup rather than
@@ -63,8 +63,8 @@ CALL-SHAPE CONTRACTS (the ones that have actually gone wrong):
     later check happily agrees with.
         h = dk.measure_text([(cmd, False)], w, 12, font=dk.MONO)                 # measure IN MONO
         dk.text(s, x, y, w, h, [[(cmd, 12, dk.DEEP, False, False, dk.MONO)]])    # place
-  · colours passed to set_font / box(line=) / anything typed RGBColor must BE RGBColor, not "RRGGBB".
-    box(fill=) and box(grad=) do accept a hex string. When unsure, wrap: RGBColor.from_string(h).
+  · text runs / set_font and box(fill=, grad=) take an RGBColor, "RRGGBB" or (r, g, b). box(line=) and
+    anything else typed RGBColor must BE RGBColor. When unsure, wrap: RGBColor.from_string(h).
   · picture(slide, PATH, x, y, w, h, fit=…) takes the path SECOND — before the geometry, unlike
     every other placing helper. Passing it after w/h raises a `stat: path should be string … not
     float`, which reads as a broken file rather than a swapped argument.
@@ -127,6 +127,23 @@ EXAMPLES = {
                       '# panel="none" gives the safe rect and an ink chosen from the image\'s own\n'
                       '# luminance - and then the contrast is yours to own.',
 
+    # headline() draws WHERE the title sits (header | hero | lower_third | rail | none) and RETURNS
+    # the body rect; build the page inside it with skeleton(band=...). The planned pages are
+    # measured by the hand-off gate against the Design plan's `headlines:` line.
+    "headline": 'body = dk.headline(s, "lower_third", "The claim, inside the picture",\n'
+                '                   kicker="Result", image="skyline.png", alt="a city skyline")\n'
+                'R = dk.skeleton(s, "statement", band=body)   # the stage above the title\n'
+                '# "hero": the sentence IS the visual · "rail": title down a left rail\n'
+                '# (CJK sets vertically) · "none": no visible title, the outline keeps it',
+
+    # display_type() — one line of 120-400pt foreground ink; running off the canvas needs bleed=.
+    "display_type": 'dk.display_type(s, -0.3, 1.0, "970", size=260, color=dk.DEEP,\n'
+                    '                bleed="the numeral is the page; cropped at the trim on purpose")\n'
+                    'dk.text(s, 5.6, 3.6, 3.8, 0.8, [[("hours watched, H1", 18, dk.DEEP, True, False)]])',
+
+    # vertical_title() — a CJK title in vertical columns (bodyPr vert="eaVert").
+    "vertical_title": 'dk.vertical_title(s, 0.6, 0.5, 1.2, 4.4, "真正能感觉到的地方", color=dk.DEEP)',
+
     # skeleton() RETURNS NAMED RECTS for one of the eight page ARCHITECTURES and paints nothing.
     # `plan_rhythm.py` proposes which kind each slide gets; this is how you build it.
     "skeleton": 'R = dk.skeleton(s, "split")            # statement split island dashboard\n'
@@ -143,10 +160,11 @@ EXAMPLES = {
     "bento": 'for i, (bx, by, bw, bh) in enumerate(\n'
              '        dk.bento(s, 0.6, 1.2, 8.8, 3.9,\n'
              '                 [(2, 2), (2, 1), (1, 1), (1, 1), (4, 1)], cols=4)):\n'
-             '    dk.box(s, bx, by, bw, bh, fill=dk.DEEP if i == 0 else dk.TINT)\n'
+             '    fill = dk.DEEP if i == 0 else dk.TINT\n'
+             '    surface = dk.skin_card(s, bx, by, bw, bh, fill=fill, emphasis=(i == 0))   # the language\'s card\n'
              '    dk.text(s, bx + 0.2, by + 0.15, bw - 0.4, bh - 0.3,\n'
              '            [[("tile %d" % i, 16 if i else 22,\n'
-             '               dk.WHITE if i == 0 else dk.DEEP, i == 0, False)]])',
+             '               dk.on(surface), i == 0, False)]])   # ink picked for what it sits on',
     # qr_panel needs a PRE-RENDERED png unless segno/qrcode is installed; `size` is held to the
     # 10:1 scan rule and the caption/URL are sized from the CANVAS, not from the code.
     "qr_panel": 'dk.qr_panel(s, 0.7, 2.4, 1.8, "https://example.org/preprint",\n'
@@ -165,10 +183,10 @@ EXAMPLES = {
                     '])',
     # NAVIGATION. A long deck is answered from its appendix, and a backup slide you cannot reach
     # live is one you did not prepare. `targets=` wires the contents page to the slides it names.
-    "agenda": 'a1, a2, a3 = (dk.add_slide(prs) for _ in range(3))\n'
-              'dk.agenda(s, 0.7, 1.6, 6.6,\n'
+    "agenda": 'dk.agenda(s, 0.7, 1.6, 6.6,\n'
               '          ["Where we were", "What changed", "What is left"],\n'
-              '          active=1, targets=[a1, a2, a3])   # active= is also the progress page',
+              '          active=1)                         # active= is also the progress page\n'
+              '# targets=[page_a, page_b, page_c] links each row to its page (one per row) — pass the deck\'s real pages',
     "back_link": 'home = dk.add_slide(prs)\n'
                  'dk.back_link(s, home, label="Back to agenda")   # width is measured from the label',
     "link": 'q = dk.box(s, 0.7, 3.4, 3.2, 0.5, fill=None, line=dk.DEEP)\n'
@@ -197,8 +215,17 @@ EXAMPLES = {
     "tier_stack": 'dk.tier_stack(s, 1.0, 1.0, 6.0, 3.4,\n'
                   '              ["Visitors", "Trials", "Paid"], values=[12000, 3000, 410],\n'
                   '              mode="funnel")',
-    "leaderboard": 'dk.leaderboard(s, 0.6, 1.0, 5.0,\n'
-                   '               [(dk.ACCENTS[0], "alpha", 42), (dk.ACCENTS[1], "beta", "18", "sub")])',
+    "leaderboard": 'c1, c2 = dk.palette(2)   # two distinct category colours on ANY palette (one-accent languages too)\ndk.leaderboard(s, 0.6, 1.0, 5.0,\n'
+                   '               [(c1, "alpha", 42), (c2, "beta", "18", "sub")])',
+    # a CHECK FOR UNDERSTANDING (teaching / training): the learner chooses, the answer is revealed.
+    # On a presented deck pass build=anim.Build(s) and call .apply() after it — the answer then lands
+    # on the next click; with no build (as here) it is drawn at once, for a self-read deck.
+    "check_question": 'dk.check_question(s, 0.7, 0.6, 8.6, 4.7, "Which change doubles the pressure of a gas?",\n'
+                      '                  ["Halve the volume", "Double the volume", "Halve the temperature"],\n'
+                      '                  answer=0, why="At fixed temperature P x V is constant, so halving V doubles P.")',
+    # an ACTIVITY prompt: try · predict · discuss · think-pair-share (its three steps drawn as a row)
+    "prompt_card": 'dk.prompt_card(s, 0.7, 1.0, 8.6, 3.2, "Where in your home is energy lost as heat?",\n'
+                   '               kind="think-pair-share", minutes=3)',
     "scorecard": 'dk.scorecard(s, 0.6, 1.0, 2.5, 1.8, "Users", 1234, delta="3.2pp")',
     "meter_bar": 'dk.meter_bar(s, 0.6, 2.0, 4.7, 0.62, value="62%")',
     "dot_strip": 'dk.dot_strip(s, 0.6, 2.0, 8.0, [("A", 70), ("B", 100), ("C", 180)], 0, 200)',
@@ -416,8 +443,8 @@ EXAMPLES = {
     "feather": 'import image_fx\n'
                'f = image_fx.feather("skyline.png", radius=0.1)       # edges fade into the ground\n'
                'dk.picture(s, f, 1.0, 0.6, 8.0, 4.4, fit="contain", alt="a city skyline")',
-    "grain_background": 'import surfaces\n'
-                        'surfaces.grain_background(s, "F3EBDD", strength=5)   # a paper ground; text stays crisp\n'
+    "grain_background": 'import register_surface as rs\n'
+                        'rs.grain_background(s, "F3EBDD", strength=5)   # a paper ground; text stays crisp\n'
                         'dk.text(s, 0.8, 0.8, 8, 1, [[("On paper", 28, dk.DEEP, True, False)]])',
     "stacked": 'import display_type as dt\n'
                'dt.stacked(s, 0.6, 0.6, 5.0, ["BRING IT", "BROKEN"], color=dk.DEEP, face="Impact")',
@@ -429,19 +456,20 @@ EXAMPLES = {
                 '    dt.outlined(s, 0.6, 0.6, 3.0, 2.0, "07", color="B23A28", face="Arial Black")   # a hollow number\n'
                 'else:                                # no such face here (Linux): set the number as text\n'
                 '    dk.text(s, 0.6, 0.6, 3.0, 2.0, [[("07", 96, dk.DEEP, True, False, "Arial Black")]])',
-    "collage": 'import collage\n'
-               'collage.collage(s, (5.0, 0.4, 4.6, 4.8), ["skyline.png", "gt_c1.png", "ours_c1.png"],\n'
-               '                seed=3, keep_clear=(0.4, 0.6, 4.2, 2.4))   # tilted prints + tape',
+    "collage": 'import visual_languages as vl\n'
+               'vl.collage(s, (5.0, 0.4, 4.6, 4.8), ["skyline.png", "gt_c1.png", "ours_c1.png"],\n'
+               '           seed=3, keep_clear=(0.4, 0.6, 4.2, 2.4))   # tilted prints + tape',
     # The visual-language scaffolds are whole pages that run AS PRINTED after the --example preamble: they use the
-    # pictures bundled with the skill (vl.ASSETS), never a file the reader does not have. vl_cover once used
+    # pictures bundled with the skill (vl.sample_picture — a drawn stand-in where a package ships no pictures),
+    # never a file the reader does not have. vl_cover once used
     # "skyline.png" and no `prs`, and failed when a non-Claude agent ran it (audit 2026-10-09).
     "vl_cover": 'import visual_languages as vl\n'
                 'k = vl.use("editorial", prs)               # image-led; fonts="both": faces on macOS AND Windows\n'
-                'photo = str(vl.ASSETS / "photo" / "hall-repair.jpg")   # a BUNDLED sample photo: put YOUR picture\'s path here\n'
+                'photo = vl.sample_picture("photo/hall-repair.jpg")   # a BUNDLED sample photo: put YOUR picture\'s path here\n'
                 'k.cover(k.new_slide(), kicker="A repair café", title="Bring it broken, take it home working", image=photo)\n'
                 'k.image_text(k.new_slide(), kicker="What you find", title="Tools on every bench",   # image= is required here\n'
                 '             body="Volunteers bring the tools; you bring the broken thing.",\n'
-                '             image=str(vl.ASSETS / "photo" / "tools-tray.jpg"))',
+                '             image=vl.sample_picture("photo/tools-tray.jpg"))',
     "vl_drawn": 'import visual_languages as vl\n'
                 'k = vl.use("starlit", prs)                 # a DRAWN language: every page without a picture\n'
                 'k.cover(k.new_slide(), kicker="2026 in review", title="A year of small repairs", subtitle="For everyone who came")\n'
@@ -452,7 +480,7 @@ EXAMPLES = {
                 'k.quote(k.new_slide(), quote="Nothing here is too broken to try.", attribution="A volunteer")\n'
                 'k.data(k.new_slide(), number="212", label="things mended this year")\n'
                 'k.closing(k.new_slide(), title="Thank you", line="See you in the new year.")\n'
-                '# image_text needs a picture on every language: image=str(vl.ASSETS / "photo" / "tools-tray.jpg")',
+                '# image_text needs a picture on every language: image=vl.sample_picture("photo/tools-tray.jpg")',
     "vl_tally": 'import visual_languages as vl\n'
                 'k = vl.use("tally", prs)                   # extras, YOUR words: tags= (points), total= (data)\n'
                 'k.points(k.new_slide(), title="Where the quarter went", tags=["Grew", "Flat", "Fell"],   # one tag per point\n'
@@ -476,7 +504,7 @@ EXAMPLES = {
                   '         items=[("Three methods", "Same data, same metric."), ("Four accelerations", "From 2x to 8x.")])\n'
                   'k.image_text(k.new_slide(), title="Error grows with acceleration",   # the FIGURE page: numbered for you\n'
                   '             body="Error against acceleration for three methods.", caption="Source: an illustrative figure",\n'
-                  '             image=str(vl.ASSETS / "figure" / "illustrative-curves.jpg"))   # YOUR figure, placed whole',
+                  '             image=vl.sample_picture("figure/illustrative-curves.jpg"))   # YOUR figure, placed whole',
     "vl_chalkboard": 'import visual_languages as vl\n'
                      'k = vl.use("chalkboard", prs)         # extras: doodle= (cover, closing), ordered=True (points)\n'
                      'k.cover(k.new_slide(), kicker="Science: lesson 3", title="How photosynthesis works",\n'
@@ -505,6 +533,97 @@ EXAMPLES = {
                      'k.points(k.new_slide(), title="What we offer", items=["Support", "Training", "Hosting"])   # a directory sign\n'
                      'k.data(k.new_slide(), number="96.4%", label="Harbour line on time", board=[("North loop", "93.1%")])\n'
                      'k.closing(k.new_slide(), title="Questions?", line="Thank you.")',
+    "vl_herbarium": 'import visual_languages as vl\n'
+                    'k = vl.use("herbarium", prs)          # no extras; PL. 1, PL. 2 … are the page numbers (derived)\n'
+                    'k.cover(k.new_slide(), kicker="Field survey · spring", title="The trees on our street",\n'
+                    '        subtitle="A neighbourhood count of what grows where")   # the kicker is typed on the label card\n'
+                    'k.points(k.new_slide(), title="What the survey found",\n'
+                    '         items=[("Plane trees lead", "Two in five on the main road"), ("Young oaks arrive", "Planted since last year"),\n'
+                    '                ("Shade is uneven", "Half the canopy on the east side")])   # a specimen over each label\n'
+                    'k.data(k.new_slide(), number="214", label="trees counted in one afternoon")   # the number on a specimen tag',
+    "vl_airmail": 'import visual_languages as vl\n'
+                  'k = vl.use("airmail", prs)            # no extras; the small stamps on points are numbered 1 2 3\n'
+                  'k.cover(k.new_slide(), kicker="Exchange programme", title="Six cities, one summer",\n'
+                  '        subtitle="How our students travelled and stayed in touch")   # the title where the address goes\n'
+                  'k.data(k.new_slide(), number="6", label="cities on three continents")   # the stamp\'s denomination\n'
+                  'k.closing(k.new_slide(), title="Write home", line="The next intake opens in March")   # the sealed back',
+    "vl_vinyl": 'import visual_languages as vl\n'
+                'k = vl.use("vinyl", prs)              # the black sleeve; ground="cream" for the cream sleeve\n'
+                'k.cover(k.new_slide(), kicker="Season two", title="Songs from the night bus")   # printed on the album sleeve\n'
+                'k.points(k.new_slide(), title="This season", items=["The driver", "The baker", "The nurse", "The listener"])   # A1 A2 B1 B2\n'
+                'k.data(k.new_slide(), number="12", label="episodes this season")   # on the record\'s label, a tonearm on it',
+    "vl_receipt": 'import visual_languages as vl\n'
+                  'k = vl.use("receipt", prs)            # the till slip; ground="carbon" for the canary carbon copy\n'
+                  'k.points(k.new_slide(), kicker="Household budget", title="Itemised",\n'
+                  '         items=[("Rent and bills", "Fixed, paid on the first"), ("Groceries", "A little over plan")])   # 01 02 …\n'
+                  'k.data(k.new_slide(), number="18%", label="of income saved this month",\n'
+                  '       note="Up from twelve per cent")   # the number set to the right, as the total',
+    "vl_comic": 'import visual_languages as vl\n'
+                'k = vl.use("comic", prs)               # newsprint; ground="noir" for the black page with one hot red\n'
+                'k.cover(k.new_slide(), kicker="Team story", title="How we shipped in six weeks",\n'
+                '        subtitle="A launch told panel by panel")   # the title in a caption block on a burst\n'
+                'k.quote(k.new_slide(), quote="Ship the smallest thing that works.", attribution="The product lead")   # a balloon\n'
+                'k.data(k.new_slide(), number="6", label="weeks from idea to launch")   # the number in a burst',
+    "vl_pixel": 'import visual_languages as vl\n'
+                'k = vl.use("pixel", prs)               # handheld green; ground="arcade" for the night screen\n'
+                'k.cover(k.new_slide(), kicker="Spring game jam", title="Build a game in one weekend")   # the title screen\n'
+                'k.points(k.new_slide(), title="The rounds", ordered=True,\n'
+                '         items=[("Pitch", "Friday night"), ("Build", "All Saturday"), ("Play", "Sunday afternoon")])   # 1-1 1-2 1-3, a path\n'
+                'k.data(k.new_slide(), number="42", label="teams finished", total="50")   # a score with an HP bar filled to 42/50',
+    "vl_bricks": 'import visual_languages as vl\n'
+                 'k = vl.use("bricks", prs)              # grey baseplate; ground="blue" for the blue plate\n'
+                 'k.cover(k.new_slide(), kicker="Platform review", title="Built from small parts")   # a brick build beside it\n'
+                 'k.points(k.new_slide(), title="The modules",\n'
+                 '         items=[("Accounts", "Sign-in and roles"), ("Billing", "Plans and invoices"), ("Search", "One index for all")])   # a brick each\n'
+                 'k.data(k.new_slide(), number="12", label="services, one platform")   # the number on a tower of bricks',
+    "vl_boardgame": 'import visual_languages as vl\n'
+                    'k = vl.use("boardgame", prs)           # classic board; ground="felt" for the deluxe felt table\n'
+                    'k.cover(k.new_slide(), kicker="New starters", title="Your first month, square by square")   # the board centre\n'
+                    'k.points(k.new_slide(), title="The route", ordered=True,\n'
+                    '         items=[("Day one", "Laptop and badge"), ("Week one", "Meet your team"), ("Month one", "Ship a fix")])   # a pawn hops 1 2 3\n'
+                    'k.data(k.new_slide(), number="30", label="days to your first release")   # the square the pawn lands on',
+    "vl_circuit": 'import visual_languages as vl\n'
+                  'k = vl.use("circuit", prs)             # green solder mask; ground="matte" for the matte black board\n'
+                  'k.cover(k.new_slide(), kicker="Hardware review", title="The sensor board, rev C")   # buses converge on a chip\n'
+                  'k.points(k.new_slide(), title="What changed",\n'
+                  '         items=[("Power", "A quieter regulator"), ("Radio", "Half the standby draw"), ("Sensors", "Two more channels")])   # U1 U2 U3 on one bus\n'
+                  'k.data(k.new_slide(), number="38%", label="less power in standby")   # the number on a large chip',
+    "vl_topo": 'import visual_languages as vl\n'
+               'k = vl.use("topo", prs)                # survey paper; ground="night" for the night relief\n'
+               'k.cover(k.new_slide(), kicker="Field season", title="Mapping the upper valley")   # a summit beside the title\n'
+               'k.points(k.new_slide(), title="The route up", ordered=True,\n'
+               '         items=[("Base camp", "Day one"), ("The ridge", "Day two"), ("The summit", "Day three")])   # a trail climbs to 3\n'
+               'k.data(k.new_slide(), number="2,410", label="metres at the top")   # the summit\'s spot height',
+    "vl_scoreboard": 'import visual_languages as vl\n'
+                     'k = vl.use("scoreboard", prs)          # night match; ground="turf" for the striped pitch\n'
+                     'k.cover(k.new_slide(), kicker="Season review", title="The quarter we came back")   # lit on the scoreboard\n'
+                     'k.points(k.new_slide(), title="The lineup",\n'
+                     '         items=[("New clients", "Nine signed"), ("Renewals", "All but one"), ("Pipeline", "Twice last year")])   # shirts 1 2 3\n'
+                     'k.data(k.new_slide(), number="118%", label="of the quarter\'s target")   # on the LED board',
+    "vl_periodic": 'import visual_languages as vl\n'
+                   'k = vl.use("periodic", prs)            # lab white; ground="dark" for charcoal with glowing tiles\n'
+                   'k.cover(k.new_slide(), kicker="Chemistry week", title="What everything is made of")   # a wall chart of the table\n'
+                   'k.points(k.new_slide(), title="Three building blocks",\n'
+                   '         items=[("Carbon", "The backbone of life"), ("Oxygen", "What we breathe"), ("Iron", "In blood and bridges")])   # a tile each\n'
+                   'k.data(k.new_slide(), number="118", label="elements named so far")   # the number in a giant tile',
+    "vl_recipe": 'import visual_languages as vl\n'
+                 'k = vl.use("recipe", prs)              # gingham tablecloth; ground="kraft" for butcher paper\n'
+                 'k.cover(k.new_slide(), kicker="Sunday baking", title="A loaf in three hours")   # the index card\n'
+                 'k.points(k.new_slide(), title="Method", ordered=True,\n'
+                 '         items=[("Mix", "Flour, water, salt, yeast"), ("Prove", "Ninety minutes, covered"), ("Bake", "Forty minutes, hot")])   # numbered steps\n'
+                 'k.data(k.new_slide(), number="40", label="minutes in the oven")   # the number on a kitchen timer',
+    "vl_stainedglass": 'import visual_languages as vl\n'
+                       'k = vl.use("stainedglass", prs)        # limestone; ground="nave" for the night nave with glowing glass\n'
+                       'k.cover(k.new_slide(), kicker="Heritage week", title="Light through old windows")   # a rose window beside it\n'
+                       'k.points(k.new_slide(), title="Three windows",\n'
+                       '         items=[("The east rose", "Restored in spring"), ("The lancets", "Cleaned and releaded"), ("The porch", "Next year")])   # an arcade\n'
+                       'k.data(k.new_slide(), number="640", label="panes cleaned by hand")   # the number on the rose\'s clear centre',
+    "vl_calendar": 'import visual_languages as vl\n'
+                   'k = vl.use("calendar", prs)            # paper on oak; ground="night" for black stock at night\n'
+                   'k.cover(k.new_slide(), kicker="Countdown", title="Thirty days to launch")   # the current page of the pad\n'
+                   'k.points(k.new_slide(), title="This week",\n'
+                   '         items=[("Monday", "Freeze features"), ("Wednesday", "Final review"), ("Friday", "Ship")])   # day cells 1 2 3\n'
+                   'k.data(k.new_slide(), number="30", label="days to go")   # the giant red date',
     # An ORDINARY page (agenda, list, chart) in a language's look: `rs.ground` paints the furniture and returns the
     # content rect, `rs.card` gives the language's card. Also printed for `--example rs.ground` / `rs.card`.
     "ground": 'import visual_languages as vl, register_surface as rs\n'
@@ -538,6 +657,89 @@ EXAMPLES = {
 }
 EXAMPLES["card"] = EXAMPLES["ground"]      # rs.card is shown on the same ordinary page
 
+
+def _vl_scaffolds():
+    """A runnable `vl_<name>` scaffold for every registered visual language that has no hand-written one, generated
+    from its manifest (scripts/vl_specs/<name>.py) — so a new language is shown the moment it is registered, and the
+    smoke suite runs it. Drawn languages replay their sample copy; image-led ones use a bundled picture of their kind."""
+    try:
+        import vl_specs
+        reg = vl_specs.load()
+    except Exception:                      # the manifests are plain data; if they cannot load, show nothing extra
+        return {}
+    out = {}
+    for n, sp in reg.items():
+        key = "vl_" + n
+        if key in EXAMPLES:
+            continue
+        head = ['import visual_languages as vl',
+                'k = vl.use("{}", prs)   # {} ({}) — generated from scripts/vl_specs/{}.py'.format(
+                    n, sp["display"]["en"], sp["display"]["zh"], n)]
+        if sp["kind"] == "drawn":
+            def _arg(f, v):
+                if f == "image" and isinstance(v, str) and not v.startswith("/"):
+                    return "image=vl.sample_picture({!r})".format(v)     # a bundled picture (or its stand-in), from any folder
+                return "{}={!r}".format(f, v)
+            body = ["k.{}(k.new_slide(), {})".format(page, ", ".join(_arg(f, v) for f, v in fields.items()))
+                    for page, fields in sp["samples"]["copy"]]
+        else:
+            water = sp["samples"]["kind"] == "watercolour"
+            pic = "watercolour/rooftop-garden.jpg" if water else "photo/hall-repair.jpg"
+            words = (("A small city garden", "A balcony can grow a season of vegetables", "Half an hour of watering a day is enough.",
+                      "A balcony gardener") if water else
+                     ("A repair café", "Bring it broken, take it home working",
+                      "The visitor holds the screwdriver; the volunteer only guides.", "How every repair begins"))
+            body = ['pic = vl.sample_picture({!r})   # a BUNDLED sample picture: put YOUR picture\'s path here'.format(pic),
+                    'k.cover(k.new_slide(), kicker={!r}, title={!r}, image=pic)'.format(words[0], words[1]),
+                    'k.quote(k.new_slide(), quote={!r}, attribution={!r}, image=pic)'.format(words[2], words[3]),
+                    'k.closing(k.new_slide(), title="Questions", line="Thank you.", image=pic)']
+        out[key] = "\n".join(head + body)
+    return out
+
+
+EXAMPLES.update(_vl_scaffolds())
+
+# sci_figs: a COMPUTED figure is a PNG placed with dk.picture (no title baked in — the slide's title carries the
+# claim); a CONSTRUCTED one draws native shapes on `s`. Geometry fits a 10in canvas and grows with a wider one.
+_SF = 'import sci_figs as sf\n'
+EXAMPLES.update({
+    "kspace_pair": _SF + 'sf.kspace_pair("kspace.png")                 # image= YOUR slice (path or 2-D array); default: phantom\n'
+                         'dk.picture(s, "kspace.png", 0.5, 1.0, 9.0, 4.2, fit="contain", alt="an image and its k-space")',
+    "undersampling": _SF + 'sf.undersampling("us.png", "random", 4)      # cartesian|random|radial|spiral|vd_random_2d, R\n'
+                           'dk.picture(s, "us.png", 0.5, 1.0, 9.0, 3.6, fit="contain",\n'
+                           '           alt="sampling mask, zero-filled reconstruction and its error")',
+    "aliasing_1d": _SF + 'sf.aliasing_1d("alias.png", f_signal=7, f_sample=8)   # raises unless f_sample < 2 f_signal\n'
+                         'dk.picture(s, "alias.png", 0.5, 1.0, 9.0, 3.6, fit="contain",\n'
+                         '           alt="a 7 Hz sine sampled at 8 Hz and the 1 Hz alias through the same samples")',
+    "coil_sensitivity": _SF + 'sf.coil_sensitivity("coils.png", n_coils=8)   # simulated maps, coil images, RSS\n'
+                              'dk.picture(s, "coils.png", 0.5, 1.0, 9.0, 3.4, fit="contain",\n'
+                              '           alt="eight coil sensitivities, the coil images and their root-sum-of-squares")',
+    "pulse_sequence": _SF + 'sf.pulse_sequence("gre.png", "gre")          # "gre" | "se"; gradient areas checked\n'
+                            'dk.picture(s, "gre.png", 0.5, 1.0, 9.0, 4.3, fit="contain", alt="gradient-echo timing diagram")',
+    "test_statistic": _SF + '# placeholder statistic: the observed value and df come from YOUR test\n'
+                            'sf.test_statistic("t.png", 2.3, df=12, tails="two")   # p and critical values computed\n'
+                            'dk.picture(s, "t.png", 0.5, 1.0, 9.0, 3.6, fit="contain",\n'
+                            '           alt="t distribution with rejection region, observed statistic and p-value")',
+    "ci_coverage": _SF + 'sf.ci_coverage("ci.png", n_intervals=20, level=0.95)   # simulated; the count is computed\n'
+                         'dk.picture(s, "ci.png", 0.5, 1.0, 9.0, 4.2, fit="contain",\n'
+                         '           alt="twenty confidence intervals, the ones missing the true mean highlighted")',
+    "bias_variance": _SF + 'sf.bias_variance("bv.png")                  # measured on polynomial fits, not sketched\n'
+                           'dk.picture(s, "bv.png", 0.5, 1.0, 9.0, 4.2, fit="contain",\n'
+                           '           alt="bias squared, variance and test error against model complexity")',
+    "optimizer_paths": _SF + 'sf.optimizer_paths("opt.png", "rosenbrock")   # gd, momentum, Adam really run\n'
+                             'dk.picture(s, "opt.png", 0.5, 1.0, 9.0, 4.3, fit="contain",\n'
+                             '           alt="optimizer trajectories over the Rosenbrock contours")',
+    "encoder_decoder": _SF + 'sf.encoder_decoder(s, 0.5, 1.0, 9.0, 4.0, channels=(64, 128, 256, 512, 1024))\n'
+                             '# labels={"input": "输入", "output": "输出", ...} for a Chinese deck',
+    "cnn_pipeline": _SF + 'sf.cnn_pipeline(s, 0.5, 1.2, 9.0, 3.6, [("input", 224, 3), ("conv1", 112, 64), ("conv2", 56, 128),\n'
+                          '                 ("conv3", 28, 256), ("conv4", 14, 512)], head="classifier")',
+    "transformer_block": _SF + 'sf.transformer_block(s, 2.0, 0.9, 6.0, 4.0, "encoder", norm="post", n=6)   # or "decoder"; "pre"',
+    "unrolled_network": _SF + 'sf.unrolled_network(s, 0.5, 1.0, 9.0, 3.8, iterations=10, shared=True)',
+    "graph": _SF + 'sf.graph(s, 0.5, 1.0, 9.0, 4.2, ["data", "model", "loss", "optimizer"],\n'
+                   '         [("data", "model"), ("model", "loss"), ("loss", "optimizer"), ("optimizer", "model", "update")],\n'
+                   '         layout="layered", highlight=["loss"])      # "force" | "circular"; direction="TB"',
+})
+
 # Printed once above the scaffolds: the names they assume, as the first lines of a build script that runs from any
 # folder. A scaffold run without them failed on `prs` (audit 2026-10-09).
 PREAMBLE = """\
@@ -548,14 +750,131 @@ prs = dk.blank_deck(13.333, 7.5)        # the canvas (formats.blank_deck("<name>
 s = dk.add_slide(prs)                   # the page most scaffolds draw on (a visual-language deck starts EVERY
                                         # page with k.new_slide() instead, so leave this line out there)
 # A file name such as "skyline.png" stands for YOUR file; the vl_* and ground scaffolds use pictures bundled
-# with the skill. End the script with prs.save("<deck folder>/<deck>.pptx").
+# with the skill. End the script with dk.lint_layout(prs, strict=True) and then
+# prs.save("<deck folder>/<deck>.pptx"): strict raises on a CRITICAL so a broken page is never saved
+# (the default strict=False only prints, and the file still saves).
 """
+
+# The same preamble for a visual-language deck: its pages start with k.new_slide(), so the ordinary `s` (an empty
+# page when nothing draws on it — spec §5.6) is left out.
+PREAMBLE_VL = "\n".join(l for l in PREAMBLE.splitlines()
+                         if not l.startswith("s = dk.add_slide(prs)") and "page with k.new_slide() instead" not in l) + "\n"
+
+# minimum content-rect width a component needs to lay out (inches) — the placed scaffold raises below it instead of
+# letting labels collide; measured on the 3:4 matrix (Task 6) and recorded here with the reason in a comment
+PLACE_MIN_W = {
+    "consort_flow": 5.5,    # measured 2026-10-15: at 5.0in an exclusion box's reasons wrap to 4 lines past its card
+    "sankey": 5.0,          # measured 2026-10-15: at 4.75in its node columns stand as uneven cards (6.21 vs 6.36in)
+}
+# a component the example leaves to place itself at the foot: its keyword x/y/w and the note's height
+_FOOT = {"source_note": 0.3}
+# a component placed by an ANCHOR, not a rect: its w/d/h are the object's own size (iso_prism's h is its extrusion),
+# so only the anchor moves into the content rect
+_ANCHOR = {"iso_prism": {"ox": "x + w / 2", "oy": "y + h - 0.6"}}
+# a component that draws ABOVE its y: the placed y leaves that headroom inside the rect (eval_matrix's recommend tab
+# rises 0.32in above the grid — on wayfinding it landed on the sign strip's edge)
+_TOP_OVERHANG = {"eval_matrix": 0.34, "dumbbell_board": 0.25}     # dumbbell's value labels sit above each row
+# a component that draws beside its x..x+w: inset (left, right) so that ink stays in the rect — meter_bar sets its value
+# to the RIGHT of the bar; timeline centres its end labels on the end dots, half a label outside
+_SIDES = {"meter_bar": (0.0, 0.9), "timeline": (0.35, 0.35)}
+
+
+def _lang_head(lang, ground=None):
+    """The lines that open a page of visual language `lang` and name its content rect (x, y, w, h)."""
+    return ("import visual_languages as vl, register_surface as rs\n"
+            "k = vl.use({!r}, prs{})\n".format(lang, ", ground={!r}".format(ground) if ground else "") +
+            "s = k.new_slide()                           # every page of a language deck starts here\n"
+            "x, y, w, h = rs.ground(s, k.name, role=\"content\", index=1)   # the language's content rect (inches)\n")
+
+
+def unplaced_example(name, lang, ground=None):
+    """An example `placed_example` cannot place, still runnable as printed in language `lang`: the language's page and
+    rect first, then the example as written (its own coordinates — move them into x, y, w, h)."""
+    src = EXAMPLES[name]
+    if "vl.use(" in src:
+        return src                                     # already a visual-language scaffold
+    return (_lang_head(lang, ground) + "# not placed automatically: move its coordinates into the rect x, y, w, h\n" +
+            src.replace("dk.add_slide(prs)", "k.new_slide()"))
+
+
+def placed_example(name, lang, ground=None):
+    """`EXAMPLES[name]` placed in visual language `lang`'s content rect — the code an agent runs as printed after
+    `prs = dk.blank_deck(...)`. The example's ONE drawing call with literal geometry gets the rect's x, y, w (and h
+    when the component takes one); `dk.add_slide(prs)` becomes `k.new_slide()`; comments are kept."""
+    import ast
+    import inspect
+    import deckkit as dk
+    import designed_charts as dc
+    import sci_figs as sf
+    mods = {"dk": dk, "dc": dc, "sf": sf}
+    src = EXAMPLES[name]
+    if "vl.use(" in src:
+        raise ValueError("{}: a visual-language scaffold already — print it with --example {}".format(name, name))
+    tree = ast.parse(src)
+    hits = []
+    for c in ast.walk(tree):
+        if (isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute) and getattr(c.func.value, "id", "") in mods
+                and c.args and getattr(c.args[0], "id", "") == "s"):
+            fn = getattr(mods[c.func.value.id], c.func.attr)
+            params = list(inspect.signature(fn).parameters)
+            lit = lambda a: isinstance(a, ast.Constant) and isinstance(a.value, (int, float))
+            if c.func.attr in _ANCHOR:
+                anchor = _ANCHOR[c.func.attr]
+                geo = [(anchor[params[i]], a) for i, a in enumerate(c.args) if i < len(params) and params[i] in anchor
+                       and lit(a)]
+            elif "x" in params and "y" in params:     # a placement rect — w/h elsewhere may be an object's own size
+                geo = [(params[i], a) for i, a in enumerate(c.args) if i < len(params)
+                       and params[i] in ("x", "y", "w", "h") and lit(a)]
+            else:
+                geo = []
+            if geo:
+                hits.append((c, geo, params))
+    lines = src.splitlines(keepends=True)
+
+    def _chars(line_no, byte_off):    # ast's col offsets count UTF-8 BYTES; the source is sliced by characters
+        return len(lines[line_no - 1].encode("utf-8")[:byte_off].decode("utf-8", "ignore"))
+
+    def _span(node):
+        return (sum(len(l) for l in lines[:node.lineno - 1]) + _chars(node.lineno, node.col_offset),
+                sum(len(l) for l in lines[:node.end_lineno - 1]) + _chars(node.end_lineno, node.end_col_offset))
+    edits = []
+    if len(hits) > 1:
+        raise ValueError("{}: {} drawing calls with literal geometry — no single placement; place it by hand in the "
+                         "rect rs.ground() returns".format(name, len(hits)))
+    if hits:
+        c, geo, params = hits[0]
+        up = _TOP_OVERHANG.get(name)
+        left, right = _SIDES.get(name, (0.0, 0.0))
+        def _expr(p):
+            if p == "y" and up:
+                return "y + {}".format(up)
+            if p == "x" and left:
+                return "x + {}".format(left)
+            if p == "w" and (left or right):
+                return "w - {}".format(round(left + right, 3))
+            return p
+        edits += [(_span(a), _expr(p)) for p, a in geo]
+    elif name in _FOOT:
+        call = next(c for c in ast.walk(tree) if isinstance(c, ast.Call) and getattr(c.func, "attr", "") == name)
+        end = _span(call)[1] - 1
+        edits.append(((end, end), ", x=x, y=y + h - {}, w=w".format(_FOOT[name])))
+    else:
+        raise ValueError("{}: no drawing call with literal geometry to place".format(name))
+    out = src
+    for (a, b), rep in sorted(edits, reverse=True):
+        out = out[:a] + rep + out[b:]
+    out = out.replace("dk.add_slide(prs)", "k.new_slide()")
+    head = _lang_head(lang, ground)
+    if name in PLACE_MIN_W:
+        head += ("if w < {0}:\n    raise ValueError(\"{1} needs a content rect at least {0} in wide; this one is %.2f in "
+                 "— use a wider canvas or split the content\" % w)\n").format(PLACE_MIN_W[name], name)
+    return head + out
 
 # A module prefix as a build script writes it — `vl.use`, `rs.ground`, `k.cover`. A non-Claude agent looked up exactly
 # these and was told "no helper named" (audit 2026-10-09).
 _PREFIX = {"dk": "deckkit", "dc": "designed_charts", "rs": "register_surface", "vl": "visual_languages",
            "na": "native_art", "orn": "ornaments", "ims": "image_series", "dt": "display_type",
-           "k": "Kit", "kit": "Kit", "Kit": "Kit"}
+           "k": "Kit", "kit": "Kit", "Kit": "Kit", "sf": "sci_figs"}
 _PREFIX.update({m: m for m in MODULES})
 
 
@@ -668,6 +987,34 @@ _EXTRA_GUARANTEES = {
                      "allows it — or it refuses",
     "mark": "the highlight is a run property, so it follows the glyphs through every wrap, and an "
             "ink under WCAG on it is refused",
+    "kspace_pair": "the k-space is a real centred 2-D FFT of the image shown, so its bright centre is the "
+                   "image's own low frequencies",
+    "undersampling": "the reconstruction is |IFFT(mask · FFT(image))| computed at the mask drawn, and the "
+                     "sampled share printed is the ACHIEVED one, not the nominal R",
+    "aliasing_1d": "the alias drawn passes through every sample (f − round(f/fs)·fs), and sampling at or "
+                   "above Nyquist is refused rather than drawn as an alias",
+    "coil_sensitivity": "coil images are sensitivity × object and the combination is their computed root "
+                        "sum of squares",
+    "pulse_sequence": "slice rephaser and readout prephaser AREAS are checked to balance at the echo "
+                      "(assertion, not eyeballed), TE runs RF centre to echo, the 180° sits at TE/2",
+    "test_statistic": "critical values and the p-value are computed from the distribution drawn (normal "
+                      "or Student t), and the shaded areas are exactly those",
+    "ci_coverage": "every interval is a real t-interval from a simulated sample, and the cover count "
+                   "printed is counted from them",
+    "bias_variance": "bias², variance and test error are measured over hundreds of refits, and the "
+                     "marked best degree is where the measured error is lowest",
+    "optimizer_paths": "each trajectory is the optimiser actually run on that surface; a run that "
+                       "diverges is labelled, never dropped",
+    "encoder_decoder": "skip connections join blocks of the SAME resolution; lower row = coarser, "
+                       "wider block = more channels",
+    "cnn_pipeline": "block height tracks the spatial size given and every block prints its exact S² × C",
+    "transformer_block": "each residual bypasses exactly its own sublayer; post-LN and pre-LN placed as "
+                         "in the paper / current practice; the decoder's cross-attention takes K, V "
+                         "from the encoder",
+    "unrolled_network": "the measured data feeds EVERY data-consistency block, and elided iterations "
+                        "keep their real indices",
+    "graph": "edges docked on node edges; a long edge is routed past the layers it skips, never "
+             "across a node; a cycle still lays out",
     "link": "a slide jump or a URL, with the scheme checked — a link target can come from the "
             "material the deck was built from, and javascript:/file:/data: in a delivered deck is "
             "somebody else's machine",
@@ -717,7 +1064,25 @@ def main(argv=None):
     ap.add_argument("--list", action="store_true", help="list every helper name")
     ap.add_argument("--example", action="store_true",
                     help="print a RUNNABLE call for each named form component")
+    ap.add_argument("--in", dest="lang", metavar="LANGUAGE",
+                    help="with --example: place each component in this visual language's content rect")
+    ap.add_argument("--ground", metavar="GROUND", help="with --in: the language's ground (default: its first)")
     a = ap.parse_args(argv)
+    # checked when typed: --ground without --in was ignored, and an unknown language failed only when the printed
+    # script ran (the Phase 2 review's M8)
+    if a.ground and not a.lang:
+        print("sigs: --ground goes with --in <language> (it picks that language's ground)", file=sys.stderr)
+        return 2
+    if a.lang:
+        import vl_specs
+        langs = vl_specs.load()
+        if a.lang not in langs:
+            print("sigs: --in {!r}: no such visual language — one of {}".format(a.lang, ", ".join(langs)), file=sys.stderr)
+            return 2
+        if a.ground and a.ground not in langs[a.lang]["grounds"]:
+            print("sigs: --ground {!r}: {} has the grounds {}".format(a.ground, a.lang, ", ".join(langs[a.lang]["grounds"])),
+                  file=sys.stderr)
+            return 2
     reg = load()
     if not reg:
         print("sigs: no helpers found — is this running from the skill's scripts/ dir?", file=sys.stderr)
@@ -756,11 +1121,21 @@ def main(argv=None):
         a.names = [n if (n in EXAMPLES or n in reg or "Kit." + n not in reg) else "Kit." + n for n in a.names]
         miss = [n for n in a.names if n not in EXAMPLES]
         if len(miss) < len(a.names):
-            print(PREAMBLE.format(scripts=HERE))
+            # a language deck starts every page with k.new_slide(): the ordinary `s` would stay an empty page
+            only_vl = all("vl.use(" in EXAMPLES[n] for n in a.names if n in EXAMPLES)
+            print(PREAMBLE_VL.format(scripts=HERE) if (a.lang or only_vl) else PREAMBLE.format(scripts=HERE))
         for n in a.names:
             if n in EXAMPLES:
                 g = _guarantee(n)
-                print(f"\n# {n}" + (f" — {g}" if g else "") + f"\n{EXAMPLES[n]}")
+                body = EXAMPLES[n]
+                if a.lang:
+                    try:
+                        body = placed_example(n, a.lang, a.ground)
+                    except ValueError as e:
+                        body = unplaced_example(n, a.lang, a.ground)
+                        print("sigs: {} — printed with the language's page and rect; it runs as printed".format(e),
+                              file=sys.stderr)
+                print(f"\n# {n}" + (f" — {g}" if g else "") + f"\n{body}")
         # A real helper with no scaffold is NOT a licence to hand-roll it — that is the exact
         # failure this tool exists to prevent, and SKILL.md's 🔴 component rule forbids it by name.
         # Only a name that resolves to no helper at all is "you supply the geometry".
@@ -786,8 +1161,10 @@ def main(argv=None):
         # contracts this block exists to state, withheld by the flag whose whole purpose is
         # saving the round-trip that error then costs. A scaffold shows the SHAPE of one call;
         # the contracts are what stop the call being wrong in a way no lint can see.
-        print("\n" + "─" * 78)
-        print(CONTRACTS)
+        # …as COMMENTS here, so the whole output still runs as printed (a non-Claude agent pastes all of it; the
+        # contracts as bare prose made line 17 a SyntaxError — the 2b placement test, 2026-10-15)
+        print("\n# " + "─" * 76)
+        print("\n".join(("# " + l) if l.strip() else "#" for l in CONTRACTS.rstrip("\n").splitlines()))
         # 1 only for a name that resolves to NO helper: a helper whose signature printed is an answer, and a
         # non-zero exit after printing it read as total failure (non-Claude run, 2026-10-05)
         return 1 if any(n not in reg for n in miss) else 0

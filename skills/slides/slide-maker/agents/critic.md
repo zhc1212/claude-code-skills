@@ -184,7 +184,10 @@ Do not just skim for the first few obvious issues. Run these passes:
        numbers/labels right? Any over-claim beyond what's shown? Does the deck represent the **source's
        actual emphasis** — e.g. a comparison table foregrounding the authors' comparison (baseline vs
        the proposed thing), not a distracting one? A faithful-looking but mis-emphasised result means
-       the author didn't fully understand the material — flag it.
+       the author didn't fully understand the material — flag it. **Selected evidence:** when the card's
+       counter-evidence ledger lists a result against a claim, is it on the deck where the claim is
+       made, or omitted with a reason that holds? A claim shown with only its supporting rows while a
+       recorded result weakens it is a **major**.
      - *Currency:* if the deck makes **time-bound / falsifiable** claims (a "latest / current", a count,
        a ranking, a dated event), does it carry an **as-of date** (the planner requires one), and has
        nothing dated silently gone stale (last year's figure shown as this year's)?
@@ -204,7 +207,10 @@ Do not just skim for the first few obvious issues. Run these passes:
        survived, the deck
        optimised for looking right over being remembered — and **emotional flatness** (one temperature
        end-to-end, judged against the contract card's emotional-curve line; on a "none-declared" deck
-       judge it from the pixels alone). Lens A also owns **title-vs-takeaway binding**: when the
+       judge it from the pixels alone) — and **closure**: does the closing stretch answer the question
+       the opening set up (the card's `audience_question`), or does the deck trail off into a thank-you or
+       run on past its answer? A `READ_CLOSURE` note in the blind read is a **major** unless the closing
+       pages you see answer it. Lens A also owns **title-vs-takeaway binding**: when the
        card's takeaway table is provided, compare each rendered content-slide title against it
        mechanically; otherwise judge topic-label titles from the pixels (structural slides —
        cover/divider/agenda/closing — are exempt).
@@ -338,7 +344,10 @@ Do not just skim for the first few obvious issues. Run these passes:
          clear fix, not an unmet appetite. And this never over-rides a floor: an idea that broke
          legibility is a floor finding first, redone legibly.)*
        **Does the look fit the purpose?** crisp/corporate status vs sober defense vs bold pitch vs warm
-       lecture (`design-by-purpose.md`) — a mismatch is a real finding. **If a style example was given, judge
+       lecture (`design-by-purpose.md`) — a mismatch is a real finding. **Run `python3 scripts/purposes.py
+       --brief "<recorded purpose>"` and judge the deck against the genre's ARC order and FAILURE MODES** — a
+       lecture with no check for understanding, an investor deck with no "why now", a status update whose
+       ask is buried are content findings, whatever the look. **If a style example was given, judge
        fidelity to it PER THE CHOSEN MIMIC MODE** (the contract card carries it; `style-analysis.md`): **Mode A
        (reproduce)** → it should read as the **same family** (palette, type, chrome, motifs, density);
        **Mode B (borrow & restyle)** → the example's **components / layout / signature motif** should
@@ -681,7 +690,7 @@ Do not just skim for the first few obvious issues. Run these passes:
      (navy=structure, green=good, red=risk, amber=brand, or a per-section accent), flag any slide that
      **breaks the contract** — the same concept in a different hue, or one hue carrying two meanings
      (a green "risk" cell, a brand colour reused for a warning). Colour must mean the same thing
-     deck-wide (`references/semantic-color-contract.md`). Well-bound semantic colour is *good* — don't
+     deck-wide (`references/design-intelligence-addendum.md` §6.1). Well-bound semantic colour is *good* — don't
      flag it as "too many hues."
    - **Action titles (consulting / readout decks):** flag a slide whose title is a **topic label**
      ("Customer Retention") where the purpose wants a **full-sentence conclusion** ("Only 19% of
@@ -714,6 +723,8 @@ Do not just skim for the first few obvious issues. Run these passes:
      annotation sitting ON the data** — overlapping the curves in a busy plot; move it outside the axes
      or to the empty corner. Either is a real finding — a wrong-looking plot misleads even when the
      math is right.
+   - **MACHINE LOOK lines** the render lint printed (eyebrow over every title, running label, equal number-tile row,
+     headline restating its number, stock palette) are majors unless the record's `machine_look.kept` gives the reason.
    - **AI-slop tells (named):** flag, by name, the choices that read as machine-generated filler — a
      full-screen rainbow / mesh / purple-to-blue **gradient wash**; **emoji in titles** or as bullet
      markers; ✅/🚀/🔥 decoration; the **rounded-card-with-left-border-accent** on every block; three

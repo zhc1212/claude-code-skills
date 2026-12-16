@@ -1,7 +1,10 @@
-# Visual languages — fifteen complete looks: four image-led, eleven drawn
+# Visual languages — <!-- vl:count-all -->thirty<!-- /vl --> complete looks: <!-- vl:count-image -->four<!-- /vl --> image-led, <!-- vl:count-drawn -->twenty-six<!-- /vl --> drawn
 
 **When to read this:** the picked direction is a visual language (its entry in `directions.json` carries
 `"vl": "<name>"`), or the user asks for one of these looks by name. Read it before writing the build script.
+One language at a glance — its grounds, pages, extras, derived words and an example that runs as printed:
+`python3 "$SKILL/scripts/visual_languages.py" --describe <name>`. To ADD a language, read
+`references/visual-language-authoring.md` instead.
 
 **The skill folder, named once.** `SKILL` is the folder that holds `SKILL.md` (the path this skill was loaded
 from, e.g. `~/.claude/skills/slide-maker`). Every command in this file is written `python3 "$SKILL/scripts/…"` and
@@ -37,7 +40,10 @@ the shared runtime's `$DECK/.deck-gates.json`; on the Codex runtime the same val
    | `poster_a1_land` | `a1-landscape` `a1l` `poster-a1-landscape` | 33.11 × 23.39 |
 
    `"16:9"` resolves to `wide`, the **10 in** canvas. The examples in this file use 13.333 × 7.5, which is
-   `wide13` (`dk.blank_deck(13.333, 7.5)` is the same canvas). `"portrait"` is the 3:4 `red` canvas.
+   `wide13` (`dk.blank_deck(13.333, 7.5)` is the same canvas), and so do `sigs.py --example` scaffolds — a
+   scaffold placed with `--in <language>` fits any canvas; one printed without `--in` keeps literal 13.333in
+   coordinates. `"portrait"` is the 3:4 `red` canvas. **One deck per folder:** `render/` beside a deck is that
+   deck's; `render_deck.py` refuses to render a second deck over it — give each deck a folder of its own.
    A4 and the posters are printed boards.
 2. **Interview, then make the record.** Ask the questions of SKILL.md Step 0 (on Codex, `references/codex-runtime.md`
    step 1). Then:
@@ -48,11 +54,20 @@ the shared runtime's `$DECK/.deck-gates.json`; on the Codex runtime the same val
    - `init` writes `$DECK/.deck-gates.json`, every value a placeholder; `--slides` is the planned slide count.
    - If the record already exists, `init` exits 2 and changes nothing. Keep it and go on with `set`; `--force`
      overwrites it and discards what is recorded.
-   - Run `init` before `interview --set`. On a folder with no record, `interview --set` writes one holding only
-     the interview, and `init` then refuses.
+   - Either order works: on a folder with no record, `interview --set` writes one holding only the interview, and
+     `init` then builds the full skeleton around those answers (it refuses only a record holding more than that).
    - Give `length` in words (`"5 slides"`): a one-character answer such as `5` is refused at hand-off.
-3. **Write the build script** `$DECK/build_deck.py` with `vl.use` and one page function per slide, each in its own
-   `def slide_NN(prs, k):` (the Codex gate reads the calls inside each `def`). The `editorial` test deck:
+3. **Write the build script** `$DECK/build_repair-cafe.py` with `vl.use`: a page function for each STANDARD page, and the
+   anchors (signature · densest · key data) composed for THIS content inside the language (SKILL.md Step 4 → "A visual
+   language is a VOCABULARY") — never a deck made only of page functions. Each slide in its own
+   `def slide_NN(prs, k):` (the Codex gate reads the calls inside each `def`). Name it `build_<deck stem>.py` — the
+   STYLE APPLIED check looks for exactly that name beside the deck. A deck that is READ rather than presented says so
+   from the script: `dk.declare_delivery(HERE, "selfread")` (`presented` — the default — `textheavy`, `selfread`,
+   `surface`); the lint's budgets follow it. **End `main()` with `dk.lint_layout(prs, strict=True)` before
+   `prs.save`:** strict makes the build-time geometry check a gate — an unresolved CRITICAL (off-canvas, overflow,
+   text-on-text, a rule through text) raises and the file is never written — while the default `strict=False` only
+   prints and still saves, so a broken page reaches the render and the critic (and the Codex gate refuses a build
+   script without it). The `editorial` test deck:
    ```python
    import os
    import sys
@@ -98,6 +113,7 @@ the shared runtime's `$DECK/.deck-gates.json`; on the Codex runtime the same val
        k = vl.use("editorial", prs, ground="auto")
        for build in (slide_01, slide_02, slide_03, slide_04, slide_05):
            build(prs, k)
+       dk.lint_layout(prs, strict=True)             # a CRITICAL raises here and the deck is never saved
        prs.save(str(HERE / "repair-cafe.pptx"))
        print("saved", HERE / "repair-cafe.pptx")
 
@@ -107,8 +123,9 @@ the shared runtime's `$DECK/.deck-gates.json`; on the Codex runtime the same val
    ```
    The `tally` test deck was the same shape, with `formats.blank_deck("wide13")`, an ordinary agenda page (see
    **Ordinary pages** below), `points` with `tags=` and `data` with `total=`. More scaffolds:
-   `python3 "$SKILL/scripts/sigs.py" --example vl_drawn vl_tally vl_broadsheet vl_journal vl_chalkboard vl_interface vl_wayfinding rs.ground`.
-4. **Build:** `python3 "$DECK/build_deck.py"`. With `ground="auto"` it prints the ground it chose and a
+   `python3 "$SKILL/scripts/sigs.py" --example vl_drawn vl_tally vl_broadsheet vl_journal vl_chalkboard vl_interface vl_wayfinding vl_herbarium vl_airmail vl_vinyl vl_receipt vl_comic vl_pixel vl_bricks vl_boardgame vl_circuit vl_topo
+   vl_scoreboard vl_periodic vl_recipe vl_stainedglass vl_calendar rs.ground`.
+4. **Build:** `python3 "$DECK/build_repair-cafe.py"`. With `ground="auto"` it prints the ground it chose and a
    `--gates` line with two `<…>` blanks. That line is a template: fill both blanks, because it will not run as printed.
 5. **Record the language.** Pass the ground the build printed (on the test machine `ink`, because its last decks
    sat on light paper; yours may print `light`), or `auto`, which reads the one `.pptx` in `$DECK`:
@@ -121,7 +138,12 @@ the shared runtime's `$DECK/.deck-gates.json`; on the Codex runtime the same val
 6. **Record the plan and the two checkpoints.** While `content.slides` has 4 or more rows (the placeholder rows
    `init` writes count) and `design_plan.checkpoint.mode` is not `approved` or `auto`, a full render refuses with
    `STEP 2 NOT DONE`. `--gate-check` reads both checkpoints (its "checkpoint ledger" line). Write one row per slide
-   with its real takeaway, and use `"mode": "auto"` when the user delegated the call:
+   with its real takeaway, and use `"mode": "auto"` when the user delegated the call. `auto` also asks for
+   `interview.picks`: one row per Step-0 axis (angle, audience, purpose, template, language, goal, density, length,
+   style, builds) saying who answered it (`stated`, `genre-default`, `inferred-from-request`, `from-material`,
+   `not-applicable` or `delegated`, with a `basis` for a delegated one, and an `alternative` for audience, purpose and
+   template); `angle` is never `delegated`. The rows `init` writes show the shape; `references/checkpoint-convention.md`
+   is the full rule:
    ```bash
    python3 "$SKILL/scripts/deck_gates.py" set "$DECK" content.slides '[{"slide": 1, "role": "cover", "takeaway": "A repair café fixes your broken things with you, once a month.", "evidence": ["the user brief"], "units": 2}, {"slide": 2, "role": "section", "takeaway": "The evening is hands-on: you fix it with a volunteer.", "evidence": ["the user brief"], "units": 1}, {"slide": 3, "role": "evidence", "takeaway": "Every bench has the tools; you bring only the broken thing.", "evidence": ["the user brief"], "units": 2}, {"slide": 4, "role": "quote", "takeaway": "Visitors leave knowing how their thing works.", "evidence": ["a visitor, quoted in the brief"], "units": 1}, {"slide": 5, "role": "close", "takeaway": "Bring one broken thing, and a neighbour.", "evidence": ["the user brief"], "units": 1}]'
    python3 "$SKILL/scripts/deck_gates.py" set "$DECK" content.checkpoint '{"mode": "approved", "record": "the slide table was shown in chat and the user said go"}'
@@ -137,32 +159,41 @@ the shared runtime's `$DECK/.deck-gates.json`; on the Codex runtime the same val
 
 **Which hand-off gates a user-named visual-language look still owes.** After steps 1–8, `--gate-check` on the
 test decks passed `visual language` ("5 of 5 slide(s) built with it"), `register pixels`, `a11y`, `fonts`,
-`surface`, `density` and `interview`. It listed the rest, 8 gates on each deck, each with the record it wants:
+`surface`, `density` and `interview`. It listed the rest, 8 gates on each deck, each with the record it wants (the
+count is the FIRST pass: a gate whose record is half-filled can list more faults on the next run —
+`deck_gates.py check "$DECK"` lists every unfilled field at once):
 
 - **What the look itself changes.**
   - There was no competition, so record `design_plan.direction_gate` as `"n/a - user supplied the look"`. On Codex,
     also record `design.direction` as `{"branch": "user-named", …}` (step 2u there).
   - `visual_language`, `vl_fonts`, `vl_ground`, `style_pick`, `look_source` and `palette` come from step 5.
-  - A GROUND REPEAT is answered by rebuilding on the other ground, or by a written
-    `design_plan.register_pixels_waived` (see **Record and gates**).
+  - A GROUND REPEAT is answered by rebuilding on the other ground — or, when the USER named this ground, by
+    appending ` — deliberate repeat: the user named the <g> ground` to `design_plan.palette` (it waives the two
+    look-history checks only; the declared colours must still be on the pages). `--gates … --ground <g>` prints
+    that line. `design_plan.register_pixels_waived` waives the whole pixel check (see **Record and gates**).
 - **Everything else applies as on any deck.**
   - `critic`: `{"verdict": "consent" | "revise"}` from the review. A waiver is `{"waived": "<reason>",
-    "waived_category": "<category>"}`, and the gate prints the five categories, `user-waived` among them.
+    "waived_category": "<category>"}`, and the gate prints the five categories, `user-waived` among them;
+    `no-dispatch-on-host` also records `"inline_ran": true|false` (whether you ran the review inline).
   - `design_plan`: the rest of the Step 2 plan — `boldness`, `concept`, `signature_move`, `form_ledger`,
     `icon_family`, `build_shape`, `material_probe`, `signature_proof`, `composition`. `deck_gates.py check` lists
-    the missing ones.
+    the missing ones. A `conservative` deck records `composition` as
+    `{"waived": "<why>", "waived_category": "conservative"}`; a deck with no picture records `image_sources` as the
+    string `"n/a — <why>"` (not a list).
   - `taste` (when this machine's taste ledger has entries): one `design_plan.taste_applied` row per active entry.
     The command the gate prints lists them.
   - `content.arc`: the 2–3 candidate arcs themselves.
   - `content.audience_brief`: 3 or more decisions.
   - `render_selfcheck`: a verdict for every slide, written after looking at it.
   - `blind_read`: answers from a reader who was not shown the record (`blind_read.py`).
-  - `provenance`: a verdict on every claim.
+  - `provenance`: a verdict on every researched claim (`CONFIRMED` needs the primary-source URL). When every fact on
+    the pages is the user's own brief and nothing was researched, record `provenance.waived` with that reason — the
+    gate prints it as WAIVED, which is true; marking the user's facts `UNVERIFIABLE` is not.
 
   The rows marked `NOT CHECKED` (template profile, purpose, talk time, Q&A backup, citations, image series, and a
   direction with no `directions.json`) checked nothing and block nothing.
 
-## The fifteen languages
+## The <!-- vl:count-all -->thirty<!-- /vl --> languages
 
 A visual language is a whole look, not a palette: a type voice from system fonts, a surface, image
 treatments and seven page compositions (cover, section, image_text, points, quote, data, closing). Picking one gives a finished deck from your own words and images —
@@ -185,6 +216,21 @@ the page functions never invent a word, a number or a name.
 | `chalkboard` | none needed (a chalk doodle icon is optional) | Trebuchet MS (Chalkboard SE on mac) | a framed board with grain | chalk boxes, circled numbers, arrows only when ordered |
 | `interface` | none needed (a screenshot in a device frame is optional) | Arial (Helvetica Neue on mac), bold | the app canvas, windows with a status bar | a settings list, a dashboard card, a chat bubble, a dialog |
 | `wayfinding` | none needed (a poster photo is optional) | Arial (Helvetica Neue on mac); the board in Courier New / Menlo | enamel ground, navy station signs | lines and roundels, a strip map when ordered, a departure board |
+| `herbarium` | none needed (a specimen photograph is optional) | Georgia (Baskerville on mac); labels in Courier New (American Typewriter on mac) | archival paper, a hairline double frame, plate numbers | pressed sprigs held by paper tape, typed label cards, a specimen tag for the figure |
+| `airmail` | none needed (a postcard photo is optional) | Trebuchet MS (Futura on mac); quotes in a letter face | envelope paper inside the red-and-blue striped border | a perforated stamp carrying the number, a postmark, address labels, a wax seal |
+| `vinyl` | none needed (a square album photo is optional) | Impact (DIN Condensed on mac); liner notes in Georgia / Didot italic | a black record sleeve | grooved records with a coloured centre label, the title on an album sleeve, a track list |
+| `receipt` | none needed (a photo laid on the counter is optional) | Courier New (Menlo on mac), monospaced throughout | a thermal slip on a counter | torn zigzag edges, dashed separators, line items, the figure as the total, a barcode |
+| `comic` | none needed (a photo becomes a panel) | Impact display, Trebuchet MS lettering (Chalkboard SE lettering, Avenir Next body on mac) | a newsprint page of panels | heavy panel borders, Ben-Day dots, caption boxes, speech balloons, a burst for the figure |
+| `pixel` | none needed (a photo in a pixel window frame) | Arial Black display, Courier New (Menlo on mac) | an 8-bit screen with a pixel frame and a heart-and-coin HUD | sprites built square by square, a level map, an RPG dialogue box, a score counter |
+| `bricks` | none needed (a photo printed on a flat tile) | Trebuchet MS (Avenir Next on mac), Arial Black figures | a studded baseplate | glossy 2.5D toy bricks: a build, one brick per point, the figure on a tower |
+| `boardgame` | none needed (a photo printed on a card) | Georgia (Futura display on mac), Arial Black figures | a property board | a ring of colour-banded squares, dice, a pawn moving square to square when ordered, cards |
+| `circuit` | none needed (a photo as a display module) | Arial (DIN Condensed / Avenir Next on mac), Courier New labels | a solder-mask board with mounting holes | traces routed round the words, chips with pins on a bus, gold edge-connector fingers |
+| `topo` | none needed (a photo as an inset map panel) | Georgia display (Baskerville on mac), Trebuchet MS body | survey paper inside a neatline | contour lines broken round the words, waypoints, a trail to the summit when ordered |
+| `scoreboard` | none needed (a photo on the stadium's big screen) | Impact display (DIN Condensed on mac), Arial body | a pitch under floodlights | chalk pitch lines, the title on a scoreboard, jersey numbers, a lineup, an LED board |
+| `periodic` | none needed (a photo mounted in a tile) | Arial (Helvetica Neue on mac), Georgia italic lines | lab white, the table as a motif | element tiles coloured by real chemical family, a wall-chart cover, a legend tile |
+| `recipe` | none needed (a snapshot clipped to the card) | Georgia italic titles (Hoefler Text on mac), Courier New labels | a gingham tablecloth | a ruled index card, washi tape, tick boxes or numbered steps, a kitchen timer for the figure |
+| `stainedglass` | none needed (a photo in a pointed arch) | Georgia (Didot on mac) | limestone | geometric rose and lancet windows in lead, words only on stone or clear panes |
+| `calendar` | none needed (a photo on a picture-calendar page) | Times New Roman display and figures (Didot on mac), Arial body | a tear-off pad on a desk | binding rings, torn stubs, a page stack that thins as the deck goes on, a giant date numeral |
 
 ## Build
 
@@ -195,18 +241,20 @@ import deckkit as dk
 import register_surface as rs
 import visual_languages as vl
 
-P = vl.ASSETS / "photo"                          # the bundled sample photos; put the user's own pictures here
+P = lambda f: vl.sample_picture("photo/" + f)   # the bundled sample photos (a drawn stand-in in a package
+                                                 # that ships no pictures); put the user's own pictures here
 prs = dk.blank_deck(13.333, 7.5)
 k = vl.use("collage", prs, ground="auto")       # fonts="both" (default): faces on macOS AND Windows;
                                                  # ground="auto": light, or the contrast ground after cream decks
 k.cover(k.new_slide(), kicker="A repair café", title="Bring it broken", subtitle="Once a month",
-        image=[str(P / "hall-repair.jpg"), str(P / "bench-toaster.jpg"), str(P / "jacket-mend.jpg")])   # collage cover: up to 4
+        image=[P("hall-repair.jpg"), P("bench-toaster.jpg"), P("jacket-mend.jpg")])   # collage cover: up to 4
 k.section(k.new_slide(), number="02", kicker="How it works", title="We fix it with you")
 k.image_text(k.new_slide(), kicker="What you find", title="Tools on every bench",
-             body="Volunteers bring the tools.", image=str(P / "tools-tray.jpg"))
+             body="Volunteers bring the tools.", image=P("tools-tray.jpg"))
 k.quote(k.new_slide(), quote="I left knowing how it works.", attribution="A visitor")
 k.data(k.new_slide(), number="1", label="evening a month", note="Always the first Friday.")
-k.closing(k.new_slide(), title="Bring one broken thing.", line="And bring a neighbour.", image=str(P / "table-mended.jpg"))
+k.closing(k.new_slide(), title="Bring one broken thing.", line="And bring a neighbour.", image=P("table-mended.jpg"))
+dk.lint_layout(prs, strict=True)                # criticals raise before anything is saved
 prs.save("collage.pptx")
 ```
 
@@ -214,7 +262,7 @@ prs.save("collage.pptx")
   is optional everywhere except `image_text` (which refuses without one). A list of images is for the
   collage cover and closing only (1 to 4); anywhere else, or empty, or longer, it is refused rather than
   silently cut. A page with no text and no image is refused. Each returns `{"rects": {field: (x, y, w, h)}, …}`.
-  On the eleven DRAWN languages a picture is drawn on `image_text` only (`drafting` also on `quote`;
+  On the <!-- vl:count-drawn -->twenty-six<!-- /vl --> DRAWN languages a picture is drawn on `image_text` only (`drafting` also on `quote`;
   `vl.NATIVE_IMAGE_PAGES`): `image=` on any other page of theirs is refused, naming those pages — never dropped.
 - **Fields are text.** Pass every field as a string, exactly as it should read; `number=` also takes a whole
   number (`12`, shown as written). A list, a tuple or a float is refused by field name (`number=0.1 + 0.2` would
@@ -229,6 +277,10 @@ prs.save("collage.pptx")
   baked in (PowerPoint ignores the flag and placed it on its side), a 16-bit PNG is scaled to 8 bits, WebP
   and other formats PowerPoint cannot embed are re-saved as PNG. A file that cannot be read — truncated, or not
   a picture — is refused naming the page and the file (`vl.VLImageError`, a `ValueError`).
+- **Credits:** every page that takes a picture also takes `credit="Photo: A. Name, CC BY 4.0"` — set by the page ON
+  the picture (its bottom-right corner, on a chip of the ground, at the caption size and never under 12pt, clear of
+  the footer band). A licence that requires attribution is met on the page that shows the photo; `credit=` without
+  `image=` is refused.
 - **The picture gives the words room.** When a page's words do not fit beside its picture, the picture shrinks
   (to 80%, then 65% on the image-led pages; by a tenth, then a fifth on the drawn languages' `image_text`)
   before the page refuses.
@@ -259,6 +311,88 @@ prs.save("collage.pptx")
   full-height card under 14pt rows read as an empty page in two test decks. A list of 2–4 items is better as
   `k.points(...)`, on every language; on drafting, `points` draws one plate per item, so keep an agenda
   there as this ordinary page.)
+- **General components wear the language — the 38 in the matrix.** Charts (native and matplotlib), timelines, steps,
+  tables, KPI rows, org charts, scorecards, evaluation grids, flows and the rest of the list in
+  `tests/test_component_theme.py` (`TIER1`) take the language's surfaces, rules, axes, tracks and series from the active
+  theme (`dk.THEME`, set by `vl.use()`; `dk.blank_deck()` and `dk.open_template()` start every deck without one): call
+  them with no colour arguments, inside the rect `rs.ground()` returns, and they read on every ground — dark ones and
+  each of poster's four page fields included. Text a component draws on its own card keeps its colour where it reads
+  and moves the least distance where it would not; a semantic colour (a regression's red, a ✓/✕/◐ mark) keeps its hue
+  the same way. A chart with more series than the language designs gets the language's own colours first and then
+  its hues turned apart (`dk.theme_series(n)` — use it for any categorical set you draw yourself). matplotlib charts
+  (`designed_charts`) take series, ground, ink and a lining-figure face the same way unless you pass `palette=` /
+  `dark=` / `font=`. The test holds those 38 on every ground of every language. **Outside that list** —
+  `ui_window`, `skeleton`, `brush_stroke`, `grain_background`, `two_tone`, callouts, pills, chips, glass cards — a
+  component is not yet held to every ground: lint the page on the language's dark ground before you rely on it.
+- **Tier 1 — held to every ground** (colours, readability, placement, the language's type floor):
+  <!-- vl:tier-one-list -->`agenda` · `bento` · `consort_flow` · `distribution` · `dot_strip` · `dumbbell_board` · `eval_matrix` · `forest_plot` · `funnel` · `gantt` · `heat_matrix` · `iso_bars` · `iso_prism` · `iso_stack` · `km_curve` · `leaderboard` · `marimekko` · `meter_bar` · `native_chart` · `org_tree` · `position_map` · `pyramid` · `radar` · `roc_curve` · `sankey` · `scorecard` · `segmented_bar` · `small_multiples` · `stat_row` · `step_list` · `table` · `tier_stack` · `timeline` · `unit_grid` · `venn` · `waterfall` · `bland_altman` · `source_note`<!-- /vl -->.
+  `python3 scripts/sigs.py --example <component> --in <language>` prints one placed in that language's content rect
+  (`rs.ground()`); it runs as printed, and the matrix holds every one inside that rect with no hard lint finding on
+  16:9, 3:4, the 10in default and 9:16. A component that needs a wider rect than the canvas gives (consort_flow
+  5.5in, sankey 5.0in — `sigs.PLACE_MIN_W`) raises with the width it needs instead of crowding. An example it cannot
+  place is printed with the language's page and rect above it, still runnable — move its coordinates into the rect.
+- **Tier 2 — also draws in the language's skin** (spec §5.3): each language picks one value per role from
+  `scripts/vl_contract.py` `SKIN_VOCAB`; the component draws that role the language's way and picks its text ink
+  against what the skin leaves under it. `dk.skin_card(s, x, y, w, h, fill=…)` gives your own containers (the cells
+  `dk.bento()` returns) the same card.
+
+<!-- vl:tier-two-table -->
+| component | draws in the skin |
+|---|---|
+| `bento` | card |
+| `step_list` | marker, rule, number |
+| `timeline` | rule, marker, number |
+| `agenda` | rule, number |
+| `stat_row` | rule, number |
+| `org_tree` | card, rule |
+| `tier_stack` | card, rule |
+| `funnel` | card, rule |
+| `pyramid` | card, rule |
+| `venn` | rule |
+| `meter_bar` | rule, number |
+| `gantt` | rule, number |
+| `table` | rule, number |
+| `native_chart` | rule, number |
+| `heat_matrix` | number |
+<!-- /vl -->
+
+<!-- vl:skin-table -->
+| language | card | rule | marker | number |
+|---|---|---|---|---|
+| `editorial` | hairline | hairline | dot | display |
+| `soft` | filled | solid | disc-number | body |
+| `collage` | paper | solid | badge | display |
+| `storybook` | paper | hairline | circled | display |
+| `ink` | hairline | hairline | circled | display |
+| `poster` | filled | solid | disc-number | display |
+| `cutpaper` | paper | solid | disc-number | display |
+| `drafting` | outlined | dashed | circled | mono |
+| `starlit` | outlined | hairline | dot | display |
+| `broadsheet` | hairline | hairline | dot | display |
+| `journal` | hairline | hairline | dot | body |
+| `tally` | filled | solid | badge | mono |
+| `chalkboard` | chalk | chalk | circled | display |
+| `interface` | window | hairline | badge | body |
+| `wayfinding` | sign | solid | roundel | body |
+| `herbarium` | paper | hairline | circled | display |
+| `airmail` | paper | dashed | badge | display |
+| `vinyl` | filled | hairline | disc-number | display |
+| `receipt` | paper | dashed | dot | mono |
+| `comic` | outlined | solid | badge | display |
+| `pixel` | filled | solid | badge | display |
+| `bricks` | filled | solid | badge | display |
+| `boardgame` | paper | solid | badge | display |
+| `circuit` | outlined | solid | roundel | display |
+| `topo` | outlined | hairline | circled | body |
+| `scoreboard` | filled | solid | badge | display |
+| `periodic` | outlined | hairline | badge | display |
+| `recipe` | paper | solid | circled | display |
+| `stainedglass` | outlined | solid | roundel | display |
+| `calendar` | hairline | hairline | dot | display |
+<!-- /vl -->
+
+  A new language picks from the vocabulary; it adds a value only when none fits, implemented once in deckkit's
+  `_skin_*` helper for that role.
 - **The kit's own pages are clean.** A deck made only of a language's page functions has no hard `lint_deck`
   finding and passes its own prohibitions — `tests/test_vl_audit_fixes.py` builds every language on 16:9 and 3:4,
   both grounds. Furniture that overlaps by design (paper hills over cards, a sun behind a ridge, a blob behind a
@@ -338,11 +472,7 @@ every value they write is one PowerPoint opens without repair (`scripts/ooxml_sa
   "direction_gate": {"candidates": "directions.json", "picked": "<the one chosen>", "images": "none",
                      "native_fit": {"language": "ink", "why": "a talk on tea craft: culture and ritual"}}
   ```
-  `native_fit.language` is one of the native languages among the candidates (not necessarily the one picked). Guidance, not a rule: culture, history, craft → `ink`; launch, manifesto, opinion → `poster`; children,
-  storytelling, community → `cutpaper`; engineering, architecture, systems design → `drafting`; year in review,
-  letter, thanks, commemoration → `starlit`; newsletter, periodic report, community update → `broadsheet`;
-  research talk, lab meeting, paper, defence → `journal`; metrics, quarterly review, operations, growth → `tally`;
-  lesson, class, training, explainer → `chalkboard`; product launch, app, SaaS, feature tour, internal tool → `interface`; roadmap, process, onboarding, journey, strategy route, transport/city → `wayfinding`.
+  `native_fit.language` is one of the native languages among the candidates (not necessarily the one picked). Guidance, not a rule: <!-- vl:offer-arrow -->culture, history, craft → `ink`; launch, manifesto, opinion → `poster`; children, storytelling, community → `cutpaper`; engineering, architecture, systems design → `drafting`; year in review, letter, thanks, commemoration → `starlit`; newsletter, periodic report, community update → `broadsheet`; research talk, lab meeting, paper, defence → `journal`; metrics, quarterly review, operations, growth → `tally`; lesson, class, training, explainer → `chalkboard`; product launch, app, SaaS, feature tour, internal tool → `interface`; roadmap, process, onboarding, journey, strategy route, transport/city → `wayfinding`; nature, ecology, sustainability, field research, biology → `herbarium`; travel, international, cross-border, logistics, global teams, exchange programme → `airmail`; music, podcast, culture, creative work, anniversary → `vinyl`; pricing, budget, cost breakdown, retail, e-commerce, expenses → `receipt`; storytelling, user journey, explainer, product launch, team story → `comic`; games, gamification, hackathon, youth event, onboarding challenge, game jam → `pixel`; children's education, modular product, system architecture, teamwork, building blocks, STEM workshop → `bricks`; processes, onboarding, strategy, gamified training, step-by-step plans, game plan → `boardgame`; hardware, IoT, embedded systems, AI infrastructure, engineering review, electronics → `circuit`; geography, outdoors, climate, field work, strategy landscape → `topo`; sports, competition, team results, sales push, leaderboard, tournament → `scoreboard`; science education, chemistry, building blocks of a topic, frameworks, taxonomies → `periodic`; food, cooking, recipes, how-to guide, step-by-step process, workshop → `recipe`; heritage, culture, celebrations, festivals, art and design history → `stainedglass`; timeline, event, anniversary, schedule, countdown, daily habit → `calendar`.<!-- /vl -->
 
 ### The second set — `starlit` · `broadsheet` · `journal` · `tally` · `chalkboard`
 
@@ -394,6 +524,14 @@ first four: no pictures needed, everything on the page, nothing PowerPoint repai
   - `journal`'s `§` before a section's `number=` (`§ 02`; no `number=`, no `§`);
   - point numbers: `01 02 03` on `tally` and `poster` `points`; `一 二 三` on `ink` when the title is Chinese or
     Japanese, else `1 2 3`; `1 2 3` on `cutpaper`, `journal` and `chalkboard` (circled there); `starlit` numbers none;
+    `No. 1 No. 2` (`第 1 号` in Chinese or Japanese) on `herbarium`'s label cards; `1 2 3` on `airmail`'s small stamps;
+    the track numbers `A1 A2 … B1 B2` on `vinyl` (the first half of the points on side A); `01 02 03` on `receipt`;
+    `1 2 3` on `calendar`'s day cells, `stainedglass`'s lancet panes, `periodic`'s tiles (top left) and the shirts
+    of `scoreboard`'s lineup; `1 2 3` on `boardgame`'s squares, `topo`'s waypoints and `recipe`'s steps only with
+    `ordered=True`; the designators `U1 U2 …` on `circuit`'s chips; the level numbers `1-1 1-2 …` on `pixel`'s
+    level map; `comic` and `bricks` number none;
+  - `pixel`'s page number (`01 02 …`) beside the coin in the HUD at the top of every page;
+  - `herbarium`'s plate number at the top right of every page — the page's own number (`PL. 4`; `图版 4` / `図版 4`);
   - `journal` figure numbers over the deck's `image_text` pages, with `kicker=` to override;
   - the `broadsheet` ■ end mark on the closing page; the opening `“` on quote pages (not on `ink` or `tally`); the
     `— ` before an attribution on `journal`, `chalkboard` and `wayfinding`;
@@ -415,7 +553,8 @@ first four: no pictures needed, everything on the page, nothing PowerPoint repai
     | NOTE | 注 | 注 | 주석 |
 
   Some of your own words are re-cased: `poster` (above), the kicker and attribution on `starlit` and
-  `broadsheet`, and the kicker on `journal` and on `wayfinding` (cover, section, image_text, directory sign).
+  `broadsheet`, the kicker on `journal` and on `wayfinding` (cover, section, image_text, directory sign), the kicker
+  on `airmail`, `vinyl` and `receipt`, and each line item's head on `receipt`.
 - **Pages.** All seven pages come in both orientations.
   - `journal`'s `image_text` is its figure page: the title above, your figure WHOLE (never cropped), its label,
     caption (`body=`) and source line (`caption=`).
@@ -449,6 +588,7 @@ k.points(k.new_slide(), title="How it works", tags=["Idea", "Evening", "Next"],
          items=[("Bring it broken", "Anything that switches on is welcome."), ("Fix it together", "Your hands do the work."),
                 ("Take it home", "What is not fixed goes on the list.")])
 k.closing(k.new_slide(), title="See you next week", line="Bring a neighbour.")
+dk.lint_layout(prs, strict=True)                # criticals raise before anything is saved
 prs.save("weekly.pptx")
 ```
 
@@ -477,13 +617,13 @@ prs.save("weekly.pptx")
 
   | Language | Extra | Pages | Meaning / fallback |
   |---|---|---|---|
-  | interface | `crumb=` | any; remembered | the window's breadcrumb (e.g. "Launch › Overview"), drawn in the top bar of the windows that have one — cover, section, points (image_text, quote, data and closing draw no bar, but remember it). Given on a points page that only fits without its bar, the page is refused rather than the crumb dropped. Absent: an empty top bar. |
+  | interface | `crumb=` | any; remembered | the window's breadcrumb (e.g. "Launch › Overview"), drawn in the top bar of the windows that have one — cover, section, points (image_text, quote, data and closing draw no bar, but remember it). Given on a points page that only fits without its bar, the page is refused rather than the crumb dropped. Absent (and no `status=`): the window has no top bar. |
   | interface | `status=` | any; remembered | the top-bar status chip text, optionally `(text, state)` with state in on / pending / error / primary. Absent: no chip. |
   | interface | `actions=` | cover, closing | 1–2 button labels (primary, secondary). Absent: no buttons, no pointer. |
   | interface | `toggles=` | cover | 1–4 `(label, on)` rows for a settings panel beside the window. Absent: the window takes the width. |
   | interface | `tags=` | points | one chip per point, text or `(text, state)`; count must match. |
-  | interface | `total=` | data | progress bar, tally's rules (plain numbers, same kind, ≤ total); the total is printed at the bar's end. |
-  | wayfinding | `line=` | any but closing; remembered | a 1–3 character line code for the cover/section roundels, optionally `(code, colour name)`. On the cover it sits on the subtitle sign, or above the kicker when there is no subtitle; on a section it REPLACES the section number in the roundel. A longer code (`M10`, `一号线`) is set smaller, or in a pill as wide as its words; one too long even for a pill is refused naming `line=` (a long `number=` likewise). On `closing`, `line=` is the closing's own line of text. Absent: section roundels show the section number; the cover draws no roundel. |
+  | interface | `total=` | data | progress bar, tally's rules (plain numbers, same kind, ≤ total); the number is printed under the bar's fill end and the total under its right end. |
+  | wayfinding | `line=` | any but closing; remembered | a 1–3 character line code for the cover/section roundels, optionally `(code, colour name)`. On the cover it sits on the subtitle sign, or above the kicker when there is no subtitle; on a section it REPLACES the section number in the roundel. A longer code (`M10`, `一号线`) is set smaller, or in a pill as wide as its words; one too long even for a pill is refused naming `line=` (a long `number=` likewise). On `closing`, `line=` is the closing's own line of text. On a quote the line arrives from the page's edge as a route ending in the roundel above the sign. Absent: section roundels show the section number; the cover and the quote draw no roundel. |
   | wayfinding | `ordered=` | points | `True` draws the strip map; default draws the directory sign. |
   | wayfinding | `interchange=` | points | 0-based indexes of points drawn as interchanges (`[2]` = the third stop; strip map only; refused without `ordered=True`). |
   | wayfinding | `board=` | data | 1–4 extra `(label, value)` rows under the page's own row. |
@@ -504,6 +644,146 @@ w.points(w.new_slide(), title="Four stops to a paying customer", ordered=True, i
 w.data(w.new_slide(), number="96.4%", label="Harbour line on time", board=[("North loop", "93.1%")])
 ```
 
+### The fourth set — `herbarium` · `airmail` · `vinyl` · `receipt`
+
+| Language | 中文 | Borrowed from | Purpose |
+|---|---|---|---|
+| `herbarium` | 标本图鉴 | a natural-history specimen sheet: pressed sprigs, paper tape, typed labels, numbered plates | nature, ecology, sustainability, field research, biology |
+| `airmail` | 航空邮件 | an air-mail envelope: the striped border, stamps, postmarks, address labels, a wax seal | travel, international work, cross-border, logistics, global teams, exchange programmes |
+| `vinyl` | 黑胶唱片 | a record and its sleeve: grooves, the centre label, the album front, the track list, the tonearm | music, podcasts, culture, creative work, anniversaries |
+| `receipt` | 购物小票 | a thermal till slip: torn edges, monospaced lines, dashed rules, the total, the barcode | pricing, budgets, cost breakdowns, retail, e-commerce, expenses |
+
+- **herbarium** — every page is a plate in a specimen collection, inside a hairline double frame with its plate
+  number at the top right. The cover sets your title beside a tall pressed sprig and a fern taped to the sheet, your
+  kicker typed on the label card under them; `section` flanks your number with two small sprigs; `image_text` mounts
+  your picture like a specimen (a card mount, tape at its corners, the caption on a label card); `points` is a plate
+  of specimens — a different leaf over each point's typed label card (rows with a single leaf on a portrait or square
+  page); `data` puts your number on a specimen tag with its eyelet and string; `closing` crosses two sprigs over your
+  title. Grounds: `light` (archival paper) · `cabinet` (specimen-cabinet green-black).
+- **airmail** — the deck is a letter. Every page sits inside the red-and-blue striped air-mail border; the cover is
+  an envelope front (your kicker where the sender writes, a stamp with a paper plane struck by a postmark, your title
+  where the address goes); `section` and `data` print your number as a stamp's denomination; `image_text` is a
+  postcard with a postmark across its corner; `points` are address labels with the striped band and a small numbered
+  stamp each; `quote` reads like a line from a letter; `closing` is the envelope's back — its flap and a wax seal.
+  Grounds: `light` (envelope) · `night` (night-mail navy).
+- **vinyl** — the deck is an album. The cover is the album front (your title printed on a coloured sleeve, the record
+  sliding out of it); `section` and `data` put your number on the record's centre label (a tonearm resting on the
+  record on `data`); `image_text` makes your picture the square album photograph with its record behind it; `points`
+  is a track list — A1 A2 … B1 B2 — beside a half record rising from the page's edge; `quote` is set like liner notes;
+  `closing` raises a record from the page's foot. Grounds: `light` (black sleeve, dark) · `cream` (cream sleeve).
+- **receipt** — every page is a till slip on a counter: torn zigzag edges, monospaced type, dashed rules, a barcode at
+  the foot. The cover and the closing lay an older slip askew behind; `points` reads as line items (`01  RENT AND
+  BILLS`, its line under it; two slips side by side for long copy on a wide page); `data` reads your number as the
+  total, set to the right under your label; `image_text` lays the slip over your picture's edge, the picture a print
+  on the counter. Grounds: `light` (till slip) · `carbon` (canary carbon copy, violet ink).
+- **Extras:** none — every word on these pages is yours, except the derived numbers above.
+
+```python
+import visual_languages as vl, deckkit as dk
+k = vl.use("herbarium", dk.blank_deck())
+k.data(k.new_slide(), number="214", label="trees counted in one afternoon", note="Mapped by twelve volunteers")
+v = vl.use("vinyl", dk.blank_deck(), ground="cream")
+v.points(v.new_slide(), title="This season", items=[("The driver", "Twenty years on the last route home"),
+         ("The baker", "Bread out of the oven at four"), ("The nurse", "A shift that ends at sunrise")])
+r = vl.use("receipt", dk.blank_deck(), ground="carbon")
+r.data(r.new_slide(), number="18%", label="of income saved this month", note="Up from twelve per cent")
+```
+
+### The fifth set — `comic` · `pixel` · `bricks` · `boardgame` · `circuit` · `topo` · `scoreboard` · `periodic` · `recipe` · `stainedglass` · `calendar`
+
+| Language | 中文 | Borrowed from | Purpose |
+|---|---|---|---|
+| `comic` | 漫画分镜 | a printed comic page: panels, Ben-Day dots, caption boxes, balloons, bursts | storytelling, user journeys, explainers, product launches, team stories |
+| `pixel` | 像素游戏 | an 8-bit game screen: sprites on a pixel grid, a HUD, a level map, a dialogue box | games, gamification, hackathons, youth events, onboarding challenges |
+| `bricks` | 积木 | interlocking toy bricks on a baseplate | children's education, modular products, system architecture, teamwork |
+| `boardgame` | 棋盘游戏 | a property-style board game: banded squares, dice, a pawn, cards | processes, onboarding, strategy, gamified training, step-by-step plans |
+| `circuit` | 电路板 | a printed circuit board: traces, pads and vias, chips, silkscreen | hardware, IoT, embedded systems, AI infrastructure, engineering reviews |
+| `topo` | 等高线地形图 | a topographic survey sheet: contours, summits, waypoints, a trail | geography, outdoors, climate, field work, strategy landscapes |
+| `scoreboard` | 体育记分牌 | a stadium: pitch markings, the scoreboard, jerseys, a fans' banner | sports, competitions, team results, sales pushes, leaderboards |
+| `periodic` | 元素周期表 | the periodic table: element tiles coloured by chemical family | science education, chemistry, building blocks of a topic, frameworks |
+| `recipe` | 食谱卡 | a recipe index card on a gingham tablecloth | food, cooking, how-to guides, step-by-step processes, workshops |
+| `stainedglass` | 彩绘玻璃 | stained-glass windows: rose and lancet windows in lead, stone arches | heritage, culture, celebrations, festivals, art and design history |
+| `calendar` | 撕页日历 | a desk tear-off calendar: rings, torn stubs, a giant date | timelines, events, anniversaries, schedules, countdowns |
+
+- **comic** — every page is a comic page with paper gutters. The cover sets your kicker on a red masthead band and
+  your title in a caption block on a burst; `section` puts your number in a two-layer burst; `image_text` makes your
+  picture a panel and your body a balloon pointing at it; `points` gives each point a panel (head in a corner caption
+  box); `quote` is one big balloon whose tail points at the attribution; `data` sets your number in a burst with
+  focus lines; `closing` is a final wide panel. Grounds: `light` (newsprint) · `noir` (black page, one hot red).
+- **pixel** — an 8-bit game screen with a pixel frame and a heart-and-coin HUD on every page. The cover is a title
+  screen; `section` a level card with your number large; `image_text` frames your picture in a pixel window (on the
+  green ground it is shown dithered into the four greens — a copy; your file is untouched); `points` is a level map
+  of tiles `1-1 1-2 …` (a path, the hero and a goal flag with `ordered=True`); `quote` an RPG dialogue box with the
+  speaker standing above it; `data` a score counter (an HP bar with `total=`); `closing` the end screen with a goal
+  flag. Grounds: `light` (handheld green, four olive greens) · `arcade` (arcade night).
+- **bricks** — glossy toy bricks on a studded baseplate. The cover builds a small ziggurat beside your title;
+  `section` sets your number on one big brick; `image_text` prints your picture on a flat tile with bricks locked on
+  its corner; `points` gives each point its own brick (a course, a staggered stack, or a pyramid of two courses);
+  `quote` sets your words on a yellow flat tile under a red brick; `data` stands your number on a tower of bricks
+  (a stack, never a chart); `closing` finishes the build on a green plate. Grounds: `light` (grey baseplate) · `blue`
+  (blue baseplate).
+- **boardgame** — a generic property board: no brand, no game words. The cover is the whole board with your title on
+  its centre banner, dice and a pawn on the start corner; `section` puts your number on a big corner square;
+  `image_text` prints your picture on a card from the deck; `points` are squares on the track (with `ordered=True`
+  numbered, the pawn on square 1 and hops between them); `quote` is a drawn card; `data` is the square the pawn
+  landed on; `closing` runs into a chequered finish corner. Grounds: `light` (classic board) · `felt` (deluxe felt
+  table).
+- **circuit** — the page is a board: traces routed at 45° and 90° round your words, stopping in vias. The cover
+  converges buses on a large chip; `section` and `data` put your number on a chip (leads on four sides on `data`);
+  `image_text` makes your picture a display module; `points` are chips `U1 U2 …` on one gold bus; `quote` sits in a
+  silkscreen keep-out; `closing` is the board's edge-connector fingers. Grounds: `light` (green solder mask, dark) ·
+  `matte` (matte black board with gold traces).
+- **topo** — a survey sheet: contours traced from a height field, broken wherever a word sits, inside a graduated
+  neatline. The cover sets a summit with its survey triangle, a north arrow, a figureless scale bar and a stream
+  beside your title; `section` puts your number on a summit; `image_text` is an inset map panel; `points` are
+  numbered waypoints (a dashed trail to the summit with `ordered=True`); `quote` is a map legend box; `data` your
+  number as the summit's spot height; `closing` a path in switchbacks to a pennant. Grounds: `light` (survey paper) ·
+  `night` (night relief).
+- **scoreboard** — a stadium under floodlights; no team names, scores or labels of its own. The cover lights your
+  title on the scoreboard over a pitch in perspective; `section` prints your number on a jersey on its hook;
+  `image_text` puts your picture on the big screen, the caption in its ticker; `points` is a lineup, each point in a
+  numbered shirt, the shirts also in formation on a half pitch; `quote` a fans' banner on the stand's rail; `data`
+  your number on an LED board; `closing` the whole pitch from above. Grounds: `light` (night match, dark) · `turf`
+  (striped turf, dark).
+- **periodic** — the periodic table as a design system: tiles coloured by the real family of the element they stand
+  for (section N and point N take element N's family). The cover is a wall chart with your title in the table's bay;
+  `section` a large solid tile with your number and a small table with element N lit; `image_text` mounts your
+  picture in a tile; `points` are element tiles — the number top left, your head as the large mark, your line as the
+  name line; `quote` the legend tile; `data` a giant tile with your number (a percentage lights that share of a small
+  table); `closing` the table as an outline with element 118 lit. Grounds: `light` (lab white) · `dark` (charcoal,
+  glowing outline tiles).
+- **recipe** — a cream index card with a red header rule and blue ruled lines on a gingham tablecloth; words sit only
+  on cards. The cover lays the card over an older one with a whisk and spoon in red line; `section` is a recipe-box
+  divider with your number on its tab; `image_text` clips your picture to the card as a snapshot; `points` is a
+  checklist with tick boxes (numbered steps in rings with `ordered=True`); `quote` a yellow note card; `data` your
+  number on a kitchen timer's dial; `closing` a card signed with a red heart. Grounds: `light` (gingham tablecloth) ·
+  `kraft` (butcher paper with a blue-gingham napkin).
+- **stainedglass** — windows built from geometry: jewel glass in thick lead, stone tracery; your words never sit on
+  busy glass — only on stone, plaster or a clear pane. The cover sets a rose window beside your title; `section` and
+  `data` put your number on the rose's clear centre; `image_text` masks your picture to a pointed arch; `points` is an
+  arcade of lancets, one glass colour per point, the number on each pane, head and line on the stone below; `quote` a
+  plastered niche under an arch; `closing` a single lancet casting coloured light on the floor. Grounds: `light`
+  (limestone) · `nave` (night nave, glowing glass).
+- **calendar** — a tear-off pad on a desk: a bound header with two rings, torn stubs under it, a stack of leaves at
+  the foot that thins as the deck goes on (the closing page is the last leaf). The cover prints your kicker where the
+  month goes and your title large; `section` and `data` set your number as a giant red date; `image_text` is a picture
+  calendar; `points` a week-like strip of day cells numbered 1 2 3; `quote` a quote-a-day page. No month or weekday
+  names — only your words. Grounds: `light` (paper on oak) · `night` (black stock at night).
+- **Extras:** `ordered=True` on `points` for `boardgame`, `topo`, `recipe` and `pixel` (the same meaning as
+  `chalkboard`'s and `wayfinding`'s: a route or numbering only when the points really happen in order);
+  `total="…"` on `pixel` `data` (tally's rules: plain numbers, same kind, ≤ total).
+
+```python
+import visual_languages as vl, deckkit as dk
+p = vl.use("pixel", dk.blank_deck(), ground="arcade")
+p.points(p.new_slide(), title="The rounds", ordered=True,
+         items=[("Pitch", "Friday night"), ("Build", "All Saturday"), ("Play", "Sunday afternoon")])
+t = vl.use("topo", dk.blank_deck())
+t.data(t.new_slide(), number="2,410", label="metres at the top", note="Measured at the survey cairn")
+c = vl.use("calendar", dk.blank_deck(), ground="night")
+c.section(c.new_slide(), number="30", title="Days to launch")
+```
+
 ## Grounds
 
 Each language has its own light paper and ONE contrast ground; every text ink passes 4.5:1 on both:
@@ -512,7 +792,7 @@ Each language has its own light paper and ONE contrast ground; every text ink pa
 |---|---|---|
 | editorial | warm paper | `ink` — warm black, paper-white type, a lighter red and blue |
 | soft | cream | `dusk` — deep plum-indigo, the pastel blobs kept |
-| collage | kraft | `slate` — dark grey paper, white prints, dark note cards |
+| collage | kraft | `slate` — dark grey paper, cream prints and note cards (the light ground's dark inks on them) |
 | storybook | paper | `meadow` — green paper; the watercolours are tinted onto it, as if painted there |
 | ink | xuan paper | `night` — ink-black paper, pale ridges, a moon for the sun |
 | poster | colour fields (cobalt, lime, black, signal orange, one per page) | `paper` — off-white fields, with a black and a cobalt one in every four pages |
@@ -525,6 +805,21 @@ Each language has its own light paper and ONE contrast ground; every text ink pa
 | tally | white grid | `night` — navy grid, periwinkle and lime |
 | interface | app light | `dark` — dark mode, deep windows |
 | wayfinding | enamel | `night` — navy, darker signs |
+| herbarium | archival paper | `cabinet` — specimen-cabinet green-black, sage leaves, labels in its own tones |
+| airmail | envelope | `night` — night-mail navy, red and ivory stripes |
+| vinyl | black sleeve (dark) | `cream` — cream sleeve, a teal album front |
+| receipt | till slip on a grey counter | `carbon` — canary carbon copy, violet carbon ink |
+| comic | newsprint | `noir` — black page, paper-white keylines and balloons, one hot red |
+| pixel | handheld green (four olive greens) | `arcade` — arcade night, deep navy with saturated sprites |
+| bricks | grey baseplate | `blue` — blue baseplate, azure and white bricks |
+| boardgame | classic board (mint) | `felt` — deluxe felt table, gold banner and pawn |
+| circuit | green solder mask (dark — no light ground) | `matte` — matte black board, gold traces |
+| topo | survey paper | `night` — night relief, pale sage contours |
+| scoreboard | night match (dark — no light ground) | `turf` — striped turf, chalk-white lines |
+| periodic | lab white | `dark` — charcoal, glowing outline tiles |
+| recipe | gingham tablecloth | `kraft` — butcher paper, a blue-gingham napkin (a second light colourway) |
+| stainedglass | limestone | `nave` — night nave, glowing glass |
+| calendar | paper on oak | `night` — black stock at night, oxblood header, brass rings |
 
 `use(name, prs, ground=…)`: `"light"` (the default — the same deck on every machine), the contrast key, or
 `"auto"` (this machine's look history, across every deck built here — pass the ground yourself when the topic
@@ -557,6 +852,21 @@ viewer opens. `fonts="mac"` unlocks Mac-only faces and refuses one that is not i
 | chalkboard | Trebuchet MS / Chalkboard SE | Trebuchet MS / Chalkboard SE | Trebuchet MS / Chalkboard SE |
 | interface | Arial / Helvetica Neue | Arial / Helvetica Neue | Arial / Helvetica Neue |
 | wayfinding | Arial / Helvetica Neue | Arial / Helvetica Neue (the board: Courier New / Menlo) | Courier New / Menlo on the board |
+| herbarium | Georgia / Baskerville | Georgia (labels: Courier New / American Typewriter) | Times New Roman (lining) |
+| airmail | Trebuchet MS / Futura | Trebuchet MS / Avenir Next (quotes: Georgia / Baskerville) | Times New Roman / Didot |
+| vinyl | Impact / DIN Condensed | Arial / Avenir Next (liner notes: Georgia / Didot) | Impact / DIN Condensed |
+| receipt | Courier New / Menlo | Courier New / Menlo | Courier New / Menlo |
+| comic | Impact | Trebuchet MS / Avenir Next (lettering: Trebuchet MS / Chalkboard SE) | Impact |
+| pixel | Arial Black | Courier New / Menlo | Arial Black |
+| bricks | Trebuchet MS / Avenir Next | Trebuchet MS / Avenir Next | Arial Black |
+| boardgame | Georgia / Futura | Georgia | Arial Black |
+| circuit | Arial / DIN Condensed | Arial / Avenir Next (labels: Courier New / Menlo) | Arial / DIN Condensed |
+| topo | Georgia / Baskerville | Trebuchet MS / Avenir Next (labels: Trebuchet MS / Gill Sans) | Trebuchet MS / Avenir Next |
+| scoreboard | Impact / DIN Condensed | Arial / Avenir Next Condensed | Impact / DIN Condensed |
+| periodic | Arial / Helvetica Neue | Arial / Helvetica Neue (lines: Georgia italic) | Arial / Helvetica Neue |
+| recipe | Georgia / Hoefler Text | Georgia (labels: Courier New) | Trebuchet MS |
+| stainedglass | Georgia / Didot | Georgia (inscriptions: Georgia / Optima) | Times New Roman / Didot |
+| calendar | Times New Roman / Didot | Arial / Avenir Next | Times New Roman / Didot |
 
 The numerals column is the face of the `data` page's figure (collage draws a short one as an outlined shape).
 Digits inside Georgia text — body or display — are set in Times New Roman, a lining face, and so are the digits
@@ -640,6 +950,6 @@ the ground, its grain, its card and its inks are one look, and the variants are 
 style sample (the preview shows it, labelled "style sample — not your content"). It counts as a STYLED
 direction, never as the topic-invented bespoke direction the gate also requires. Image-led languages pair
 with the P1 image series (`references/image-generation.md`, the SERIES exception) when the deck's images
-are generated; with the user's own or fetched photos they need no generation at all. The eleven native
+are generated; with the user's own or fetched photos they need no generation at all. The <!-- vl:count-drawn -->twenty-six<!-- /vl --> native
 languages need no pictures: a deck without any offers the one that fits its topic and records why in
 `direction_gate.native_fit` (see Native languages above).

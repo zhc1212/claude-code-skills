@@ -28,6 +28,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from written_reason import reason_width  # noqa: E402  (one shared definition, never a copy)
 
 
+def _freshen_pngs(out, n):
+    """After --fast decided slides were unchanged, their PNGs ARE the current build's — touch them so a later
+    "renders older than the .pptx" check (blind_read packet, lint auto-discovery) does not refuse a good render.
+    Measured 2026-11-27, twice: a --fast run skipped unchanged slides and the next blind-read packet was refused."""
+    import glob as _g
+    for p in _g.glob(os.path.join(out, "slide*.png")):
+        try:
+            os.utime(p, None)
+        except OSError:
+            pass
+
+
 def find_soffice():
     """Locate the LibreOffice binary across macOS / Linux / WSL / native Windows.
 
@@ -210,10 +222,31 @@ def _gate_step():
         pass
 
 
+def _render_owner(render_dir):
+    """The deck file name a render folder's cache says it holds, or None (no cache, or one from before the key)."""
+    try:
+        with open(os.path.join(render_dir, ".render-cache.json"), encoding="utf-8") as f:
+            v = json.load(f)
+        return v.get("deck") if isinstance(v, dict) and isinstance(v.get("deck"), str) else None
+    except Exception:
+        return None
+
+
 def _here_cmd(script):
     """`python3 <absolute path of a sibling script>` — a printed re-run line that works from any folder
     (`python3 scripts/check_register_pixels.py …` ran only from the skill folder; non-Claude audit, 2026-10-09)."""
     return "python3 " + shlex.quote(str(Path(__file__).resolve().parent / script))
+
+
+def gate_ok(line):
+    """Print a section's PASS summary only when nothing in that section failed. Faults inside a section are collected
+    and the section runs on, so a summary printed unconditionally sat beside its own fault and read as a pass — blind
+    read reported "59 answer(s)" (the letters of a placeholder) above "`answers` is missing" (docs-only run, 2026-10-16)."""
+    if _COLLECTED is not None and any(sec == _SECTION for sec, _m, _c in _COLLECTED):
+        return
+    if re.search(r"<[^<>]+>", line):     # a template placeholder is not a result
+        return
+    print(line)
 
 
 def die(msg, code=1):
@@ -335,6 +368,11 @@ def _report_carried_by(pptx_path, cb):
               "that claim it. If it lives on colour/type/concept instead, fine — say which in the "
               "hand-off. If it does not, the deck is safer than its plan and this is the moment to "
               "fix that, not after the user says '不够大胆'.")
+
+
+# The moves the skill names as the SAFE catalogue — never a signature move. One tuple, read by this gate
+# and by codex_delivery_gate.py.
+SAFE_CATALOGUE = ("a big number", "a nice gradient", "a full-bleed photo", "a full bleed photo")
 
 
 def _report_form_reach(pptx_path):
@@ -1286,7 +1324,7 @@ def _rasterize_chunk(args):
     been. Rendering them in the parent instead silently changes two PNGs the critic looks at.
     """
     pdf, idxs, out, thumbs = args
-    import fitz
+    import pymupdf as fitz
     doc = fitz.open(pdf)
     try:
         for i in idxs:
@@ -1897,8 +1935,12 @@ def _register_kit_note(pptx, gates):
             return
         if not rs.has(reg):
             return
+        # Live sources only: deck_versions.py files old build scripts under .versions/, and a
+        # snapshot that used the kit must not speak for a current build that does not.
+        live = [f for f in deck_dir.glob('**/*.py')
+                if not any(part.startswith('.') for part in f.relative_to(deck_dir).parts[:-1])]
         used = any('register_surface' in f.read_text(encoding='utf-8', errors='ignore')
-                   for f in list(deck_dir.glob('*.py')) + list(deck_dir.glob('**/*.py'))[:60])
+                   for f in live[:60])
     except Exception:
         return
     if used:
@@ -2336,6 +2378,39 @@ def _qa_backup_gate(pptx, gates):
           '{"qa_backup": {"waived": "<why the answer lives somewhere else>"}}')
 
 
+def _brand_gate(pptx, gates):
+    """A deck recording a confirmed brand kit must be BUILT in it: no off-brand colour (text, fills,
+    lines, table cells, native chart series — pictures ignored; tints/shades of brand colours are
+    allowed), no off-brand face, and the logo rule on a single-entity deck. Same module as
+    codex_delivery_gate.py (`brand_kit.gate`). No `brand` section -> no brand gate, out loud."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    try:
+        import brand_kit as bkit
+    except Exception as exc:
+        not_checked(f"  [--] BRAND: NOT CHECKED — {exc.__class__.__name__}: {exc}")
+        return
+    if bkit.recorded_brand(gates) is None:
+        not_checked("  [--] brand: NOT CHECKED — no `brand` section (a deck without a brand kit)")
+        return
+    try:
+        findings, facts, waived = bkit.gate(pptx, gates, str(Path(pptx).resolve().parent))
+    except Exception as exc:
+        not_checked(f"  [--] brand: NOT CHECKED — {exc.__class__.__name__}: {exc}")
+        return
+    if waived:
+        print("[gates] brand WAIVED — {}".format(waived))
+        return
+    if not findings:
+        print("[gates] brand: on-brand — {} colour use(s) read, logo {}".format(
+            facts.get("colour_uses", 0), facts.get("logo", "—")))
+        return
+    die("the deck is off its recorded brand:\n    - "
+        + "\n    - ".join("{}: {}".format(c, m) for _s, c, m in findings)
+        + "\n    Draw with brand_style.py's colours/faces (`brand_kit.py style`), or record "
+          '{"brand": {"waived": "<which slides, whose palette, who approved>", '
+          '"waived_category": "co-branded | user-approved-deviation | third-party-material"}}')
+
+
 def _visual_language_gate(pptx, gates):
     """A deck recording a visual language must be BUILT in it (cover + half the pages carry its tag, its
     display face is used) and keep its prohibitions. Same module as codex_delivery_gate.py. No language
@@ -2569,6 +2644,20 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
               "value for every gate in this run. Fix whichever is wrong; the two must not "
               "disagree about which deck this is.".format(path, _recorded, mode))
     delivery = _recorded or mode          # one of _KNOWN_DELIVERY, un-aliased
+
+    with _gate_section('renders'):
+        # the gates below read render/ beside the deck: renders of ANOTHER deck in the same folder are not this one's
+        _rdir = os.path.join(os.path.dirname(os.path.abspath(pptx)), "render")
+        _held = _render_owner(_rdir)
+        if _held and _held != os.path.basename(pptx):
+            if os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(pptx)), _held)):
+                die("render/ holds {}'s pages, not {}'s — the checks below would judge another deck's pictures, and "
+                    "every gate reads the render/ beside its deck: give {} a folder of its own (move it, its build "
+                    "script and its .deck-gates.json there) and render it there.".format(
+                        _held, os.path.basename(pptx), os.path.basename(pptx)))
+            else:                         # the deck that rendered it is gone (renamed): a plain re-render replaces it
+                die("render/ holds {}'s pages — a deck no longer in this folder; re-render this one:\n  python3 {} {}"
+                    .format(_held, shlex.quote(str(Path(__file__).resolve())), shlex.quote(os.path.abspath(pptx))))
 
     with _gate_section('critic'):
         critic = _section(gates, "critic")
@@ -2833,6 +2922,8 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
         if design and not design.get("waived"):
             _n_slides = _deck_slide_count(pptx)
             _shape = str(design.get("build_shape", "")).strip()
+            if _shape.startswith("<") and _shape.endswith(">"):
+                _shape = ""                   # the template's own placeholder: nobody decided yet
             if _n_slides >= 7 and not _shape:
                 die("`design_plan.build_shape` is missing on a {}-slide deck. From ~6 content slides "
                     "up the build FANS OUT (one author per section, fresh context each — SKILL.md "
@@ -2844,7 +2935,7 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
                     "  Solo is a legitimate answer on every host; what is not legitimate is nobody "
                     "having decided.".format(_n_slides))
             elif _shape:
-                print("[gates] build shape: {}".format(_shape[:100]))
+                gate_ok("[gates] build shape: {}".format(_shape[:100]))
 
         _dial = str(design.get("boldness", "")).strip().lower()
         _move = str(design.get("signature_move", "")).strip().lower()
@@ -3090,8 +3181,7 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
                 print("[gates] concept: {} · beat {}".format(
                     _win[:60], " · ".join(str((r or {}).get("concept", "?"))[:28] for r in _rej)))
             _sm = " ".join(str(design["signature_move"]).lower().split())
-            _CATALOGUE = ("a big number", "a nice gradient", "a full-bleed photo", "a full bleed photo")
-            if any(_sm == c or _sm.rstrip(".") == c for c in _CATALOGUE):
+            if any(_sm == c or _sm.rstrip(".") == c for c in SAFE_CATALOGUE):
                 die('`signature_move` is {!r} — the skill names that (with "a nice gradient" and "a '
                     'full-bleed photo") as the SAFE CATALOGUE, explicitly NOT a signature move '
                     '(SKILL.md Step 2 · agents/slide-design.md self-verify (h) · '
@@ -3112,6 +3202,21 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             _report_plan_files(pptx)
             _report_icon_waiver(pptx, design.get("icon_family"), gates, delivery)
             _low_reach = _report_form_reach(pptx)
+            # 🔴 THE MACHINE LOOK — fixed, or kept on purpose in writing. It was an advisory, and advisories
+            # ship: the 2026-12-09 bench's final journal-club deck kept an eyebrow over 10 of 13 titles, the
+            # exact habit the lint named (user: "AI味…根治"). Same shape as form reach: the deck is not judged
+            # by a number, but nobody ships a named tell without having decided to.
+            from preflight_check import check_design_tells as _cdt
+            from pptx import Presentation as _P
+            _ml_status, _ml_text = _cdt(_P(pptx))
+            if _ml_status != "PASS":
+                _ml = design.get("machine_look")
+                _ml_why = str((_ml or {}).get("kept") or "").strip() if isinstance(_ml, dict) else ""
+                if reason_width(_ml_why) < 24:
+                    die("MACHINE LOOK on the built deck — fix it on the slides, or keep it on purpose with a "
+                        "written reason in the record:\n  - " + _ml_text.replace(" · ", "\n  - ") +
+                        "\n    {\"design_plan\": {..., \"machine_look\": {\"kept\": \"<why this deck needs it>\"}}}")
+                print("[gates] machine look KEPT — %s" % _ml_why[:150])
             # 🔴 A report that never asks for an answer is a line people learn to scroll past. This one
             # printed `1 of 23 named components; the rest is raw box/text` on a delivered deck and let
             # it through — and three of that deck's review findings were defects the unused components
@@ -3139,6 +3244,60 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
                         .format(n=len(_low_reach["forms"]), t=_low_reach["total"],
                                 s=_low_reach["script"]))
                 print("[gates] form reach WAIVED — %s" % _why[:150])
+
+            # ART-DIRECTOR PLAN — the fields above can be typed by anyone; this asks for the artifact.
+            # Measured 2026-11-07: eight real runs of the current skill, not one opened
+            # agents/slide-design.md, and the older skill whose runs read it won a blind design
+            # comparison 3–4 of 4. design_plan_record.py owns the shape check and the record.
+            import design_plan_record as _dpr
+            _ad = _dpr.gate_faults(design, os.path.dirname(path) or ".")
+            if _ad:
+                die("the Design plan must be the art director's FILE, not only fields typed into this "
+                    "record:\n  - " + "\n  - ".join(_ad))
+            _pf = design["plan_file"]
+            _dc = _dpr.dispatch_contradiction(_pf, (gates or {}).get("critic") if isinstance(gates, dict) else None)
+            if _dc:
+                die(_dc)
+            # The ground plan, tested against the BUILT pages: a flip the plan promised and the deck does not
+            # carry is the "bookends dark, interior one quiet ground" deck the reviewers marked down.
+            _g = _pf.get("grounds") or {}
+            _gf = _dpr.ground_faults(_g, os.path.join(os.path.dirname(path) or ".", "render"))
+            if _gf:
+                die("the Design plan's light/dark pacing is not in the built deck:\n  - " + "\n  - ".join(_gf))
+            _h = _pf.get("hero") or {}
+            _hf = _dpr.hero_faults(_h, pptx) + _dpr.hero_colour_faults(
+                _h, os.path.join(os.path.dirname(path) or ".", "render"))
+            if _hf:
+                die("the Design plan's hero page does not carry the deck's peak:\n  - " + "\n  - ".join(_hf))
+            _hl = _pf.get("headlines") or {}
+            _hlf = _dpr.headline_faults(_hl, pptx)
+            if _hlf:
+                die("the Design plan's headline chassis is not in the built deck:\n  - " + "\n  - ".join(_hlf))
+            _w = _pf.get("world") or {}
+            _wf = _dpr.world_faults(_w, pptx)
+            if _wf:
+                die("the Design plan's world is not in the built deck:\n  - " + "\n  - ".join(_wf))
+            if _w.get("slides"):
+                print("[gates] world: %s — cameras on slides %s" % (str(_w.get("what"))[:50],
+                                                                   ", ".join(map(str, _w["slides"]))))
+            elif _w.get("none"):
+                print("[gates] world: none (%s) — %s" % (_w["none"], str(_w.get("why"))[:100]))
+            if _hl.get("pages"):
+                print("[gates] headlines: %s built as planned" % ", ".join(
+                    "%s %s" % (k, n) for n, k in sorted((int(a), b) for a, b in _hl["pages"].items())))
+            elif _hl.get("header"):
+                print("[gates] headlines: header (%s) — %s" % (_hl["header"], str(_hl.get("why"))[:100]))
+            if _h.get("slide"):
+                print("[gates] hero: slide %d carries the deck's biggest type on its own colour, as planned" % _h["slide"])
+            elif _h.get("none"):
+                print("[gates] hero: none (%s) — %s" % (_h["none"], str(_h.get("why"))[:100]))
+            if _g.get("flips"):
+                print("[gates] grounds: flips on slides %s built as planned" % ", ".join(map(str, _g["flips"])))
+            elif _g.get("single"):
+                print("[gates] grounds: single (%s) — %s" % (_g["single"], str(_g.get("why"))[:100]))
+            print("[gates] art-director plan %s — %s" % (
+                _pf["path"], "dispatched" if _pf.get("dispatched") is True
+                else "SELF-AUTHORED (%s): %s" % (_pf.get("waived_category"), str(_pf.get("waived"))[:120])))
         else:
             die("no `design_plan` record. Step 2 dispatches agents/slide-design.md as the deck's art "
                 "director; nothing else decides deck rhythm or the signature move.\n"
@@ -3167,7 +3326,7 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             for _f in _tl.faults(_tl.design_of(gates), _entries):
                 with _gate_step():
                     die(_f)
-            print("[gates] taste ledger: {} active entry(ies), all accounted for".format(len(_live)))
+            gate_ok("[gates] taste ledger: {} active entry(ies), all accounted for".format(len(_live)))
 
     with _gate_section('content.arc'):
         # THE ARC COMPETITION, ported from the Codex record so both paths hold the same bar. The design
@@ -3344,7 +3503,7 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             for _f in _ab.waiver_faults(_brief):
                 with _gate_step():
                     die("`content.audience_brief.waived` " + _f)
-            print("[gates] audience brief: WAIVED [{}] — {}".format(
+            gate_ok("[gates] audience brief: WAIVED [{}] — {}".format(
                 str(_brief.get("waived_category")).strip().lower(),
                 str(_brief.get("waived"))[:70]))
         elif _brief is None:
@@ -3353,7 +3512,7 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             for _f in _ab.faults(_brief):
                 with _gate_step():
                     die("`content.audience_brief`: " + _f)
-            print("[gates] audience brief: {} decision(s) — {}".format(
+            gate_ok("[gates] audience brief: {} decision(s) — {}".format(
                 len(_brief.get("decisions") or []), str(_brief.get("who"))[:64]))
 
     with _gate_section('content.slides'):
@@ -3413,7 +3572,7 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
                     "exactly why\n"
                     "  they go unasked — measured, LANGUAGE was never asked on a real build and no "
                     "gate noticed.\n\n"
-                    "    python3 scripts/deck_gates.py interview <deck-dir> --lang <en|zh>   "
+                    "    python3 scripts/deck_gates.py interview <deck-dir> --lang <en|zh|ja|ko|es|pt|fr|ru|ar>   "
                     "# prints the questions\n"
                     "    python3 scripts/deck_gates.py interview <deck-dir> {}\n\n"
                     "  Under the auto waiver these are your delegated picks — the waiver removes the "
@@ -3566,6 +3725,44 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             print("[gates] open ledger: {} claim(s) the source marks as unresolved{}"
                   .format(len(_open),
                           "" if _open else " — swept, nothing open"))
+            # COUNTER-EVIDENCE — what the material shows AGAINST the claims. Advisory by the
+            # user's choice: printed here, never a die() (counter_evidence.py says why).
+            import counter_evidence as _ce
+            for _m in _ce.notes(_content):
+                print("[gates] [warn] COUNTER-EVIDENCE (advisory): " + _m)
+            if _ce.summary(_content):
+                print("[gates] " + _ce.summary(_content))
+
+            # THE USER'S OWN MATERIAL, number by number. A deck built from someone's report has no
+            # web source to refute it against, so the primary-source spot-check skips it, and the
+            # ledger and the critic compare the slides with what the PLANNER wrote down — a figure
+            # mistyped on the way (3,412 → 3,421) or a growth rate worked out wrongly passes both.
+            # So every number on the built slides must trace to the files (or to a recorded,
+            # re-checked rounding / derivation), and the files are checked against THEMSELVES
+            # (totals, shares, two versions of one table). `[]` is legitimate — a web-sourced or
+            # no-source deck — and, like open_ledger, the missing KEY is what blocks.
+            # The rules live in scripts/source_check.py so the Codex gate runs the same ones.
+            if "sources" not in _content:
+                die("`content.sources` is missing. List the user's own material this deck was built "
+                    "from, relative to the deck folder:\n"
+                    '    "sources": [{"path": "annual-report.pdf"}, {"path": "data.xlsx"}]\n'
+                    "  Every number on the slides is then traced to those files. Write [] when the "
+                    "deck has no user material (web-researched or no-source).")
+            if not isinstance(_content.get("sources"), list):
+                die("`content.sources` must be a LIST ([] when there is no user material).")
+            import source_check as _sc
+            _web = [str(c.get("claim") or "") for c in (_section(gates, "provenance").get("claims") or [])
+                    if isinstance(c, dict) and c.get("url")]
+            _sc_faults, _sc_line = _sc.gate_faults(_content, os.path.dirname(os.path.abspath(pptx)),
+                                                   pptx, web_claims=_web)
+            if _sc_faults:
+                die("the deck does not trace to the user's material ({} problem(s)):\n  - {}\n"
+                    "  See every number with its closest source figure: {} numbers {}\n"
+                    "  and the material's own contradictions:           {} material {}"
+                    .format(len(_sc_faults), "\n  - ".join(_sc_faults[:12]),
+                            _here_cmd("source_check.py"), shlex.quote(os.path.dirname(os.path.abspath(pptx))),
+                            _here_cmd("source_check.py"), shlex.quote(os.path.dirname(os.path.abspath(pptx)))))
+            gate_ok("[gates] " + _sc_line)
             # The units column exists to make an about-to-be-empty or about-to-be-dense page visible
             # AT THE CHECKPOINT rather than at the render. Printed, never fatal: a 0 on a pure-image
             # beat and a 6 on a spoken one are both legitimate, and only the author knows which.
@@ -3768,7 +3965,7 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             _fs = _brd.get("findings") or []
             _hard = [f for f in _fs if isinstance(f, dict)
                      and str(f.get("severity") or "").lower() == "hard"]
-            print("[gates] blind read: {} answer(s), {} finding(s) answered ({} hard)"
+            gate_ok("[gates] blind read: {} answer(s), {} finding(s) answered ({} hard)"
                   .format(len(_brd.get("answers") or []), len(_fs), len(_hard)))
 
     with _gate_section('provenance'):
@@ -3782,17 +3979,53 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             if not isinstance(claims, list) or not claims:
                 die("`provenance` needs a per-claim `claims` list, not a summary tally. A tally is "
                     "written by the same pass that would have skipped the check.\n"
+                    "  A deck built ONLY from the user's own material has no web claims to refute: "
+                    "delete the `provenance`\n  section instead — its numbers are traced to the files "
+                    "through `content.sources`.\n"
                     '    "claims": [{"claim": "...", "verdict": "CONFIRMED|WRONG|PARTLY-WRONG|'
-                    'UNVERIFIABLE", "url": "https://..."}]')
+                    'UNVERIFIABLE", "url": "https://..."}]\n'
+                    '  (a claim confirmed against the user\'s OWN material: "source": "<path to that '
+                    'file>" instead of "url")')
             ALLOWED = {"CONFIRMED", "WRONG", "PARTLY-WRONG", "UNVERIFIABLE"}
             bad = [c for c in claims if c.get("verdict") not in ALLOWED]
             if bad:
                 die("{} claim row(s) carry no valid verdict (one of {}).".format(
                     len(bad), " / ".join(sorted(ALLOWED))))
-            nourl = [c for c in claims if c.get("verdict") == "CONFIRMED" and not c.get("url")]
+            # A CONFIRMED row names its source: a primary-source `url` for a web-researched claim, OR
+            # — for a claim confirmed against the USER'S OWN material — a `source` path to that file,
+            # which must exist (relative to the deck folder, or absolute). Real run, 2026-10-29: a deck
+            # built from the user's annual review recorded rows confirmed against that review and
+            # every one was refused for having no URL, forcing a waiver on the very deck class
+            # SKILL.md says has fidelity "to the provided source". A path that does not exist is not
+            # a source, and a web claim still owes its URL.
+            _deck_root = os.path.dirname(os.path.abspath(pptx)) or "."
+            local_ok, local_missing, nourl = 0, [], []
+            for c in claims:
+                if c.get("verdict") != "CONFIRMED" or c.get("url"):
+                    continue
+                _src = str(c.get("source") or "").strip()
+                if not _src:
+                    nourl.append(c)
+                    continue
+                if re.match(r"(?i)^https?://\S", _src):
+                    continue                  # a URL under `source` (the init skeleton's old key) IS the URL
+                _p = os.path.expanduser(_src)
+                if not os.path.isabs(_p):
+                    _p = os.path.join(_deck_root, _p)
+                if os.path.isfile(_p):
+                    local_ok += 1
+                else:
+                    local_missing.append(_src)
             if nourl:
                 die("{} claim(s) are CONFIRMED with no primary-source URL. Confirmed-without-a-source "
-                    "is the exact failure this gate exists to catch.".format(len(nourl)))
+                    "is the exact failure this gate exists to catch. A claim confirmed against the "
+                    "user's OWN material cites that file instead: \"source\": \"<path to it, relative to "
+                    "the deck folder>\".".format(len(nourl)))
+            if local_missing:
+                die("{} CONFIRMED claim(s) cite a local `source` that does not exist (checked relative "
+                    "to the deck folder {}):\n  - {}\nA source nobody can open is not a source — fix the "
+                    "path, or cite the primary-source `url`.".format(
+                        len(local_missing), _deck_root, "\n  - ".join(local_missing[:5])))
             unresolved = [c for c in claims if c["verdict"] in ("WRONG", "PARTLY-WRONG")]
             if unresolved:
                 die("{} claim(s) still verdict WRONG / PARTLY-WRONG. Fix or cut them before hand-off:\n"
@@ -3801,8 +4034,10 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             tally = {}
             for c in claims:
                 tally[c["verdict"]] = tally.get(c["verdict"], 0) + 1
-            print("[gates] provenance: {} claim(s) adversarially checked — {}".format(
-                len(claims), " · ".join("{} {}".format(v, k) for k, v in sorted(tally.items()))))
+            print("[gates] provenance: {} claim(s) adversarially checked — {}{}".format(
+                len(claims), " · ".join("{} {}".format(v, k) for k, v in sorted(tally.items())),
+                " ({} confirmed against {} local source{} — the user's own material)".format(
+                    local_ok, local_ok, "" if local_ok == 1 else "s") if local_ok else ""))
         else:
             print("[gates] no provenance record — fine for a deck built from the user's own material; "
                   "a research-sourced deck should carry one.")
@@ -3860,6 +4095,10 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
     with _gate_section('fonts'):
         with _gate_step():
             _fonts_gate(pptx, gates)
+
+    with _gate_section('brand'):
+        with _gate_step():
+            _brand_gate(pptx, gates)
 
     with _gate_section('register_pixels'):
         with _gate_step():
@@ -3922,21 +4161,31 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
                   "surface has no per-slide budget)" % delivery)
             return
         over, total, median = _density_stats(pptx, budget=70 if delivery == "presented" else 120)
+        # A waiver records the USER's text-heavy choice, never the author's escape (design_plan_record.py density rules:
+        # twelve real runs waived their way to 83–168 words a slide and lost a blind design comparison).
+        import design_plan_record as _dc
+        _w_ok, _w_why = _dc.density_waiver_allowed(gates)
         if total:
-            if isinstance(txt, dict) and txt.get("waived"):
+            if isinstance(txt, dict) and txt.get("waived") and _w_ok:
                 print("[gates] density: {}/{} slide(s) over the presented text budget, median {} "
                       "words — WAIVED: {}".format(over, total, median, str(txt["waived"])[:110]))
+            elif isinstance(txt, dict) and txt.get("waived") and over * 3 > total:
+                die("{} of {} slides are over the {} text budget (median {} words a slide), and the "
+                    "density waiver does not apply: {}".format(over, total, delivery, median, _w_why))
             elif over * 3 > total:
                 die("{} of {} slides are over the {} text budget (median {} words a slide; "
                     "aim ~40, warn >{}). The skill's own reference deck runs at 27.\n"
                     "    A slide is a visual aid for a speaker — the sentences belong in the speaker "
                     "notes, which this deck already has.\n"
-                    "    Cut the on-slide prose, or record the deliberate choice:\n"
+                    "    Cut the on-slide prose, or — ONLY when the USER chose a text-heavy deck — record it:\n"
                     '    "density": {{"waived": "why this deck is meant to be read, not presented"}}'
                     .format(over, total, delivery, median, 70 if delivery == "presented" else 120))
             else:
                 print("[gates] density: {}/{} slide(s) over the text budget, median {} words a slide"
                       .format(over, total, median))
+            _sparse = _dc.density_sparse_note(median, total)
+            if _sparse:
+                print("[gates] " + _sparse)
 
 
 SAMENESS_WAIVER_KINDS = {
@@ -4247,6 +4496,17 @@ def _density_stats(pptx, budget=70):
 
 
 
+def _announce(stage, deck_dir, **kw):
+    """A TELL THE USER line from progress.py; silent outside a real run, never fatal. Returns the
+    text printed ("" when nothing was), so the caller can make telling the user its first NEXT."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import progress
+        return progress.announce(deck_dir, stage, **kw)
+    except Exception:
+        return ""
+
+
 def _contact_sheet(out, n_pages):
     """One image of the WHOLE deck, written beside the per-slide PNGs as `contact.png`.
 
@@ -4491,7 +4751,18 @@ def main(argv):
     if gate_only:
         check_handoff_gates(pptx, mode, gate_check=True)
         print("[gates] all hand-off gates pass — the deck may be handed over")
+        _announce("done", os.path.dirname(os.path.abspath(pptx)))
         return 0
+
+    # ONE deck's render/: a second deck in the same folder rendered over the first one's pages, silently, and the
+    # first deck's gates then read the other deck's pictures (docs-only run, 2026-10-16). An out_dir the caller
+    # names is theirs; the DEFAULT render/ belongs to the deck its cache names, while that deck is still there.
+    if len(argv) < 2:
+        _held = _render_owner(out)
+        if _held and _held != os.path.basename(pptx) and os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(pptx)), _held)):
+            die("render_deck: {} holds {}'s pages — another deck in this folder. Every gate reads the render/ beside "
+                "its deck, so two decks cannot share a folder: give {} a folder of its own (move it, its build script "
+                "and its .deck-gates.json there) and render it there.".format(out, _held, os.path.basename(pptx)))
 
     # Checked here, before LibreOffice runs — same reason the --fast/--slides conflicts are:
     # failing after a successful render wastes the render and reads as a late surprise.
@@ -4624,6 +4895,7 @@ def main(argv):
         # theme/canvas change). A subset of "all slides" is just a full render with extra steps.
         skip_reason = "every slide changed"
     if fast and changed is not None and not changed:
+        _freshen_pngs(out, len(fps))
         print("no slide changed since the last render — nothing to re-render")
         print("next: python3 {} {} --renders {}".format(
             shlex.quote(os.path.join(os.path.dirname(os.path.abspath(__file__)), "lint_deck.py")),
@@ -4660,7 +4932,7 @@ def main(argv):
     atexit.register(shutil.rmtree, tmp_dir, True)       # a die() mid-render must not leak a deck copy
     pdf, result, cmd = _render_pdf(soffice, src_pptx, tmp_dir)
     try:
-        import fitz  # pymupdf
+        import pymupdf as fitz  # pymupdf
     except ImportError:
         die("pymupdf not installed — run: {} -m pip install pymupdf".format(
             os.path.basename(sys.executable) or "python"))
@@ -4823,7 +5095,7 @@ def main(argv):
         try:
             tmp_cache = cache_path + ".tmp"
             with open(tmp_cache, "w", encoding="utf-8") as f:
-                json.dump({"fingerprints": fps}, f)
+                json.dump({"fingerprints": fps, "deck": os.path.basename(pptx)}, f)
             os.replace(tmp_cache, cache_path)
         except OSError:
             try:
@@ -4887,6 +5159,7 @@ def main(argv):
         try: os.remove(stale)
         except OSError: pass
     if incremental:
+        _freshen_pngs(out, len(fps))
         print("{}: {} of {} slides re-rendered ({}) -> {}".format(
             "slides render" if only is not None else "fast render",
             len(keep), len(fps), ", ".join(str(i + 1) for i in keep), out))
@@ -4902,6 +5175,14 @@ def main(argv):
         print("contact sheet -> {}  (DECK-LEVEL view only: rhythm, bookends, form variety, "
               "chrome repetition. Body text is ~8px here and unreadable — the per-slide visual "
               "read is still required and this does not replace it.)".format(", ".join(_cs)))
+    # Only a render of the WHOLE deck is the preview: a real run (2026-11-05) fired it on a 3-slide
+    # `--slides` probe, which told the user "the first version is built, 3 slides" and, said once,
+    # silenced the real first render that followed.
+    if _cs and not deliverables and only is None:
+        # The early preview (progress.py): the FIRST full render of a real run tells the user the
+        # deck exists and can be steered now, instead of at hand-off 25-33 minutes later (measured).
+        _announce("preview", os.path.dirname(os.path.abspath(pptx)), slides=n_pages,
+                  contact=os.path.abspath(os.path.join(out, _cs[0])))
     if not deliverables:
         print("pdf/viewer: not generated (deck still in progress) — at hand-off, once the user "
               "confirms the deck is final, re-run with --deliverables")

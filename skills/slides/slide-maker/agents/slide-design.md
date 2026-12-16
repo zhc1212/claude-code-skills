@@ -54,7 +54,7 @@ sameness, no hero, dead layout, thoughtless motion, decorative icons — is your
   `references/design-by-topic.md` (domain → apt presets → ANTI-PICK + cliché guard — the topic-adapted pick),
   `references/bespoke-registers.md` (verified invented registers to ADAPT — the growing library),
   `references/design-principles.md` (full C.R.A.P., deck rhythm, whitespace, AI-slop tells),
-  `references/semantic-color-contract.md`, `references/data-viz.md`, `references/schematic-diagrams.md`,
+  `references/design-intelligence-addendum.md` §6.1, `references/data-viz.md`, `references/schematic-diagrams.md`,
   `references/icons.md`, `references/animation.md`, `references/image-generation.md`,
   `references/style-analysis.md` (mimic decks),
   `references/east-asian-aesthetic.md`, and the operational layer that makes this philosophy testable:
@@ -183,6 +183,10 @@ feel art-directed rather than defaulted, and it's yours to set once and hold. Pi
 > `eastern_traditional` · dark fashion/luxury → `luxury_dark` · memorial/exhibition → `museum_memorial` ·
 > modernist geometric → `bauhaus` · warm retro (Eames-era) → `midcentury` · CLI/phosphor CRT →
 > `terminal` · retro-future neon → `synthwave` (**18 total** — full menu in `design-gallery.md`).
+- **The genre's DESIGN CONVENTIONS** (`python3 scripts/purposes.py --brief "<recorded purpose>"`) are
+  structure and legibility rules — a check slide that looks like a check, a status board, a full-bleed
+  keynote moment — applied INSIDE the direction you pick. They never replace the preset / visual
+  language, the signature move, components or icons.
 - **Name the bias and beat it — on BOTH axes, purpose AND topic.** `design-by-purpose.md` keys the
   look on *what kind of talk* it is; **`design-by-topic.md` keys it on *what the subject IS*** (its
   DOMAIN → apt presets → ANTI-PICK), and the topic axis is what makes the look *fit the subject* rather
@@ -434,7 +438,7 @@ feel art-directed rather than defaulted, and it's yours to set once and hold. Pi
 - **Then pick the cross-cutting "atmosphere / polish" moves that fit the register** (taste, NOT a
   checklist — match the move to the look; `design-gallery.md`) and apply them consistently: a **semantic
   colour contract** (bind one hue per concept — navy=structure, green=good, red=risk — reused on
-  headings/icons/badges/cells/series; `semantic-color-contract.md`) for technical/data/consulting decks;
+  headings/icons/badges/cells/series; `design-intelligence-addendum.md` §6.1) for technical/data/consulting decks;
   **action titles + `insight_banner`** for a readout/exec deck; **`bilingual_lockup`** only on a genuine
   CN/EN deck; a **`gradient_rule`** signature, **`ghost_numeral`** wayfinding, **light/dark pacing** with
   full-bleed dark dividers for dark-tech / editorial-dark / consulting registers; a **`seal` +
@@ -523,6 +527,20 @@ in `design-principles.md`), and record how each is satisfied:
   relationship, two axes, or differing weight, a non-block form says it better. If card/panel logic recurs
   on **>2 consecutive slides**, the plan is NOT ready unless a stated content reason justifies it — this is
   stricter than the format-family gate (which counts families and can be gamed), so run both.
+
+**Type as image — the cheapest bold move.** On the pages that carry the deck's voice, let the type BE the
+picture: `dk.display_type(slide, x, y, "970", size=330, bleed="<why the crop is the design>")` sets one line of
+120–400pt foreground ink that may run off the trim (declared, never accidental); `dk.vertical_title()` sets a
+CJK title in vertical columns down a rail or a photograph's edge; a **weight-contrast lockup** is one paragraph
+of runs in one `dk.text()` call — the heavy display face for the noun, a light or serif face for the rest, sizes
+mixed on one baseline (e.g. `[("2026", 96, ink, True, False, DISPLAY), (" 第二季度", 40, mute, False, False, "Songti SC")]` — use a serif the deck's font plan installs).
+Keep what must be read — the claim, the number's meaning — whole on the page; only the display word is cropped.
+(Outline/stroke text is NOT offered: LibreOffice renders it solid, so the render check would show a different page
+than PowerPoint does.)
+**Provenance on a presented deck — one line.** `dk.source_note()` carries the source and its date and nothing else;
+method notes, caveats and "this page does not estimate X" go in the speaker notes (they count as provenance) or on
+the sources page. Several tiers of tiny grey text on every page is clutter the room cannot read — the lint's
+SOURCE CLUTTER line names the pages.
 
 ### 4 — Design the DECK RHYTHM (only you see every slide at once)
 Read DOWN the column you've built. Vary the **visual protagonist** and pace density — the builder builds
@@ -746,9 +764,9 @@ fall and stage each built slide FULLY (think SMART, not by quota):
     (flagged)` · or `n/a — <named inline as text | template carries it | third-party assessment |
     user opted out>` — and a **ROSTER slide additionally carries `entity marks: <N of M sourced |
     none — reason>`**, since one line cannot answer both "the deck's own mark" and "the eight
-    institutions on slide 5". `multi-entity` is no longer a value: it named the deck's SHAPE and
-    was read as a blanket exemption, which is exactly how a roster slide shipped eight identical
-    blue squares. The replacement names the DECISION — you looked, and chose type. **The third-party arm is decided BEFORE the search, not after it** — it is a question about
+    institutions on slide 5". `multi-entity` is not one of the `n/a` reasons: it names the deck's
+    SHAPE and reads as a blanket exemption (that is how a roster slide shipped eight identical
+    blue squares). The `entity marks:` line names the DECISION — you looked, and chose type. **The third-party arm is decided BEFORE the search, not after it** — it is a question about
     who wrote the deck, so a found logo does not overturn it and "not found" is not its reason; say
     which finding makes the deck independent (a real one: a briefing carrying two open Class I recalls
     and a "first, but not alone" correction went to build in the subject's brand colours until this was
@@ -765,6 +783,24 @@ fall and stage each built slide FULLY (think SMART, not by quota):
 - **Steer clear of the AI-slop tells** (`design-principles.md`): no full-screen rainbow/mesh washes, no
   emoji in titles or as bullet markers, no rounded-card-with-left-accent on *every* slide, no three
   near-identical feature cards.
+
+### 8 — 🔴 The MATERIAL PROBE: build the signature page BEFORE you write the plan
+The rule and its measured reason live in **SKILL.md Step 2 → "STEP 2 OPENS WITH A MATERIAL PROBE"**;
+read it there. What it asks of YOU, in order:
+- Once §0–§1 have settled the concept and the register, **build ONE real slide** — the page the
+  signature move lands on — with real deckkit in the deck's own `build_<deck>.py`, render it
+  (`render_deck.py … --slides 1`), and LOOK at the PNG.
+- **Answer one question in one line: what would the SAFE version of this page have been?** If the
+  honest answer is "about the same thing", the register is a look, not a move — go back to §0/§1
+  and invent again, before any declaration below is written on top of it.
+- **Only then write the Design plan**, describing the artifact that exists. The plan carries a
+  **`material probe:`** line — the rendered PNG path + that one-sentence comparison — recorded as
+  `design_plan.material_probe` (`png`/`path` + `safe_version`).
+- **Skip only on the named carves** (a registered/provided template, a Mode-A mimic, a 1–2 slide tiny
+  ask), recorded as `{"material_probe": {"waived": "…", "waived_category": "registered-template |
+  provided-template | mode-a-mimic | tiny-ask"}}`. `boldness: conservative` is NOT a carve.
+The page is not a throwaway: it becomes the signature slide and the Step-4 anchor proof's
+`signature` anchor.
 
 ## Output — the Design plan
 Produce a single human-readable **Design plan** (markdown), built ON TOP of the approved Content plan
@@ -859,6 +895,65 @@ The planned **sequence of visual protagonists** (e.g. cover → diagram → char
 divider), the dense↔light / colour pacing, the ~50–70% whitespace target, where the **WOW/hero** beats
 fall (every ~6–8 slides, **one anchored on the content plan's money slide** — the "slide this deck
 exists for"), and where the **appear-builds** cluster or spread.
+🔴 **End the section with one `grounds:` line — the light/dark pacing, decided.** Either
+`grounds: flips <slide>, <slide>[, …] — <why these beats>`: two or more INTERIOR pages that flip against the
+deck's ground (a dark page in a light deck or the reverse) — the peak, the key number, a turn of the argument
+— or `grounds: single — <conservative | visual-language | template-locked | tiny-deck | world | evidence>: <why>`
+(one ground is fine — the hero page below still gets its own colour). A register kit
+paints the QUIET ground on every content page, so a flip is painted on purpose:
+`dk.slide_background(slide, <the register's deep colour>)` and ink re-chosen for that ground (contrast
+floors still apply). At most 3 flips. A DARK deck flips UP to a lifted, tinted mid tone from its palette (a slate or
+steel), never to white — a white page in a dark deck reads as another deck cutting in; a chart that needs a light
+field sits on a light card on that mid ground. The hand-off gate reads the rendered pages and refuses a planned flip
+that is not built, and a dark deck's flip brighter than luminance 0.60.
+🔴 **And one `headlines:` line — WHERE the title sits, decided per page.** Every `skeleton()` divides the band UNDER
+the title bar, so a deck built from skeletons alone varies below the title and nowhere else (measured on the gallery
+decks: ~11–13 of every 14 interior pages carried the same kicker + title top-left). Keep `header` as the home base
+and move the headline on two or more interior pages with `dk.headline(slide, kind, title)` — it draws the chassis
+and returns the body rect for `skeleton(…, band=)`: **`hero`** (the sentence IS the visual, 54–96pt — the claim that
+should own its page), **`lower_third`** (`image=` full-bleed with a scrim, the title in the picture — the page a
+photograph carries), **`rail`** (the title down a left rail; a CJK title sets vertically), **`none`** (no visible title —
+the number or the picture speaks; the title goes to the outline). Write `headlines: hero 3, 8; lower-third 6; none 11
+— <why these pages>` (`python3 scripts/plan_rhythm.py … --images <n>` proposes one), or `headlines: header —
+<conservative | template-locked | tiny-deck | report>: <why>` (report: a read-alone newspaper whose masthead is the
+design). The hand-off gate measures each planned page on the built file. **With two or more usable photographs,
+let 2–3 interior pages be image-led** (`lower_third` or a `full_bleed` skeleton) — a picture used only on the cover
+and closer is a picture wasted.
+🔴 **And one `hero:` line — the page the deck exists for, set at full volume.** `hero: slide <n> — <the number or
+words it is built around>`: its largest type must reach **2.5x** the deck's typical top size, and the page is
+**painted apart in its own colour** — a deep ground or a colour field over most of it (≥55% off the deck's ground
+colour; the gate measures both on the built deck and names the target). It carries the content plan's deck message —
+the PEAK beat — and the pages before it each add one step toward it. Or `hero: none —
+<conservative | template-locked | tiny-deck | image-led>: <why>` (image-led: a full-bleed picture or a character
+carries the peak). 🔴 **The hero is a number or words — never a formula.** An equation is read, so it stays at
+reading size (≤ the title's size; `lint_layout` warns `FORMULA_OVERSIZE` past 44pt). Measured 2026-11-27: a plan
+made p = F/S a ~4in "visual peak" and the user called it ugly. Likewise an answer is MARKED where it is named (a
+tight ring on the option's label), not by a ring wrapped round a whole drawing. *(Measured 2026-11-08 on a launch brief: the winning decks' biggest type sat at 5.7–7.1x the
+deck's typical top size, the gallery decks at 2.3–6.5x; the losing deck at 1.6x — "tidy but quiet".)*
+🔴 **And one `world:` line — is this deck one place?** The purpose's REGISTER (`purposes.py --brief`) sets how far
+the design may leave the page grid: **evidence** (academic: the headline is the claim as a sentence, the body is the
+real figure that proves it, page numbers stay, restraint in ornament — the `grounds:` flips and the `hero:` page still
+apply), **readout**, or **world** (camera distance is the rhythm; the hero page's colour is the peak). When the subject has a real
+space or object at its centre — a city, a shelf, a machine, a river, a cell — draw it ONCE with `scene.World` (world
+inches; `lod=` detail appears only up close; `bleed=True` only for what is continuous) and let each slide be a
+camera on it: wide sets the whole, a closer camera makes one number legible, pulling back closes the argument, and
+`scene.morph_in` joins consecutive cameras into one move. Colour then encodes the measure (a thermal ramp for heat)
+or is sampled from the real material. A shop, a product, a city, an organism, a site HAS a physical centre — `none —
+no-physical-centre` is for ideas with no place in them (a policy, a method, a market model). 🔴 **But draw it only if it
+READS as that thing at a glance** — a skyline, a shelf, a river with its name on it. Abstract tiles, dots or blocks
+standing in for a place are not a world: they read as noise (user, 2026-12-09, on a city drawn as field tiles: "用户并不能
+get到什么意思，而且看起来很嘈杂"). When the place cannot be drawn recognisably, the real photographs carry it — `world: none
+— image-led`. Every drawn part that carries meaning is labelled where it sits; the blind reader's UNREADABLE finding
+is HARD and only a fix on the page clears it. The same holds for any comparison or positioning graphic: the page says in one line
+what it compares ("who serves which size of store"), and each bar or block names itself on the mark — a reader who has to
+guess which block is "us" has been given a puzzle, not a chart (user, 2026-12-09, on a market slide's unlabelled blocks). Write `world: <the space or object> — slides <n-m> — <why>`, or `world: none —
+<no-physical-centre | evidence | template-locked | tiny-deck | image-led>: <why>`; the hand-off gate checks each
+named slide draws the world. In every register the render lint prints MACHINE LOOK for an eyebrow over each title,
+a running corner label, a row of equal number tiles, a headline repeating the number under it, and the stock
+palettes — design them out here, not after the render.
+*(Measured 2026-11-08: the older skill's decks flipped 1–3 interior pages each and won a blind design
+comparison on every consistent pair; the newer decks flipped 0–1 — dark covers and closers around one
+quiet ground — and the reviewers named the missing light/dark alternation every time.)*
 
 ### Per-slide design
 A row per slide (keep it workable — the runner-up folds into *Reasoning*):
@@ -909,7 +1004,9 @@ NOT a blanket per-slide quota):
   the block-dependency audit passes (§2).
 - **(c) form reasoning** — every non-obvious slide names the alternative its form beat (`form-selection.md`).
 - **(d) design language concrete** — a *named* signature motif + a deliberately-chosen palette/type,
-  never a defaulted light/minimal/blue look with no motif.
+  never a defaulted light/minimal/blue look with no motif. A visual-language pick counts as concrete only when the anchors (signature ·
+  densest · key data) are composed for THIS content inside the language — a deck made only of the kit's page
+  functions reads as a template (measured: it lost a blind comparison three times out of three).
 - **(e) semantic-colour ledger** — present; no accent hue ships without a bound meaning (§6).
 - **(f) appear-builds** — honors the user's WHETHER-choice: if opted OUT (or self-read), every manifest
   line is `static: user opted out` / `static: self-read` and that is complete; if opted IN, the

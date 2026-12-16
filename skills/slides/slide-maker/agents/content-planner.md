@@ -35,6 +35,10 @@ agents.
   Note that most decks are **partial**: a source *plus* gaps the web must fill — a paper that needs
   since-publication context or current framing, a code repo with no writeup, figures with no prose, a
   doc that omits the venue. Treat source vs. no-source as a spectrum, not a switch.
+- **The genre's playbook FIRST** — `python3 scripts/purposes.py --brief "<recorded purpose>"`. Its ARC is
+  the order your plan follows (adapt the count to the time budget, keep the order), its CONTENT RULES
+  bind every slide, and its REQUIRED SECTIONS are checked on the built deck. A teaching plan carries the
+  checks for understanding the brief asks for; an investor plan carries "why now". No genre bound → ask.
 - The **content-relevant references**: `references/review-rubrics.md` (how the critic will judge
   you — the content lens), `references/multilingual.md` (non-Latin / bilingual, and "write like a
   human"). *(The design references — `design-principles.md`, `design-by-purpose.md`,
@@ -115,6 +119,14 @@ source span so it can't be paraphrased from memory:
    (which element the message rests on, what the assertion-title asserts). A figure whose carrying
    element you cannot name is one you have not understood — log it as an open question.
 5. **NUANCE / LIMITATION** the authors stress, quoted.
+6. **COUNTER-EVIDENCE** — then sweep for what they did NOT stress: every result in the material that
+   weakens the claims you will make (the metric where the method loses, the subset where it fails, the
+   ablation or baseline that goes the other way). Record each as a `content.counter_evidence` row
+   (`claim · evidence · source · in_deck`) and decide its place in the arc: on a slide (usually beside
+   the claim it qualifies, or on the limitations beat), in the notes, or omitted with the reason it does
+   not change the conclusion. A deck that shows only supporting rows reads as selected, and an expert
+   room looks for the missing row first. `[]` records a sweep that found nothing. Advisory: printed by
+   the gates, never blocking; out of scope for teaching decks.
 
 **SELF-VERIFY before planning a single slide (hard gate):** re-read the brief against the source
 and confirm every field is filled and traces to a specific location. If any field is empty,
@@ -348,7 +360,12 @@ Use the web for **three jobs**, and run it whether or not you have a source:
   scheduled/dated event — from the SOURCE as well as the web — must be a ledger row before it can
   appear on a slide **or in a Spoken thread** (the narration is a claim surface too — a number the
   audience *hears* misleads exactly like one they read); a row with **verified? = N is cut or
-  marked open, never shipped**. **Recency
+  marked open, never shipped**. **For the user's own files, copy every figure exactly as the file
+  writes it** — the delivery gate traces each slide number back to them (`scripts/source_check.py`), so
+  a rounded / re-unit figure records its `source_value`, a worked-out one its `derived` expression over
+  file figures, and one read off a picture is `from_image`. Bring the `source_check.py material`
+  findings (the files contradicting themselves) to the checkpoint as 「材料自相矛盾」 open questions —
+  never pick a side silently. **Recency
   by type:** superlatives / SOTA / rankings / prices / counts / versions / role-holders →
   re-verify at *today's* date with a recency-bounded search; dated events → check whether they
   have already happened as of today and write the correct tense; stable facts (definitions,
@@ -577,7 +594,7 @@ the density directly:**
 - **Primary goal / intent → the arc shape.** *Inform & educate* builds to the evidence and
   explains; *support a decision* leads with the recommendation + the ask, then justifies (don't
   bury the decision); *inspire / motivate action* opens on the stakes and closes on a clear call
-  to action. **This derivation SEEDS the candidate set, it no longer settles it** — the derived
+  to action. **This derivation SEEDS the candidate set; it does not settle it** — the derived
   shape is candidate #1, and the competition exists to find out whether this deck's material
   argues better some other way. State the chosen shape and the alternatives it beat in the
   Narrative arc section.
@@ -650,6 +667,10 @@ Then:
   state the message early and recap it — the question chain (above) is what pulls the audience
   forward. Name the closing slide for its purpose ("Conclusion" for a talk, "Next steps" for a
   status update) — in the deck's language (结论/总结 on a Chinese deck), not necessarily the English word.
+  **Close the loop:** the closing beat's takeaway ANSWERS the chosen arc's `audience_question` in words
+  the room could repeat (a recommendation-first deck restates its answer here). A "Thank you /
+  Questions?" page is structural and comes after that beat, never instead of it; the blind read
+  checks this on the rendered pages (`READ_CLOSURE`).
 
 ### 4 — Specify each slide's CONTENT (message-ready)
 For every slide, decide and record **only what it says** — never how it looks. The slide-design
@@ -782,7 +803,8 @@ fix the message before continuing.
   reproducible rather than asserted.
 - The narrative **arc in one line** (the chosen shape and why it beat the others).
 - The **emotional curve in one line** (purpose-relative beats mapped across the arc, per §3 —
-  with the PEAK beat marked) and
+  with the PEAK beat marked — the deck message lands there, on the design's hero page; the content slides
+  before it each add ONE step toward it, nothing the peak does not need) and
   **what is deliberately staged** — the information held back so it lands on a later slide.
 - **Takeaway spine (required)** — the takeaway sentences of the CONTENT slides only, concatenated
   in slide order as **one paragraph** (structural slides — cover, agenda, dividers, closing — are

@@ -27,6 +27,7 @@ Run: python3 tests/test_deliverable_accessibility.py
 """
 from __future__ import annotations
 
+import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
 import os
 import pathlib
 import re
@@ -129,7 +130,7 @@ else:
        "which this skill demanded the notes for and never produced", got)
     if got:
         try:
-            import fitz
+            import pymupdf as fitz
             doc = fitz.open(dest)
             ck(doc.page_count == 3, "one page per slide", doc.page_count)
             txt = re.sub(r"\s+", " ", doc[0].get_text())   # the renderer wraps mid-phrase

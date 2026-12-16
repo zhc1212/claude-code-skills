@@ -13,6 +13,7 @@ falsely flagged for craft. The two directions matter equally and are asserted se
 
 Run:  python3 tests/test_lint_regressions.py
 """
+import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
 import json, os, pathlib, shutil, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -87,6 +88,305 @@ def _categorical_shapes():
             "categorical: a definition list counts, a bullet list does not (got %s)" % got)
 
 
+def _by_slide(out):
+    """{slide number: [hard finding lines]} from a lint report (warns and stats left out)."""
+    import re as _re
+    got = {}
+    for ln in out.splitlines():
+        m = _re.match(r"\s+slide (\d+): ([A-Z].*)$", ln)
+        if m and "[warn]" not in ln and "[stats]" not in ln:
+            got.setdefault(int(m.group(1)), []).append(m.group(2))
+    return got
+
+
+def _lint_static(prs, name):
+    d = tempfile.mkdtemp(prefix="lintcase-")
+    path = os.path.join(d, name)
+    prs.save(path)
+    r = subprocess.run([sys.executable, str(SCRIPTS / "lint_deck.py"), path, "--static"],
+                       capture_output=True, text=True)
+    out = r.stdout + r.stderr
+    if "layout finding(s)" not in out:
+        raise RuntimeError("lint did not complete on %s:\n%s" % (name, out[-800:]))
+    return _by_slide(out)
+
+
+def _card_geometry_cases():
+    """A CARD is a shape whose drawn geometry bounds a region — not any freeform's bounding box.
+
+    The card checks (TEXT PADDING, UNEVEN CARD HEIGHTS) used to take every FREEFORM's bounding box as a card,
+    whatever it drew. Three languages tripped on it (circuit, boardgame, scoreboard): an OPEN polyline — a circuit
+    trace spanning the page — read as a card the caption under it "ran PAST", outline stroke sets read as a row of
+    uneven cards, and a filled shape of separate parts (a jersey's collar and cuffs) held the number between them in
+    its box. Comic's two Ben-Day dot fields — a scatter of dots, one shape — read as a row of uneven cards.
+    Both directions are pinned: a filled card, a filled freeform card and a CLOSED outline card (the chalk and
+    terminal registers draw their cards in line) with cramped text must still fire, and so must a row of uneven
+    cards DECLARED decorative — `decorative()` waives NON-TEXT CONTRAST only, and the library declares real content
+    cards decorative (paper notes, label cards, element tiles), so it cannot be a way out of the card checks."""
+    sys.path.insert(0, str(SCRIPTS))
+    import deckkit as dk, native_art as na
+    from pptx.dml.color import RGBColor
+    ink, card = RGBColor.from_string("1C1A17"), RGBColor.from_string("EAE3D6")
+    prs = dk.blank_deck(7.5, 7.5)
+
+    def slide():
+        return prs.slides.add_slide(prs.slide_layouts[6])
+
+    def words(s, x, y, w, h, txt, size=12):
+        return dk.text(s, x, y, w, h, [[(txt, size, ink, False, False)]], space_after=0)
+
+    def zigzag(x, y, w, h, n=6):
+        return [(x + w * i / n, y + (h if i % 2 else 0.0)) for i in range(n + 1)]
+
+    def dots(x, y, w, h, d=0.08, pitch=0.25):
+        out, yy = [], y
+        while yy + d <= y + h + 1e-9:
+            xx = x
+            while xx + d <= x + w + 1e-9:
+                out.append([(xx, yy), (xx + d, yy), (xx + d, yy + d), (xx, yy + d)])
+                xx += pitch
+            yy += pitch
+        return out
+
+    s = slide()                                                     # 1: circuit's report, as filed
+    na.polyline(s, [(0.96, 6.58), (0.96, 2.57), (4.0, 2.57), (6.93, 4.1), (6.93, 6.58)], "D6B05A", w=2.0)
+    words(s, 2.0, 6.37, 4.35, 0.29, "Every bench has its tools")
+    s = slide()                                                     # 2: two open strokes, one row
+    na.polyline(s, zigzag(0.5, 1.0, 2.0, 1.5), "1C1A17", w=1.5)
+    na.polyline(s, zigzag(3.0, 1.0, 2.0, 2.5), "1C1A17", w=1.5)
+    s = slide()                                                     # 3: comic's dot fields, declared
+    for sh in (na.multipoly(s, dots(0.5, 1.0, 2.0, 1.5), "D9251D"), na.multipoly(s, dots(3.0, 1.0, 2.0, 2.6), "1E5FC0")):
+        dk.decorative(sh, "Ben-Day halftone dots, the printed tone of a panel; texture only")
+    s = slide()                                                     # 4: TP — uneven cards, declared decorative
+    for x, h in ((0.5, 1.5), (3.0, 2.5)):
+        dk.decorative(dk.box(s, x, 1.0, 2.0, h, fill=card), "a paper note holding one point; words carry it")
+    s = slide()                                                     # 5: TP — filled card, text past its foot
+    dk.box(s, 1.0, 1.0, 4.0, 1.0, fill=card)
+    words(s, 1.1, 1.1, 3.8, 0.8, "one line of words\nand a second line\nand a third one too", 20)
+    s = slide()                                                     # 6: TP — a filled FREEFORM card (one body)
+    na.poly(s, [(1.0, 1.0), (5.0, 1.05), (4.95, 2.0), (1.05, 1.98)], fill="EAE3D6")
+    words(s, 1.1, 1.1, 3.7, 0.8, "one line of words\nand a second line\nand a third one too", 20)
+    s = slide()                                                     # 7: TP — a CLOSED outline card (chalk)
+    na.chalk_box(s, 1.0, 1.0, 4.0, 1.0, "1C1A17", seed=3)
+    words(s, 1.1, 1.1, 3.8, 0.8, "one line of words\nand a second line\nand a third one too", 20)
+    s = slide()                                                     # 8: TP — an outline-only RECT card (terminal)
+    dk.box(s, 1.0, 1.0, 4.0, 1.0, fill=None, line=ink, line_w=1.0)
+    words(s, 1.1, 1.1, 3.8, 0.8, "one line of words\nand a second line\nand a third one too", 20)
+    s = slide()                                                     # 9: a filled shape of separate parts
+    na.multipoly(s, [[(2.0, 2.0), (5.0, 2.0), (5.0, 2.3), (2.0, 2.3)],          # collar
+                     [(1.0, 2.6), (1.5, 2.6), (1.5, 5.0), (1.0, 5.0)],          # left cuff
+                     [(5.5, 2.6), (6.0, 2.6), (6.0, 5.0), (5.5, 5.0)]], "FFB51F")
+    words(s, 2.2, 4.6, 3.0, 0.5, "the number between them", 20)
+    s = slide()                                                     # 10: leaves drawn along an open stem
+    na.polyline(s, [(2.0, 1.0), (4.2, 2.5), (2.1, 4.5)], "5B4A33", w=2.0)      # a curving stem
+    na.poly(s, [(2.2, 2.0), (3.0, 2.0), (3.0, 2.6), (2.2, 2.6)], fill="5E7746")
+    na.poly(s, [(3.1, 2.0), (3.9, 2.0), (3.9, 3.0), (3.1, 3.0)], fill="5E7746")
+    got = _lint_static(prs, "cards.pptx")
+
+    def has(n, tag):
+        return any(f.startswith(tag) for f in got.get(n, []))
+    ok, bad = [], []
+    for n, tag, want, why in (
+            (1, "TEXT PADDING", False, "an OPEN polyline (circuit's trace) is not a card the caption runs past"),
+            (2, "UNEVEN CARD HEIGHTS", False, "two open strokes in a row are not a row of uneven cards"),
+            (3, "UNEVEN CARD HEIGHTS", False, "two dot fields (a scatter of dots, one shape each) are not cards"),
+            (4, "UNEVEN CARD HEIGHTS", True, "uneven cards DECLARED decorative still fire (decor waives contrast only)"),
+            (5, "TEXT PADDING", True, "a filled card with text past its foot still fires"),
+            (6, "TEXT PADDING", True, "a filled one-body freeform card with text past its foot still fires"),
+            (7, "TEXT PADDING", True, "a closed chalk-outline card with text past its foot still fires"),
+            (8, "TEXT PADDING", True, "an outline-only rectangle card with text past its foot still fires"),
+            (9, "TEXT PADDING", False, "text between a filled shape's separate parts is not on a card"),
+            (10, "UNEVEN CARD HEIGHTS", False, "leaves inside an open stem's extent stay parts of that drawing "
+                                                "(herbarium's covers, once the strokes left the row)")):
+        (ok if has(n, tag) == want else bad).append(
+            "card geometry: %s (slide %d %s %s; got %s)" % (why, n, "fires" if want else "silent", tag,
+                                                            got.get(n, [])))
+    return ok, bad
+
+
+def _cjk_line_end_cases():
+    """The delivery lint's CJK line model, against what LibreOffice RENDERS (probed 2026-10-22, 2,558 boxes: Songti SC
+    / PingFang SC / Hiragino Sans GB / Hiragino Mincho ProN / Hiragino Sans, 12-48pt, columns 1-11 em, horizontal and
+    eaVert, hangingPunct on and off). With hangingPunct="1" ONE closing mark (。，、；：！？． and . , ; : ! ? after
+    CJK) hangs past a full line; a closing bracket or a second mark takes the ideograph before it down; after a Latin
+    letter or digit nothing hangs and the character goes down with the mark; an ellipsis, a dash or a tilde CAN start
+    a line (the render really leaves '…' alone). The lint wrapped every CJK character at 1 em, marks included, so it
+    put '。' alone on a line of its own: ORPHANED PUNCTUATION plus a phantom line (TEXT COLLISION) on Chinese quote
+    pages of nearly every language. And it read eaVert text (ink's columns) as horizontal — one glyph per line."""
+    sys.path.insert(0, str(SCRIPTS))
+    import deckkit as dk, lint_deck as L
+    from pptx.dml.color import RGBColor
+    from pptx.oxml.ns import qn
+    ink = RGBColor.from_string("1C1A17")
+    INS = dk.TEXT_INSET_LR
+
+    def deck(hang=True):
+        prs = dk.blank_deck(13.333, 7.5)
+        if not hang:
+            for root in [prs.part._element] + [m._element for m in prs.slide_masters]:
+                for el in root.iter():
+                    if el.get("hangingPunct") is not None:
+                        el.set("hangingPunct", "0")
+        return prs
+
+    def put(prs, rows, vert=False):
+        """One slide: rows of (x, y, w, h, text, size, ea_face). Returns the slide."""
+        s = prs.slides.add_slide(prs.slide_layouts[6])
+        for x, y, w, h, txt, size, ea in rows:
+            tb = dk.text(s, x, y, w, h, [[(txt, size, ink, False, False, "Arial", ea)]], space_after=0)
+            if vert:
+                tb.text_frame._txBody.find(qn("a:bodyPr")).set("vert", "eaVert")
+        return s
+
+    def col(n, size, extra=0.02):
+        return n * size / 72.0 + INS + extra * size / 72.0      # n ems of measure, as the probe built them
+
+    ZH, SZ = "螺丝刀握在来访者手里", 40.0
+    LH = SZ / 72.0 * 1.4                                         # the lint's CJK line pitch
+    two = 1.0 + 0.04 + 2 * LH + 0.12                             # just under a 2-line block
+    prs = deck()
+    put(prs, [(1.0, 1.0, col(5, SZ), 2.4, ZH + "。", SZ, "Songti SC"),            # 1: one mark hangs
+              (1.0, two, 6.0, 0.4, "一位志愿者", 16.0, "Songti SC")])
+    put(prs, [(1.0, 1.0, col(5, SZ), 2.4, ZH + "…", SZ, "Songti SC")])            # 2: TP '…' renders alone
+    put(prs, [(1.0, 1.0, col(5, SZ), 2.4, ZH + "」", SZ, "Songti SC")])           # 3: bracket takes 里 down
+    put(prs, [(1.0, 1.0, col(5, SZ), 2.4, ZH + "。」", SZ, "Songti SC")])         # 4: two marks take 里 down
+    # 5: a digit before the mark — no hang, '5。' goes down together
+    w5 = L._text_w("来访者手5", SZ, "Arial") + 0.02 * SZ / 72.0
+    put(prs, [(1.0, 1.0, max(col(5, SZ), w5 + INS), 2.4, "螺丝刀握在来访者手5。", SZ, "Songti SC")])
+    put(prs, [(1.0, 1.0, col(5, SZ), 2.4, "ドライバーは来訪者の。", SZ, "Hiragino Mincho ProN")])   # 6: Japanese
+    ko = "드라이버는 방문자의 손에 있다"                                            # 7: Korean — '.' rides its word
+    put(prs, [(1.0, 1.0, L._text_w(ko, 28.0, "Arial") + 0.01, 2.4, ko + ".", 28.0, "Apple SD Gothic Neo")])
+    three = 1.0 + 0.04 + 3 * LH + 0.12                           # 8: a mark mid-text — 3 lines, not 4
+    put(prs, [(1.0, 1.0, col(5, SZ), 3.2, ZH + "，" + ZH[:5] + "。", SZ, "Songti SC"),
+              (1.0, three, 6.0, 0.4, "一位志愿者", 16.0, "Songti SC")])
+    # 9 + 10: vertical (ink's quote page): the column is the box's HEIGHT
+    put(prs, [(10.04, 0.83, 0.62, 5.55, ZH + "。", 31.74, "Songti SC"),
+              (9.30, 3.60, 0.34, 1.36, "一位志愿者", 16.0, "Songti SC")], vert=True)
+    put(prs, [(10.0, 1.0, 1.6, col(3, 31.74), "螺丝刀握在来访", 31.74, "Songti SC")], vert=True)   # TP: 3|3|1
+    got = _lint_static(prs, "cjk_hang.pptx")
+    prs0 = deck(hang=False)                                      # hangingPunct="0": nothing hangs
+    put(prs0, [(1.0, 1.0, col(5, SZ), 2.4, ZH + "。", SZ, "Songti SC"),
+               (1.0, two, 6.0, 0.4, "一位志愿者", 16.0, "Songti SC")])
+    got0 = _lint_static(prs0, "cjk_nohang.pptx")
+
+    def has(g, n, tag):
+        return any(f.startswith(tag) for f in g.get(n, []))
+    ok, bad = [], []
+    for g, n, tag, want, why in (
+            (got, 1, "ORPHANED PUNCTUATION", False, "a closing mark hangs past a full line, never alone"),
+            (got, 1, "TEXT COLLISION", False, "the hung mark adds no line, so the text below is clear"),
+            (got, 2, "ORPHANED PUNCTUATION", True, "an ellipsis really starts a line of its own: still caught"),
+            (got, 3, "ORPHANED PUNCTUATION", False, "a closing bracket takes the ideograph before it down"),
+            (got, 4, "ORPHANED PUNCTUATION", False, "two marks take the ideograph before them down"),
+            (got, 5, "ORPHANED PUNCTUATION", False, "after a digit the mark does not hang and takes it down"),
+            (got, 6, "ORPHANED PUNCTUATION", False, "Japanese: the closing mark hangs as in Chinese"),
+            (got, 7, "ORPHANED PUNCTUATION", False, "Korean: a full stop rides its word, never alone"),
+            (got, 8, "TEXT COLLISION", False, "a mark mid-text hangs at its line end and the text goes on"),
+            (got, 9, "ORPHANED PUNCTUATION", False, "vertical text: the column runs down the box's height"),
+            (got, 9, "WIDOW", False, "vertical text: a column of characters is not a stack of widowed lines"),
+            (got, 10, "WIDOW", True, "vertical text: a lone glyph in the last column is still a widow"),
+            (got0, 1, "ORPHANED PUNCTUATION", False, "hangingPunct=0: the mark takes the ideograph down"),
+            (got0, 1, "TEXT COLLISION", True, "hangingPunct=0: that is one more line, into the text below")):
+        (ok if has(g, n, tag) == want else bad).append(
+            "CJK line ends: %s (slide %d %s %s; got %s)" % (why, n, "fires" if want else "silent", tag, g.get(n, [])))
+    return ok, bad
+
+
+def _cjk_wrap_rule_cases():
+    """The delivery lint's line model (_wrap_para) breaks CJK lines by the SAME rules as the layout's
+    (visual_languages._break_lines) and deckkit's measure — deckkit's one rule set — and every expectation below is a
+    LibreOffice render of exactly this box (2026-10-23: Arial + Songti SC / Apple SD Gothic Neo, 20 and 36pt, each box
+    as wide as the lint measures the prefix plus the slack, lines read back from the PDF). The lint used to refuse a
+    hang on any line with Latin in it ("AB螺丝刀 / 握在来访" against the rendered "AB螺丝刀， / 握在来访"), carry ONE
+    character down and split a Latin word ("螺丝刀握WikiGPT- / 5，"), end a line with ( [ { (missing from its no-line-end
+    set), and break before the space in "GPT ，" and "（ 在" where the render moves the word or the bracket down. It
+    wrapped Korean character by character; Korean wraps at spaces ("드라이버는 / 방문자의 손에 / 있다.")."""
+    sys.path.insert(0, str(SCRIPTS))
+    import lint_deck as L
+    ok, bad = [], []
+    hang0 = L._HANG_PUNCT
+    try:
+        for text, prefix, slack, want in (
+                ("AB螺丝刀，握在来访", "AB螺丝刀", 0.6, ["AB螺丝刀，", "握在来访"]),
+                ("螺丝刀握WikiGPT-5，在来访者", "螺丝刀握WikiGPT-5", 0.6, ["螺丝刀握", "WikiGPT-5，在来访", "者"]),
+                ("螺丝刀握Claude。在来访者", "螺丝刀握Claude", 0.6, ["螺丝刀握", "Claude。在来访", "者"]),
+                ("螺丝刀握(在来访)者手", "螺丝刀握(", 0.6, ["螺丝刀握", "(在来访)", "者手"]),
+                ("螺丝刀握[在来访]者手", "螺丝刀握[", 0.6, ["螺丝刀握", "[在来访]", "者手"]),
+                ("螺丝刀握{在来访}者手", "螺丝刀握{", 0.6, ["螺丝刀握", "{在来访}", "者手"]),
+                ("螺丝刀握 GPT ，在来访者", "螺丝刀握 GPT ", 0.6, ["螺丝刀握", "GPT，在来访", "者"]),
+                ("螺丝刀握（ 在来访者", "螺丝刀握（ ", 0.6, ["螺丝刀握", "（在来访者"]),
+                ("螺丝刀握在来访……", "螺丝刀握", 0.3, ["螺丝刀握", "在来", "访……"]),
+                ("螺丝刀握在来访——", "螺丝刀握", 0.3, ["螺丝刀握", "在来访—", "—"]),
+                # after a Latin word LibreOffice breaks by its Western rules: the ellipsis rides the word ...
+                ("螺丝刀GPT……在来访者", "螺丝刀GPT", 0.6, ["螺丝刀", "GPT……在", "来访者"])):
+            for sz in (20.0, 36.0):
+                L._HANG_PUNCT = True
+                w = sum(L._text_w(c, sz, "Arial") for c in prefix) + slack * sz / 72.0
+                got = [l_.replace(" ", "") for l_ in L._wrap_para([(text, sz)], w, "Arial")]
+                (ok if got == want else bad).append(
+                    "CJK line rules: %gpt %r wraps as rendered (%s; the lint set %s)" % (sz, text, " / ".join(want),
+                                                                                       " / ".join(got)))
+        # ... and the dashes go together, the break before them (rendered "螺丝刀GPT / ——在来访…", both sizes)
+        for sz in (20.0, 36.0):
+            w = sum(L._text_w(c, sz, "Arial") for c in "螺丝刀GPT—") + 0.3 * sz / 72.0
+            got = [l_.replace(" ", "") for l_ in L._wrap_para([("螺丝刀GPT——在来访者", sz)], w, "Arial")]
+            (ok if got[:1] == ["螺丝刀GPT"] and got[1:2] and got[1].startswith("——") else bad).append(
+                "CJK line rules: %gpt the dashes after 'GPT' go down together (the lint set %s)" % (sz, " / ".join(got)))
+        # a figure wider than the whole line still breaks (rendered "手， / 里） / 1,25 / 0,00 / 0修 / 好带，", 24pt Arial,
+        # 2.5 em): kept whole as one unit it would be one line short (deckkit.cjk_split_overwide, as deckkit measures it)
+        got = L._wrap_para([("手，里） 1,250,000 修好带，", 24.0)], 2.5 * 24.0 / 72.0 + 0.0556, "Arial")
+        (ok if len(got) == 6 and not any("1,250,000" in l_ for l_ in got) else bad).append(
+            "CJK line rules: a figure wider than the line breaks, six lines as rendered (the lint set %s)"
+            % " / ".join(got))
+        # what a move-back takes down is set again on its own line: "「 1,250" went down whole and ran past the measure
+        # (rendered 7 lines, "又 / 「 1,2 / 50 」 / 」能！ / 用了今 / 年的） / 夜晚", 24 and 40pt, a 3.2 em box)
+        for sz in (24.0, 40.0):
+            got = L._wrap_para([("又「 1,250 」」能！用了今年的）夜晚", sz)], 3.2 * sz / 72.0, "Arial")
+            (ok if len(got) == 7 else bad).append(
+                "CJK line rules: %gpt what went down is set again, seven lines as rendered (the lint set %s)"
+                % (sz, " / ".join(got)))
+        # Korean wraps at spaces: never inside a word (rendered at 20pt: "드라이버는 / 방문자의 손에 / 있다."; at 36pt the
+        # render fits one word more — the lint counts a syllable one em, wider than Apple SD Gothic Neo draws it)
+        ko = "드라이버는 방문자의 손에 있다."
+        for sz in (20.0, 36.0):
+            w = sum(L._text_w(c, sz, "Arial") for c in "드라이버는 방문") + 0.3 * sz / 72.0
+            got = L._wrap_para([(ko, sz)], w, "Arial")
+            whole = all(set(l_.split()) <= set(ko.split()) for l_ in got)
+            (ok if whole and (sz != 20.0 or got == ["드라이버는", "방문자의 손에", "있다."]) else bad).append(
+                "CJK line rules: %gpt Korean wraps at spaces, never inside a word (the lint set %s)"
+                % (sz, " / ".join(got)))
+        # ... and a word wider than the line goes to a line of its own, then breaks between syllables (rendered
+        # "을 / 고장 / 난 / 드라 / 이버 / 는 / 있다", 24 and 40pt, a 2.5 em measure)
+        for sz in (24.0, 40.0):
+            got = [l_.replace(" ", "") for l_ in L._wrap_para([("을 고장난 드라이버는 있다", sz)],
+                                                               2.5 * sz / 72.0 + 0.0556, "Arial")]
+            want = ["을", "고장", "난", "드라", "이버", "는", "있다"]
+            (ok if got == want else bad).append(
+                "CJK line rules: %gpt an over-wide Korean word starts its own line (%s; the lint set %s)"
+                % (sz, " / ".join(want), " / ".join(got)))
+        # the spaces at a line break (deckkit's rule, LibreOffice renders 2026-10-23, each row that exact box, read at its
+        # measure — the box less its 2pt insets): after a HUNG mark every space starts the next line and takes its room
+        # there, a line of its own when what follows does not fit after it; elsewhere a run of spaces keeps the ones that
+        # fit and one more. The lint dropped them all and read each box a line short.
+        for text, sz, w, lat, hang, want in (
+                ("修好、 report 能用了今年", 24.0, 0.8889, "Times New Roman", True, 6),
+                ("修好带走、 1,250 能用了今年", 24.0, 1.4056, "Times New Roman", True, 4),
+                ("修好、 （能用）了今年", 24.0, 0.7389, "Times New Roman", True, 6),
+                ("修好带、 ", 24.0, 1.0722, "Times New Roman", True, 2),
+                ("修好带走, 能用了今年的夜晚", 40.0, 2.3056, "Arial", True, 4),
+                ("修好带走   能用了今年的夜晚", 40.0, 2.3194, "Times New Roman", True, 4),
+                ("修好带走  report 能用了今年", 24.0, 1.4472, "Times New Roman", True, 4),
+                ("修好、  能用了今年的夜晚", 24.0, 0.7389, "Times New Roman", False, 7)):
+            L._HANG_PUNCT = hang
+            got = L._wrap_para([(text, sz)], w - 0.0556, lat)
+            (ok if len(got) == want else bad).append(
+                "CJK line rules: %gpt %r (hangingPunct=%d): the spaces at its breaks go where they render, %d lines "
+                "(the lint set %s)" % (sz, text, hang, want, " / ".join(repr(l_) for l_ in got)))
+    finally:
+        L._HANG_PUNCT = hang0
+    return ok, bad
+
+
 def main():
     _require_deps()
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="lintfx-"))
@@ -100,6 +400,10 @@ def main():
     ok, bad = [], []
     _pass, _msg = _categorical_shapes()
     (ok if _pass else bad).append(_msg)
+    for _case in (_card_geometry_cases, _cjk_line_end_cases, _cjk_wrap_rule_cases):
+        _o, _b = _case()
+        ok += _o
+        bad += _b
 
     def ran(out, label):
         """A token's ABSENCE only means 'suppressed' if the lint actually ran. Without this the
@@ -1055,6 +1359,58 @@ def main():
     # the shape older consumers read must not have moved
     (ok if all({"slide", "text"} <= set(f) for f in _b.get("findings") or [])
      else bad).append("the pre-existing slide/text keys are untouched (severity is additive)")
+
+    # ── the speed-ups must not move an answer ─────────────────────────────────
+    # (1) `_near_share` was a per-pixel Python loop and is numpy now: the same counts, hence the same
+    # verdicts against the 0.95 floors. Held against the loop itself, with pixels on both sides of
+    # the redmean-20 boundary. (2) `lint()` hands the records it already built to `icon_evidence`
+    # instead of letting it walk every slide twice more: that is only correct while nothing in the
+    # lint pass changes a record, so the handed-down records are compared with a fresh walk.
+    import io as _io, contextlib as _cl, random as _rnd
+    import numpy as _np
+
+    def _near_loop(px, med):
+        n = 0
+        for c in px:
+            rm = (c[0] + med[0]) / 2.0
+            dr, dg, db = c[0] - med[0], c[1] - med[1], c[2] - med[2]
+            if (2 + rm / 256.0) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256.0) * db * db <= 400.0:
+                n += 1
+        return n / float(max(1, len(px)))
+
+    _rg, _same, _cases = _rnd.Random(11), True, 0
+    for _ in range(400):
+        _med = tuple(_rg.randrange(256) for _ in range(3))
+        _wob = _rg.choice([3, 9, 40, 256])
+        _px = [tuple(min(255, max(0, m + _rg.randrange(-_wob, _wob + 1))) for m in _med)
+               for _ in range(_rg.choice([0, 1, 5, 300]))]
+        _cases += 1
+        if _near_loop(_px, _med) != _L._near_share(_np.array(_px, dtype=_np.int64).reshape(-1, 3), _med):
+            _same = False
+    (ok if _same else bad).append(
+        f"_near_share (numpy) equals the per-pixel loop on {_cases} random pixel sets, boundary included")
+
+    _seen = {}
+    _real_ev = _L.icon_evidence
+    def _spy(prs_, sw_, sh_, boxes=None):
+        _seen["boxes"], _seen["size"] = boxes, (sw_, sh_)
+        return _real_ev(prs_, sw_, sh_, boxes=boxes)
+    _L.icon_evidence = _spy
+    try:
+        with _cl.redirect_stdout(_io.StringIO()):
+            _L.lint(str(tmp / "g_grp.pptx"), static_ok=True)
+    finally:
+        _L.icon_evidence = _real_ev
+    _prs2 = _P(str(tmp / "g_grp.pptx"))
+    _fresh = [_L._boxes(sl, *_seen["size"], record=False) for sl in _prs2.slides] if _seen.get("boxes") else None
+    def _nogrp(recs):        # `grp` is id() of the group element: a per-walk identity, not a measurement
+        return [[{k: v for k, v in r.items() if k != "grp"} for r in sl] for sl in recs] if recs else recs
+    (ok if _seen.get("boxes") and _nogrp(_seen["boxes"]) == _nogrp(_fresh) else bad).append(
+        "lint() passes icon_evidence the records it built, and they equal a fresh walk after the whole pass")
+    (ok if _real_ev(_prs2) == _real_ev(_prs2, boxes=_fresh) else bad).append(
+        "icon_evidence answers the same from handed-down records as from its own walk")
+    (ok if _real_ev(_prs2, boxes=_fresh[:-1] if _fresh else []) == _real_ev(_prs2) else bad).append(
+        "records that do not line up with the deck are refused, not trusted")
 
     for line in ok:
         print("  ok   " + line)

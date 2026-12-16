@@ -19,6 +19,7 @@ Run: python3 tests/test_purpose_sections.py
 """
 from __future__ import annotations
 
+import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
 import os
 import sys
 import tempfile
@@ -92,8 +93,8 @@ for text, want in (("PhD guidance committee meeting", "committee"),
                    ("journal club on a MICCAI paper", "journal_club"),
                    ("组会读论文", "journal_club"),
                    ("tumour board case presentation", "clinical_case"),
-                   ("a product pitch to investors", "product_pitch"),   # was None until
-                   ("teaching a first-year lecture", "teaching"),        # these two registered
+                   ("a product pitch to investors", "investor_pitch"),  # was None, then product_pitch, until
+                   ("teaching a first-year lecture", "teaching"),        # these were registered
                    ("an ethics committee submission", None),
                    ("", None)):
     got = purposes.match(text)
@@ -117,13 +118,17 @@ ck(_ec is not None and _ec.name == "exec_readout",
 # 🔴 Two more cases MOVED to positive when `product_pitch` and `teaching` were registered, the
 # same way "steering committee update" did when `exec_readout` was. Recording each move instead of
 # deleting the case: a negative assertion that becomes wrong is the registry growing correctly.
-for text, want in (("a product pitch to investors", "product_pitch"),
+# 🔴 …and MOVED AGAIN on 2026-11-27 when `investor_pitch` and `client_proposal` were registered: a pitch to
+# investors is an investor pitch (problem · market · model · team · the ask), and a business proposal for a
+# client is a client proposal (goals · scope · timeline · investment). "project proposal review" stays negative.
+for text, want in (("a product pitch to investors", "investor_pitch"),
+                   ("a business proposal for a client", "client_proposal"),
                    ("teaching a first-year lecture", "teaching")):
     got = purposes.match(text)
     ck(got is not None and got.name == want,
        "%r now binds to %s — it was negative until that genre was registered" % (text[:34], want))
 for text in ("investment committee readout", "ethics committee submission",
-             "a business proposal for a client", "project proposal review",
+             "project proposal review",
              "an IRB submission", "a press release"):
     ck(purposes.match(text) is None,
        "%r binds to NOTHING — it is not one of these genres" % text[:40])
@@ -237,7 +242,8 @@ pre = deck("prefix.pptx", ["Specific aims", "Feasibility and our track record",
                            "Risk and mitigation"])
 ck(missing(pre, "ERC grant") == [],
    "'feasib' still matches FEASIBility — a trailing boundary would have broken it silently")
-pre2 = deck("prefix2.pptx", ["Learning objectives", "A live demonstration", "Recap of key points"])
+pre2 = deck("prefix2.pptx", ["Learning objectives", "A live demonstration", "Your turn: try one",
+                             "Recap of key points"])
 ck(missing(pre2, "a lecture") == [],
    "'demo' still matches DEMOnstration")
 ck(cp._names("%", "we grew 50% this year"),
@@ -261,8 +267,8 @@ ck("purposes.py" in skill, "…and the registry")
 dbp = open(os.path.join(SKILL, "references/design-by-purpose.md")).read()
 for genre in ("Grant proposal", "guidance committee", "Journal club", "Clinical case"):
     ck(genre in dbp, "design-by-purpose.md carries the %r recipe" % genre)
-ck("TWELVE of the thirteen" in dbp and "delivery MODE, not a genre" in dbp,
-   "…and states the coverage exactly (12 of 13) plus WHY the thirteenth has no list — a delivery "
+ck("SEVENTEEN of the eighteen" in dbp and "delivery MODE, not a genre" in dbp,
+   "…and states the coverage exactly (17 of 18) plus WHY the eighteenth has no list — a delivery "
    "mode is not a genre — rather than implying full coverage or vague under-coverage")
 
 print("\n— the Codex RUNBOOK is a hand-copy of the registry, and the drift guard must not be vacuous")
@@ -317,6 +323,177 @@ ck(any("stated count has gone stale" in f for f in _counts),
    "— that arm is independently reachable")
 ck(not any("never names" in f for f in _counts),
    "…and nothing else fired on it, so that really was the count arm and not a name check in disguise")
+
+print("\n— a NOUN in the material is not the deck's genre (real run, 2026-10-29)")
+# 🔴 MEASURED. An annual-review deck whose material listed 社区基金会 (a community foundation) as an
+# income source was bound to "Grant proposal / funding pitch" by the bare term 基金, and the purpose
+# gate demanded feasibility and risk sections from a year-in-review. `recorded_purpose` reads the
+# audience brief and `interview.record` — under auto mode a carved summary of the MATERIAL — so a
+# bare noun that merely appears in the content binds the deck. Each pair below: a mention that must
+# NOT bind, and the genre itself, which still must.
+for text, want in (
+        ("社区服务中心2025年度工作回顾：收入来源包括政府购买服务和社区基金会资助", None),
+        ("申请国家自然科学基金面上项目", "grant"),
+        ("国家自然科学基金申请书答辩", "grant"),
+        ("实验室年度总结：本年度获国家自然科学基金资助3项", None),   # a grant RECEIVED is content
+        ("国自然申请的预答辩", "grant"),
+        ("年度回顾：本年度获得市慈善基金会和企业捐赠的支持", None),
+        ("We received a grant from the community foundation; this is our year in review", None),
+        ("funding came from individual donors and the city — our year in review", None),
+        ("a grant pitch to the Wellcome Trust", "grant"),
+        ("applying for funding from the national science foundation", "grant"),
+        ("an immigrant support charity's annual report", None),
+        ("of course, the annual report to our members", None),
+        ("we ran 12 workshops this year — annual report", None),
+        ("teaching a course on MRI physics", "teaching"),
+        ("医院年度总结：全年收治病例3000例，多学科合作开展义诊", None),
+        ("疑难病例讨论", "clinical_case"),
+        ("多学科会诊病例汇报", "clinical_case"),
+        ("hospital annual report: mortality rates fell", None),
+        ("morbidity and mortality conference", "clinical_case")):
+    got = purposes.match(text)
+    ck((got.name if got else None) == want,
+       "%r -> %s (want %s)" % (text[:40], got.name if got else "NOTHING", want or "NOTHING"))
+
+print("\n— everyday genres bind in the words people use, in English and Chinese (2026-11-27)")
+# Measured before this block existed: 'sales pitch', 'client proposal', 'investor pitch', 'K-12 lesson',
+# 'class presentation', 'all-hands meeting', 'corporate training', 课堂汇报, 融资路演, 年会 … all bound
+# NOTHING, so the genre's playbook and its section check never applied to the decks people make most.
+for text, want in (
+        ("weekly status update for my manager", "work_status"), ("项目周报", "work_status"),
+        ("project review meeting", "work_status"), ("年终总结述职", "work_status"),
+        ("business case for leadership approval", "exec_readout"), ("立项汇报", "exec_readout"),
+        ("a lecture on Fourier transforms", "teaching"), ("给初二学生上一节物理课", "teaching"),
+        ("小学数学课件", "teaching"), ("K-12 lesson plan on fractions", "teaching"),
+        ("class presentation on climate change", "student_presentation"), ("课堂汇报", "student_presentation"),
+        ("小组展示 期末", "student_presentation"), ("group project for my marketing course", "student_presentation"),
+        ("sales pitch to a hospital", "product_pitch"), ("产品发布会", "product_pitch"), ("客户推介", "product_pitch"),
+        ("client proposal for a website redesign", "client_proposal"), ("投标方案", "client_proposal"),
+        ("RFP response", "client_proposal"),
+        ("investor pitch for our seed round", "investor_pitch"), ("融资路演", "investor_pitch"),
+        ("pitch deck for demo day", "investor_pitch"),
+        ("corporate training on GDPR", "training"), ("新员工入职培训", "training"),
+        ("self-paced onboarding course", "training"),
+        ("all-hands meeting", "all_hands"), ("公司年会", "all_hands"), ("keynote speech at a summit", "all_hands"),
+        ("town hall Q3", "all_hands"),
+        # traps: a retrospective is not a lesson, the Keynote APP is not a keynote, a seed is not a round
+        ("lessons learned retrospective", None), ("make it in keynote please", None),
+        ("a talk about seed germination", None), ("我们的培训手册里写了", "training")):
+    got = purposes.match(text)
+    ck((got.name if got else None) == want,
+       "%r -> %s (want %s)" % (text[:40], got.name if got else "NOTHING", want or "NOTHING"))
+
+print("\n— every everyday genre carries a full playbook, printed where every runtime sees it")
+SCENARIOS = ("work_status", "exec_readout", "teaching", "student_presentation", "product_pitch", "client_proposal",
+             "investor_pitch", "training", "all_hands", "conference_talk", "defense")
+for name in SCENARIOS:
+    p_ = purposes.BY_NAME[name]
+    ck(len(p_.arc) >= 5 and p_.rules and p_.design and p_.pitfalls and p_.sources,
+       "%s: arc (%d beats), rules, design, pitfalls and sources are all filled" % (name, len(p_.arc)))
+    b_ = purposes.brief(p_)
+    ck("INSIDE the deck's chosen direction" in b_ and "Never flatten the design" in b_,
+       "%s: the brief says its design conventions sit INSIDE the chosen look — the bold direction stays" % name)
+ck(purposes.resolve("teaching") is purposes.BY_NAME["teaching"] and purposes.resolve("融资路演").name == "investor_pitch",
+   "resolve() takes a registry name or the user's own words")
+import subprocess as _sp  # noqa: E402
+_gd = tempfile.mkdtemp(prefix="picks-")
+_out = _sp.run([sys.executable, os.path.join(SKILL, "scripts", "deck_gates.py"), "picks", _gd, "--set",
+                "purpose=给初二学生上物理课", "--source", "stated"], capture_output=True, text=True).stdout
+ck("DECK PLAYBOOK — Teaching" in _out and "check for understanding" in _out,
+   "recording the purpose prints the genre's playbook (deck_gates.py picks --set purpose=…)")
+_out = _sp.run([sys.executable, os.path.join(SKILL, "scripts", "deck_gates.py"), "picks", _gd, "--set",
+                "purpose=a talk for my cat", "--source", "stated"], capture_output=True, text=True).stdout
+ck("binds no registered genre" in _out, "an unbound purpose says so when it is recorded, instead of staying silent")
+
+print("\n— a formula is read at reading size: FORMULA_OVERSIZE past the title's size (2026-11-27)")
+import io as _io2, contextlib as _cl2  # noqa: E401,E402
+_fx = dk.blank_deck()
+_fs = dk.add_slide(_fx)
+dk.equation_omml(_fs, 0.5, 0.5, r"p=\frac{F}{S}", h=4.2)            # the user's "公式太大了，显得很丑"
+_fs2 = dk.add_slide(_fx)
+dk.equation_omml(_fs2, 0.5, 0.5, r"p=\frac{F}{S}", size=40)
+dk.equation_native(_fs2, 5.5, 0.5, 4.0, 0.8, r"p = F/S", size=28)
+_b3 = _io2.StringIO()
+with _cl2.redirect_stdout(_b3):
+    dk.lint_layout(_fx, strict=False)
+_ov = [l for l in _b3.getvalue().splitlines() if "FORMULA_OVERSIZE" in l]
+ck(len(_ov) == 1 and "slide  1" in _ov[0], "a 4in-tall formula is reported, 40pt and 28pt formulas are not: %s" % _ov)
+ck(dk._math_register("Trebuchet MS") == "stixsans" and dk._math_register("Georgia") == "cm"
+   and dk._math_register("Noto Serif SC") == "cm" and dk._math_register("Noto Sans SC") == "stixsans",
+   "equation_omml's fallback math face follows the deck's body face (sans deck → sans math, serif → serif)")
+_tb = purposes.brief(purposes.BY_NAME["teaching"])
+ck("marking the OPTION itself" in _tb and "reading size" in _tb,
+   "the teaching playbook tells the designer to mark the option and keep formulas at reading size")
+
+print("\n— the new genres plug into the review contract and the picks recorder (test builds, 2026-11-27)")
+import validate_review as _vr  # noqa: E402
+_e = []; _vr._rubric_overlay({"rubric_overlay": "playbook: student_presentation"}, _e)
+ck(_e == [], "a review may name a genre's playbook as its overlay: %s" % _e)
+_e = []; _vr._rubric_overlay({"rubric_overlay": "playbook: astrology"}, _e)
+ck(_e != [], "…but only a registered genre")
+_pd = tempfile.mkdtemp(prefix="picks-rc-")
+_rc = _sp.run([sys.executable, os.path.join(SKILL, "scripts", "deck_gates.py"), "picks", _pd, "--set", "language=中文",
+               "--source", "stated"], capture_output=True, text=True).returncode
+ck(_rc == 0, "a successful picks write exits 0 while other axes remain, so an && chain does not break (rc=%s)" % _rc)
+
+print("\n— a teaching deck must name a check for understanding; 'Questions?' is not one")
+_t = deck("teach_noquiz.pptx", ["Learning objectives", "Worked example: Ohm's law", "Recap", "Questions?"])
+ck("check for understanding" in missing(_t, "a lecture on circuits"), "a lecture whose only 'check' is 'Questions?' is missing one")
+_t = deck("teach_quiz.pptx", ["Learning objectives", "Worked example: Ohm's law", "Your turn: predict the current", "Recap"])
+ck("check for understanding" not in missing(_t, "a lecture on circuits"), "'Your turn: predict…' is a check")
+
+print("\n— the check and activity components: answer revealed on the next click, any language")
+import anim  # noqa: E402
+_prs = dk.blank_deck()
+_s = dk.add_slide(_prs)
+_b = anim.Build(_s)
+_n0 = len(_s.shapes)
+dk.check_question(_s, 0.7, 0.6, 8.6, 4.7, "哪种做法能让气体压强加倍？", ["体积减半", "体积加倍", "温度减半"],
+                  answer=0, why="温度不变时 P×V 是定值。", build=_b, label="随堂小测")
+_b.apply()
+ck(len(_b.steps) == 1 and len(_b.steps[0]) >= 3, "the answer layer (outline, tick, why) is ONE click step (%s)" % _b.steps)
+ck(len(_s.shapes) > _n0 + 10, "the question, kicker and lettered options are drawn")
+_scratch = dk.blank_deck()
+for bad_opts in (["only one"], ["a", "b", "c", "d", "e"]):
+    try:
+        dk.check_question(dk.add_slide(_scratch), 0.7, 0.6, 8.6, 4.7, "Q?", bad_opts)
+        ck(False, "check_question refuses %d options" % len(bad_opts))
+    except ValueError:
+        ck(True, "check_question refuses %d options — a check is a choice of 2–4" % len(bad_opts))
+try:
+    dk.prompt_card(dk.add_slide(_scratch), 0.7, 1.0, 8.6, 1.75, "Too short?", kind="think-pair-share")
+    ck(False, "prompt_card refuses a box too short for its prompt")
+except ValueError as _e:
+    ck("at least" in str(_e), "prompt_card refuses a box too short for its prompt and names the height it needs "
+       "(found by the first real deck: a 1.75in card raised a bare non-positive-box error)")
+_s2 = dk.add_slide(_prs)
+dk.prompt_card(_s2, 0.7, 1.0, 8.6, 3.2, "你家里哪些地方的能量以热的形式浪费掉了？", kind="think-pair-share",
+               minutes=3, steps=("独立思考", "同桌讨论", "全班分享"))
+_txt = " ".join(sh.text_frame.text for sh in _s2.shapes if sh.has_text_frame)
+ck("同桌讨论" in _txt and "3 min" in _txt, "prompt_card draws its own-language steps and the time chip")
+_en = dk.blank_deck()
+_b2 = anim.Build(_e1 := dk.add_slide(_en))
+dk.check_question(_e1, 0.7, 0.6, 8.6, 4.7, "Which change doubles the pressure of a gas?",
+                  ["Halve the volume", "Double the volume", "Halve the temperature", "Add more gas at random"],
+                  answer=0, why="At fixed temperature P x V is constant.", build=_b2)
+_b2.apply()
+dk.prompt_card(dk.add_slide(_en), 0.7, 1.0, 8.6, 3.2, "Where in your home is energy lost as heat?",
+               kind="think-pair-share", minutes=3)
+_sz = dk.blank_deck(); _w1 = dk.add_slide(_sz)
+dk.check_question(_w1, 7.0, 0.95, 5.3, 5.5, "这位同学改成单脚站立，对地面的压强是多少？", ["12500 Pa", "25000 Pa", "6250 Pa"],
+                  answer=1, why="压力还是 500 N，受力面积减半为 0.02 m²，所以压强变成 2 倍。", size=24)
+_why = [r.font.size.pt for sh in _w1.shapes if sh.has_text_frame and "压强变成" in sh.text_frame.text
+        for pa in sh.text_frame.paragraphs for r in pa.runs if r.font.size]
+ck(_why and min(_why) >= 14, "the revealed 'why' stays readable (>=14pt) in a narrow column: %s" % _why)
+_p = os.path.join(TMP, "components.pptx"); _en.save(_p)
+import lint_deck  # noqa: E402
+import io as _io, contextlib as _cl  # noqa: E401,E402
+_buf = _io.StringIO()
+with _cl.redirect_stdout(_buf):
+    lint_deck.lint(_p, static_ok=True)
+_hard = [l for l in _buf.getvalue().splitlines() if l.strip().startswith("slide ") and "[warn]" not in l
+         and "[stats]" not in l and "NO SLIDE TITLE" not in l]
+ck(not _hard, "both components lint clean (TEXT PADDING, contrast, overflow): %s" % _hard[:3])
 
 print()
 print("%d passed, %d failed" % (len(OK), len(BAD)))

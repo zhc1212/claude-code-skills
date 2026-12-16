@@ -1,7 +1,7 @@
 {
   "snapshot_date": "2026-10-16",
   "source": "~/.claude/skills",
-  "active_skill_count": 132,
+  "active_skill_count": 131,
   "retained_repository_only_skills": [],
   "local_only_skills": {
     "note": "Installed in ~/.claude/skills but never copied here: the eunomia-bpf source repository has no license, and colab (2026-12-04) is a symlink into Dr.Z's Colab kit at ~/huicheng/colab/skill. sync_user_level.py skips these names.",
@@ -76,24 +76,24 @@
       "origin": "upstream",
       "source": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
       "upstream_path": "skills/analyze-results",
-      "upstream_commit": "e67ae1629418319cf4056facdb5b77f09dd61d5c",
-      "installed_skill_sha256": "2b97b8ae1a279ac8a7db14e7d7bea67934c88352d55c95e20fcfb681a8640930"
+      "upstream_commit": "9a42a14ab94d27b1254cf689aeb343acfb8c555c",
+      "installed_skill_sha256": "fbf6076f001531a20cb49aa74dbfa0d0bed1d3094ce4de884e4482c1904f3002"
     },
     {
       "name": "archify",
       "origin": "upstream",
       "source": "https://github.com/tt-a1i/archify",
       "upstream_path": "archify",
-      "upstream_commit": "687c5e52a4183b5c2496843669cbbc4ee7854ece",
-      "installed_skill_sha256": "55c126d68c1fbef114ccdef8dd0e7f046419dc9203ac7f6dab1728f6bab3ca71"
+      "upstream_commit": "bdc4b0bbdce2288c57a46e8542f213600bce34a3",
+      "installed_skill_sha256": "f3f2d1f3c8f08a8ec506d340279d1eeff58265fd248c5c7edf8a647b5431ef3f"
     },
     {
       "name": "ask-matt",
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/engineering/ask-matt",
-      "upstream_commit": "954ee7fd7f1911b79bfa82589b4d35ab6c4b13b8",
-      "installed_skill_sha256": "1371f5ce005de0992a44b137748bfb960a56948aa9871b405fe9d90b24332e3c"
+      "upstream_commit": "e8b5b03b815e17fd51f0f57119fecc01928f5c22",
+      "installed_skill_sha256": "e2256c5fe1e7a0e674eb7eb3fb5e0c70462d09cfd6ceb3dbe0afcaecc1cdbfbe"
     },
     {
       "name": "auto-paper-improvement-loop",
@@ -114,23 +114,23 @@
       "origin": "upstream",
       "source": "https://github.com/QuantumBFS/sci-brain",
       "upstream_path": "skills/autoresearch",
-      "installed_skill_sha256": "ff555a9b45ae81e194d1033188e784cdfab3948f1c7a8cafb552591dbc9970f1",
-      "upstream_commit": "855fd57439a34bd63d867ed8ef5b149a14c6b5c6"
+      "installed_skill_sha256": "21ca42458f4edf9c54a6a519a33c7e768f4c6faf4308bd4c455552328e5d70a2",
+      "upstream_commit": "a667fdfee4e6a8b39d12f06cf82982855017610d"
     },
     {
       "name": "benchmark-paper-template",
       "origin": "upstream",
       "source": "https://github.com/HKUSTDial/Supervisor-Skills",
       "upstream_path": "skills/benchmark-paper-template",
-      "upstream_commit": "6800d4d758bd1579faa6e50abae2b7fa31d2a835",
-      "installed_skill_sha256": "daa63e695d0dccd317517b90b92d0f7e3f1f67f104ee5971ad6e9b5c120d3095"
+      "upstream_commit": "4c718106bd5d0891cd49a942f714a95e6f499fa5",
+      "installed_skill_sha256": "0444a6316efd97657f575ddc0bc299b340e1b1ffbd127fc773e35b202dab77ef"
     },
     {
       "name": "bestpaper-writing",
       "origin": "upstream",
       "source": "https://github.com/gulucaptain/Best-Paper-Writing-Skill",
       "upstream_path": "skills/bestpaper-writing",
-      "upstream_commit": "b9eff99a2130bea960ef1050eacf9f40cb792dd4",
+      "upstream_commit": "abd5d74481cda6ee9522b916d36d5bd4e9d0c8b9",
       "derived_from": "https://github.com/Master-cai/Research-Paper-Writing-Skills",
       "installed_skill_sha256": "cc86384ea3f6bfee773899046b5ad2f8c35daa0f3f82d437d5f39af717bc72f1"
     },
@@ -139,16 +139,8 @@
       "origin": "upstream",
       "source": "https://github.com/QuantumBFS/sci-brain",
       "upstream_path": "skills/brainstorm-ideas",
-      "installed_skill_sha256": "7f00a89d2ccb94a33dad43b140259e2a8ab1c3b94129172c14691157066e3c5b",
-      "upstream_commit": "032e29f090dfdc3fa727048ce6cbe7b4039057cf"
-    },
-    {
-      "name": "chief-of-staff",
-      "origin": "upstream",
-      "source": "https://github.com/mattpocock/skills",
-      "upstream_path": "skills/in-progress/chief-of-staff",
-      "upstream_commit": "6fd947921b935b7e1e69293a200400f0fdd5c15f",
-      "installed_skill_sha256": "6cc6e47ab5022f3e45e5be0fedbb0f6e645f4f0190d6b0c51c7cd60c2d7c1d98"
+      "installed_skill_sha256": "bfbe9a69b75f6e06d403b1b8218cd6b0cb36760c6a9c877f6d1e6abeefa2ecd9",
+      "upstream_commit": "abc23eba2da4149ad5aca5e92824d5e298441cbf"
     },
     {
       "name": "claude-handoff",
@@ -163,8 +155,8 @@
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/engineering/code-review",
-      "upstream_commit": "3da8c01116264675eeefbd6e9d59c734de9095cc",
-      "installed_skill_sha256": "09eb147f793e4647949edd32dbad278f0554dfb56e0d46b699cd4c2c55bf0357"
+      "upstream_commit": "665a2d04a818b88e57e5f535f958794134857c25",
+      "installed_skill_sha256": "a3f74e069e9f8fc81fd11471dd16f4002f81bd7abb84c4879a4461b5f17bba81"
     },
     {
       "name": "codebase-design",
@@ -221,8 +213,8 @@
       "origin": "upstream",
       "source": "https://github.com/QuantumBFS/sci-brain",
       "upstream_path": "skills/create-advisor",
-      "upstream_commit": "b5cbffba247c1fac6c8d15f201c923133027df93",
-      "installed_skill_sha256": "b06f436dbadea8b695fcf14d58b8950f79316e87a81e5c9a16b4f8fef58833ff"
+      "upstream_commit": "abc23eba2da4149ad5aca5e92824d5e298441cbf",
+      "installed_skill_sha256": "4d06a8e930c3e37a8cfff76b03a71b7233b44bca612055a7219e2769b140cf33"
     },
     {
       "name": "deai-latex",
@@ -258,15 +250,15 @@
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/engineering/domain-modeling",
-      "upstream_commit": "d80fa0f4ebe0c5714af0adf8670336065233ecc6",
-      "installed_skill_sha256": "7b925d7b1e341a2eeae33ad68a8a8c0ab889a38ddd22a7598e4c240e5a7556a3"
+      "upstream_commit": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
+      "installed_skill_sha256": "d0ad21ef16c6d77ef309b24916c4a0fa38f54fed61b9ec07d31e6f26ac967092"
     },
     {
       "name": "drawio-reconstruction",
       "origin": "upstream",
       "source": "https://github.com/HKUSTDial/Supervisor-Skills",
-      "upstream_path": "skills/drawio-reconstruction",
-      "upstream_commit": "1bb65a34bc2b049d409af0da6f2fa8793c86e7ae",
+      "upstream_path": "others/drawio-reconstruction",
+      "upstream_commit": "ab4b9ceac229e84c2fecb584395af17248e7ef39",
       "installed_skill_sha256": "ccc4e5fa5ccd4d7f8a33f88c241d8df2e951f015d2dadfbaa5506d323ea38441"
     },
     {
@@ -274,8 +266,8 @@
       "origin": "upstream",
       "source": "https://github.com/Agents365-ai/drawio-skill",
       "upstream_path": "skills/drawio-skill",
-      "upstream_commit": "57270820d3cd71cbdf4fb6b2f7091d4fb37bb019",
-      "installed_skill_sha256": "922d7863a09e6521236bffb6989ebe4e9bce045ebd0f82866c94375fccfd1c6b",
+      "upstream_commit": "ae1a42fefc0aa0931df268e48430579f795d6a04",
+      "installed_skill_sha256": "f390f875d422c1e0d52daa1406ad1ccf11b6a6cb2faa58e6706dc2600aa95916",
       "note": "MIT; PROVENANCE.md and LICENSE added."
     },
     {
@@ -291,8 +283,8 @@
       "origin": "upstream",
       "source": "https://github.com/QuantumBFS/sci-brain",
       "upstream_path": "skills/dump-chat-history",
-      "installed_skill_sha256": "4afe7590983f7b110e8fbc069b32d16db289ea6f818093491d1474749734ef4f",
-      "upstream_commit": "18e4cddead85740ccf3ebab6d4693f23a0491b26"
+      "installed_skill_sha256": "400119a42155792775d930c3df55429053caa26702d3e2580a49d118e870a38d",
+      "upstream_commit": "2d1eff8bded71a50c01c79298229a29b2a83ef27"
     },
     {
       "name": "experiment-bridge",
@@ -312,8 +304,8 @@
       "origin": "upstream",
       "source": "https://github.com/HKUSTDial/Supervisor-Skills",
       "upstream_path": "skills/figure-designer",
-      "upstream_commit": "6800d4d758bd1579faa6e50abae2b7fa31d2a835",
-      "installed_skill_sha256": "c9ba67c1c21972ac6e48f22397e45b9e0855f0feb407c3599308de2902880b57"
+      "upstream_commit": "4c718106bd5d0891cd49a942f714a95e6f499fa5",
+      "installed_skill_sha256": "9fbb0c64cfa238cd5a059a78f9f76e348e7aec9962bab8d56789cf853a4f93df"
     },
     {
       "name": "figure-pipeline",
@@ -349,8 +341,8 @@
       "origin": "upstream",
       "source": "https://github.com/brycewang-stanford/Awesome-Journal-Skills",
       "upstream_path": "FSE-Skills/skills/fse-camera-ready",
-      "upstream_commit": "3e33fd3e8b52fcd3b7693f999647c6026ce7e4c2",
-      "installed_skill_sha256": "9a177b34705bb8781abee4517e522972d24a652dbbef8f61dc35ec690c8c46cd"
+      "upstream_commit": "570de410c327006b5b3f32975750e377aadc867f",
+      "installed_skill_sha256": "fa1c9e0c991b04a8a2b525394692fce8de7a969352cc331cf2834027813afdf6"
     },
     {
       "name": "fse-experiments",
@@ -381,16 +373,16 @@
       "origin": "upstream",
       "source": "https://github.com/brycewang-stanford/Awesome-Journal-Skills",
       "upstream_path": "FSE-Skills/skills/fse-review-process",
-      "upstream_commit": "3e33fd3e8b52fcd3b7693f999647c6026ce7e4c2",
-      "installed_skill_sha256": "98848046a73aea0e56ee5af25a0f297e54169338b88bc1b05a0f4da6fed68ec5"
+      "upstream_commit": "570de410c327006b5b3f32975750e377aadc867f",
+      "installed_skill_sha256": "a4a9a5e9e33013eb07fd0e24f1807e81f4b8e9a82f684c29dd7d34017343ac5b"
     },
     {
       "name": "fse-submission",
       "origin": "upstream",
       "source": "https://github.com/brycewang-stanford/Awesome-Journal-Skills",
       "upstream_path": "FSE-Skills/skills/fse-submission",
-      "upstream_commit": "3e33fd3e8b52fcd3b7693f999647c6026ce7e4c2",
-      "installed_skill_sha256": "ce2e59c54dcf3fa81bb279ccc39ddc70ec65cd1b6894f0608ca1e83ebaaa6485"
+      "upstream_commit": "570de410c327006b5b3f32975750e377aadc867f",
+      "installed_skill_sha256": "87575abd53f4dfc3cb9a047c7861a65514453e8ae7b78049bb8848f76cf9f8ef"
     },
     {
       "name": "fse-supplementary",
@@ -413,8 +405,8 @@
       "origin": "upstream",
       "source": "https://github.com/brycewang-stanford/Awesome-Journal-Skills",
       "upstream_path": "FSE-Skills/skills/fse-workflow",
-      "upstream_commit": "3e33fd3e8b52fcd3b7693f999647c6026ce7e4c2",
-      "installed_skill_sha256": "5f18778965804ba22a32655f45aee47e818fea33d2da2f26958ef863179dedfe"
+      "upstream_commit": "570de410c327006b5b3f32975750e377aadc867f",
+      "installed_skill_sha256": "f0d681c279242ded5664e72013170d3a143539dff8bf6f0060347717ee7320fb"
     },
     {
       "name": "fse-writing-style",
@@ -457,56 +449,56 @@
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/productivity/grilling",
-      "upstream_commit": "95249b0b49782349740fd9b8c6ce32b4e59e497a",
-      "installed_skill_sha256": "befdff1e27a1dfe2a294d5871169ac1afe16d983911daa4f32627514a48c1e15"
+      "upstream_commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "installed_skill_sha256": "f0596f6b01bf15857a2f237f1243cb70e38663d6bf44f13955c83fb0263ca5bb"
     },
     {
       "name": "handoff",
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/productivity/handoff",
-      "upstream_commit": "0f5e033ebc47b142f5ffa56a582ede6d9d9bada3",
-      "installed_skill_sha256": "4cbb043950dad2ffd3662ff1a5a0b51ae676004b5cae10e3787e8ee7a4ee69d3"
+      "upstream_commit": "4536c43243015826ff5a107fa6379f3f2419ae6c",
+      "installed_skill_sha256": "b6976f8159ee2d55c4810f955bbf6e16183c80ffcaff6f9627c0d7b6fa96fb05"
     },
     {
       "name": "how-to-analyze-dialog",
       "origin": "upstream",
       "source": "https://github.com/QuantumBFS/sci-brain",
       "upstream_path": "skills/how-to-analyze-dialog",
-      "installed_skill_sha256": "f41dac49c54ab2e0c8126f24eedb709b02f69d90f22f8fd012f35f1a53f4d0ba",
-      "upstream_commit": "b5cbffba247c1fac6c8d15f201c923133027df93"
+      "installed_skill_sha256": "59a49b92a069e9e5c7a4e01597feea4ce954390ed5dbecbac8e6e7f244e384a9",
+      "upstream_commit": "abc23eba2da4149ad5aca5e92824d5e298441cbf"
     },
     {
       "name": "how-to-build-kb",
       "origin": "upstream",
       "source": "https://github.com/QuantumBFS/sci-brain",
       "upstream_path": "skills/how-to-build-kb",
-      "installed_skill_sha256": "6b317c1b3100848e188c87b9785e142e25d6227516046cc7cb6cc053498ba202",
-      "upstream_commit": "032e29f090dfdc3fa727048ce6cbe7b4039057cf"
+      "installed_skill_sha256": "33bff4bf2193d33ca714e42b6c7aed397363a4635b5c820690b384763fa7411b",
+      "upstream_commit": "abc23eba2da4149ad5aca5e92824d5e298441cbf"
     },
     {
       "name": "how-to-download-ref",
       "origin": "upstream",
       "source": "https://github.com/QuantumBFS/sci-brain",
       "upstream_path": "skills/how-to-download-ref",
-      "upstream_commit": "7161043f5ab96f5f323bbd485dc8827318ae445b",
-      "installed_skill_sha256": "852bba04315a72659f55187ad396228c8c47c5d2117fd09b3960b84b796d3b73"
+      "upstream_commit": "abc23eba2da4149ad5aca5e92824d5e298441cbf",
+      "installed_skill_sha256": "06c0cf8702157e0dc0747fcb6c908a6aab632d19cea129f391d2f5dea85c5884"
     },
     {
       "name": "how-to-flow",
       "origin": "upstream",
       "source": "https://github.com/QuantumBFS/sci-brain",
       "upstream_path": "skills/how-to-flow",
-      "upstream_commit": "032e29f090dfdc3fa727048ce6cbe7b4039057cf",
-      "installed_skill_sha256": "915980192db688c2e9376cd30f931f04add993ed502d043ee54dc103cac211d9"
+      "upstream_commit": "abc23eba2da4149ad5aca5e92824d5e298441cbf",
+      "installed_skill_sha256": "c2d22d84365138b2d8ee2a423e1209062d2877cc1330220b374b5a1384189e48"
     },
     {
       "name": "how-to-review-figure",
       "origin": "upstream",
       "source": "https://github.com/QuantumBFS/sci-brain",
       "upstream_path": "skills/how-to-review-figure",
-      "upstream_commit": "032e29f090dfdc3fa727048ce6cbe7b4039057cf",
-      "installed_skill_sha256": "939bb5d13feacbc9d96e1559189469ec5bc9a2af8cd612d1cc67bea4f2f692f3"
+      "upstream_commit": "abc23eba2da4149ad5aca5e92824d5e298441cbf",
+      "installed_skill_sha256": "bcba767decf266d327bb61ee9f5d53fba84ce6261a4d5989617ba829dfdd8c8e"
     },
     {
       "name": "how-to-technical-writing",
@@ -521,16 +513,16 @@
       "origin": "upstream",
       "source": "https://github.com/QuantumBFS/sci-brain",
       "upstream_path": "skills/how-to-write-ideas-report",
-      "installed_skill_sha256": "120eea56754c05f06a9cbe4cbfb5fd6c53e140e15a88bf37b120172b33b8032e",
-      "upstream_commit": "b4836ff572b98d040796cecce0c0a70ce8bf6109"
+      "installed_skill_sha256": "452487b3fac64526569034e506ca70baf7f52d2e0c26a02fc705d8f64d605e19",
+      "upstream_commit": "abc23eba2da4149ad5aca5e92824d5e298441cbf"
     },
     {
       "name": "humanizer",
       "origin": "upstream",
       "source": "https://github.com/blader/humanizer",
       "upstream_path": "",
-      "upstream_commit": "d4b81278e6604e237bf32f0f7ce5c217aee94269",
-      "installed_skill_sha256": "0612f1dfb1672b0ea9b97e139bf1f06cabe98d8b27424fe8ff01e1fb4cc99cad"
+      "upstream_commit": "8ae163ecb5b4ff30fd9e8ab459563b70accde03f",
+      "installed_skill_sha256": "27056f29f711f28d4f397cb2d8df448f96fac1fa52d1cf90da4feee17690ff62"
     },
     {
       "name": "idea-creator",
@@ -551,32 +543,32 @@
       "origin": "upstream",
       "source": "https://github.com/HKUSTDial/Supervisor-Skills",
       "upstream_path": "skills/idea-evaluator",
-      "upstream_commit": "6800d4d758bd1579faa6e50abae2b7fa31d2a835",
-      "installed_skill_sha256": "630ce9528f472637830b216bf6de231e6dfdcdae4d3b16976324da5ce2d145fb"
+      "upstream_commit": "4c718106bd5d0891cd49a942f714a95e6f499fa5",
+      "installed_skill_sha256": "3cac398426aa763f4e1991e6c25df6bd20ef67c271691e702a0c56ea08dd41a5"
     },
     {
       "name": "implement",
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/engineering/implement",
-      "upstream_commit": "6d6a5b9072f47ee7ba1d972d8ce0ee98b7ed4394",
-      "installed_skill_sha256": "483bdc4ccf4ac31d86ac7beeaa0d0db80313e71e120bb8c59b3196ae5decd53d"
+      "upstream_commit": "830563b137a12139f022e76a3cdea95617620e44",
+      "installed_skill_sha256": "8985000d99a4634448f5c82000ef67e65aee9502355a9b90d0b4bc45207b3edb"
     },
     {
       "name": "implement-spec",
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/engineering/implement-spec",
-      "upstream_commit": "c612defa9e5cf9372262d0279eb124993ba77b71",
-      "installed_skill_sha256": "7a22dd2e60b8fcece478ced9d2533582adf3520d695acd3ab715341535c9e56d"
+      "upstream_commit": "f72828b1963140a33111a18bb3c4c64ebac305bc",
+      "installed_skill_sha256": "345e208863ad4a5404e0a323b2db3b1d974993e1e9f1c49b3044e835a75d3db0"
     },
     {
       "name": "improve-codebase-architecture",
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/engineering/improve-codebase-architecture",
-      "upstream_commit": "d80fa0f4ebe0c5714af0adf8670336065233ecc6",
-      "installed_skill_sha256": "552240a5ab5cec6b67c15dd1ad6e9f6962b1bca6ce870059a8c2713760c20392"
+      "upstream_commit": "257dd28df846e3efef340922a6053963467a3d1f",
+      "installed_skill_sha256": "8617e4fe3fcbf5d5bcdd21999165cf72573c25b61e545779c84acdd76c8309f2"
     },
     {
       "name": "intro-drafter",
@@ -591,8 +583,8 @@
       "origin": "upstream",
       "source": "https://github.com/QuantumBFS/sci-brain",
       "upstream_path": "skills/know-me-better",
-      "upstream_commit": "032e29f090dfdc3fa727048ce6cbe7b4039057cf",
-      "installed_skill_sha256": "1750c0bfba52c18fec218bfa4d5faf024a996a6bb84aa73af3f11bd701abb7da"
+      "upstream_commit": "abc23eba2da4149ad5aca5e92824d5e298441cbf",
+      "installed_skill_sha256": "04c6dc9716405252528d5ce2fc69bc0968b044baa9861d82444ffffdf0d15e87"
     },
     {
       "name": "loop-me",
@@ -713,7 +705,7 @@
       "origin": "upstream",
       "source": "https://github.com/dwzhu-pku/PaperBanana",
       "upstream_path": "skill",
-      "upstream_commit": "9ceea039be86dd40294361856a4b7bf097d9e2b7",
+      "upstream_commit": "9f7c8bcac48593dc4de86a387b828c247d01c39f",
       "installed_skill_sha256": "c25c51368840d0358ab9c9727c5d53d6e4649c909d079d3ffe198a63e4495646"
     },
     {
@@ -721,12 +713,12 @@
       "origin": "upstream",
       "source": "https://github.com/hugohe3/ppt-master",
       "upstream_path": "skills/ppt-master",
-      "upstream_commit": "a5170959b443c28f6abf0d8996e535799d1b2491",
+      "upstream_commit": "ed319aafd559e41cf7980ef70ab84ec24f68c059",
       "known_deviations": [
         "scripts/gemini_watermark_remover.py"
       ],
       "deviation_note": "Upstream script that strips the Gemini provenance watermark is left out (see INSTALL_NOTE.txt).",
-      "installed_skill_sha256": "91a869f988e800314d18db483b66bc05d397f93bd1dbe50255bf83756ef5da14",
+      "installed_skill_sha256": "78c07d64cf8f3f0579f6cda4db2965320c6cbc5a08db94dd65a35338c192deeb",
       "installed_revision": "b4efe3dd",
       "note": "See INSTALL_NOTE.txt for the pre-existing local removal; bundled LICENSE retained."
     },
@@ -735,7 +727,7 @@
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/engineering/pr",
-      "upstream_commit": "abeeaf95660ba9e8b7c753eb38f441ca707a8823",
+      "upstream_commit": "4cf254eb8ad1036500595515332f8b3030c25cce",
       "installed_skill_sha256": "ab63f1cf78647389edcd386c9427c5dfca27ed2836930c24773ffee834c19bcd"
     },
     {
@@ -743,16 +735,16 @@
       "origin": "upstream",
       "source": "https://github.com/HKUSTDial/Supervisor-Skills",
       "upstream_path": "skills/pre-submission-reviewer",
-      "upstream_commit": "6800d4d758bd1579faa6e50abae2b7fa31d2a835",
-      "installed_skill_sha256": "639a96684ad6ca50fb1141287c4d3f2af76653b95cb2dae3dd7897d212bd8c35"
+      "upstream_commit": "4c718106bd5d0891cd49a942f714a95e6f499fa5",
+      "installed_skill_sha256": "58852d34be1e66ecf3425649dbe094f837207c2ebcf558b28a1e52882e4ae90e"
     },
     {
       "name": "research",
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/engineering/research",
-      "upstream_commit": "321658273cb1d20b76026717d027d505790106d4",
-      "installed_skill_sha256": "985569f15739c713d6784887c3d186d4ef9ac85bec5ad9c068d25bf0739928e4"
+      "upstream_commit": "7739eaed7f8f3915437a8def198a6d0d7206dbc7",
+      "installed_skill_sha256": "1f629e18ab899412683bc6a1c4efb4339999e27c2fdac328f26ee10a8c031d33"
     },
     {
       "name": "research-lit",
@@ -788,16 +780,16 @@
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/engineering/retro",
-      "upstream_commit": "a7d038f6bf7f01b516408e95e2fb56e0b338fa6f",
-      "installed_skill_sha256": "33fbc28568e3146f20fd908b12998bc0ab30aa4f4c87288199a40793efa94696"
+      "upstream_commit": "b6bfc4e8dc8520259ea3f8a396e37a36bc85deb6",
+      "installed_skill_sha256": "627dbb53d8d985bac9c0b13013e0f343ae975edd8ab0a213f6a18c649f2ff0e1"
     },
     {
       "name": "review-paper",
       "origin": "upstream",
       "source": "https://github.com/QuantumBFS/sci-brain",
       "upstream_path": "skills/review-paper",
-      "installed_skill_sha256": "22d6ecc02d386304d4e13dd9efcca7bcd964d652b24022199fdd1dd3484f16de",
-      "upstream_commit": "905ea3e02bdae1e2394201f3ee2feda32e7bf617"
+      "installed_skill_sha256": "61f840d7d5afaa5b8772a5bdc5f3bc60a1d040466d5cb1d3de3571e507ab672c",
+      "upstream_commit": "abc23eba2da4149ad5aca5e92824d5e298441cbf"
     },
     {
       "name": "reviewer-view-paper",
@@ -810,8 +802,8 @@
       "origin": "upstream",
       "source": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
       "upstream_path": "skills/run-experiment",
-      "upstream_commit": "e67ae1629418319cf4056facdb5b77f09dd61d5c",
-      "installed_skill_sha256": "4d481ce95d8bcadb93b095c3dd9bda51d68b6edea6b710316d6c0c74bb5bcfa8"
+      "upstream_commit": "e3273962d274de48f89a8e3f970aa79a3ace31d8",
+      "installed_skill_sha256": "8c75519912b7ce1341cd505e9a814dad6d2f20e2ccce61d3f90f9130e4d2b7da"
     },
     {
       "name": "scientific-visualization",
@@ -836,16 +828,16 @@
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/engineering/setup-matt-pocock-skills",
-      "upstream_commit": "5b7cade4d68947f34dae71326a0ce89f09e22c9c",
-      "installed_skill_sha256": "f148858ffb7f63c03c06fca06e6fdb1d91a35c6b293244b8fdfacd5f4cc028c4"
+      "upstream_commit": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
+      "installed_skill_sha256": "bdfbc45bd2fc944ffd0ea11eec9d2fcbe95e0c5448b514a4720ccb357482f91f"
     },
     {
       "name": "setup-ts-deep-modules",
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/in-progress/setup-ts-deep-modules",
-      "upstream_commit": "321658273cb1d20b76026717d027d505790106d4",
-      "installed_skill_sha256": "29acca66ac99d4532e2a6f0370d8125d7cba1e87c9ac66573203c75189d3e6c7"
+      "upstream_commit": "b2fb44151ea2afdfc7a15b5928eff495285e2dc4",
+      "installed_skill_sha256": "c7356ee122a8a60d9f95d08d4a73b1156387699f91147a16e21c45e55af65a29"
     },
     {
       "name": "shorten-latex",
@@ -858,16 +850,16 @@
       "origin": "upstream",
       "source": "https://github.com/addsumtech/slides_maker",
       "upstream_path": "skills/slide-maker",
-      "upstream_commit": "8e053c28c4d4f259ca9a5da86a4b75f0de29bb55",
-      "installed_skill_sha256": "11f02435ef1ba3f62f10e03170403e2252380a6ccb2112c335c077d75ff52281"
+      "upstream_commit": "493d463aa93f5c7a3c930cb5542d0473ebaed7c7",
+      "installed_skill_sha256": "0215f876a8a1bf62a73e1bd547a6144331fa4a783199e27ecd9f6360af08da79"
     },
     {
       "name": "survey",
       "origin": "upstream",
       "source": "https://github.com/QuantumBFS/sci-brain",
       "upstream_path": "skills/survey",
-      "upstream_commit": "18e4cddead85740ccf3ebab6d4693f23a0491b26",
-      "installed_skill_sha256": "f04961424a781fa1a3ff80b79c907f9c6f9c04868d6660c85162a54066a37206"
+      "upstream_commit": "abc23eba2da4149ad5aca5e92824d5e298441cbf",
+      "installed_skill_sha256": "cf1bf88225d43d9c8b4c6a4344ab0f37dab2c21e5931303843af0784b8ed8bd5"
     },
     {
       "name": "system-profile",
@@ -882,24 +874,24 @@
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/engineering/tdd",
-      "upstream_commit": "3f599139104dfceabc7754eeb91319802f85e042",
-      "installed_skill_sha256": "5505d25bbaa8fc14a79e4d20163936958992a2995b7f1dd1d6197edc9ed722e0"
+      "upstream_commit": "5bcbabacf49c8158152a05ce361e0b5b846dd888",
+      "installed_skill_sha256": "b180fc844c93498d5b159496f6b6a8c70c91fcf758119b3a1d3137d67c3c55de"
     },
     {
       "name": "teach",
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/productivity/teach",
-      "upstream_commit": "ad5400b930b297b0c0cb231ff1ffe42a7da666aa",
-      "installed_skill_sha256": "550482c2d674b085c9043b87bfdc14a8f2ec453c736119e7fcbb1e9332bffeba"
+      "upstream_commit": "6227b3e6ec195c38463dce2f11b1ad15a4c7d383",
+      "installed_skill_sha256": "daddaa2b6bfad40135e2b422be1b9a6e8b240552d39177264c56ead9b3284add"
     },
     {
       "name": "tech-paper-template",
       "origin": "upstream",
       "source": "https://github.com/HKUSTDial/Supervisor-Skills",
       "upstream_path": "skills/tech-paper-template",
-      "upstream_commit": "6800d4d758bd1579faa6e50abae2b7fa31d2a835",
-      "installed_skill_sha256": "93625f319514cba10cb989cd670af6ee623b079f063ace8d1451af56c7c0c879"
+      "upstream_commit": "4c718106bd5d0891cd49a942f714a95e6f499fa5",
+      "installed_skill_sha256": "b81a571d96b9a49f137e2ca310e78a4e4ab370d5bd905bfb847b929edab5aa46"
     },
     {
       "name": "to-questionnaire",
@@ -922,8 +914,8 @@
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/engineering/to-tickets",
-      "upstream_commit": "9e2abf8611a345efbf779aacb171cff015bcdeb6",
-      "installed_skill_sha256": "56ec23c5b2782785d4e65bff9e315b6d3aeb4ef977c174a219e99489fada1995"
+      "upstream_commit": "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777",
+      "installed_skill_sha256": "d952e2e773ace0bf72e06356d37e375f06e7e89c6071668699b3f6dffb3543c1"
     },
     {
       "name": "translate-zh-en",
@@ -976,8 +968,8 @@
       "origin": "upstream",
       "source": "https://github.com/mattpocock/skills",
       "upstream_path": "skills/engineering/wayfinder",
-      "upstream_commit": "8295b8e10d4cdb6cce772a56dda7b7c37075074d",
-      "installed_skill_sha256": "9be7b478c389605a24517d27752f278933588da97a1b5921b165f455edf4c5b7"
+      "upstream_commit": "8497ce434abe59d36dc159ef47d46b4f84912c4f",
+      "installed_skill_sha256": "ef9b0a18d1300f0b5ffbda6c70e6c040b222b5d59deefd433963d34d428cfa5a"
     },
     {
       "name": "weekly-report",
@@ -998,16 +990,16 @@
       "origin": "upstream",
       "source": "https://github.com/QuantumBFS/sci-brain",
       "upstream_path": "skills/write-paper",
-      "installed_skill_sha256": "29e00b45414e6c3924e44da79aac922e61903aa0aa16116bd403b96ff02fa9fd",
-      "upstream_commit": "905ea3e02bdae1e2394201f3ee2feda32e7bf617"
+      "installed_skill_sha256": "0f18326c083ed6ce8136e92d8866a8936572de9197aa5ca14403da1a090366cf",
+      "upstream_commit": "abc23eba2da4149ad5aca5e92824d5e298441cbf"
     },
     {
       "name": "write-slides",
       "origin": "upstream",
       "source": "https://github.com/QuantumBFS/sci-brain",
       "upstream_path": "skills/write-slides",
-      "upstream_commit": "ea11c87285fcccee871b80cd40dbde89d121a021",
-      "installed_skill_sha256": "3891ecf1c3948e0a482dc74fdfc8b02f87708cc408e7caf1011acd8320d32d63"
+      "upstream_commit": "a07bead9b4a3766dded8a219ef70ad0cf1576750",
+      "installed_skill_sha256": "f692d486beab3f313bfa46e5a7f2d934f1eb5d177e0a3d157223fd7cf3ce20c4"
     },
     {
       "name": "writing-beats",

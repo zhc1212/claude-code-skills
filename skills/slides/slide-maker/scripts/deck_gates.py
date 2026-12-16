@@ -17,6 +17,8 @@ This does not change the gate. It puts the shapes where they can be read BEFORE 
     python3 scripts/deck_gates.py check <deck-dir>          # ALL shape problems at once
     python3 scripts/deck_gates.py set   <deck-dir> design_plan.boldness bold
     python3 scripts/deck_gates.py set   <deck-dir> design_plan.carried_by '[4, 6, 13]'
+    python3 scripts/deck_gates.py picks <deck-dir> --set audience=… --source delegated --basis … --alternative …
+    python3 scripts/deck_gates.py merge <deck-dir> <fragment.json>   # a plan's gate block, deep-merged
     python3 scripts/deck_gates.py --selftest
 
 🔴 It writes the SHARED record, `.deck-gates.json` — the one `render_deck.py --gate-check` and
@@ -50,6 +52,7 @@ _RENDER = "python3 " + shlex.quote(str(Path(__file__).resolve().parent / "render
 # the drift `anchor_proof.py` was created to stop.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import audience_brief as ab  # noqa: E402
+import brand_kit as bkit  # noqa: E402
 import blind_read as brd  # noqa: E402
 import composition_probe as cpx  # noqa: E402
 import delegated_picks as dpk  # noqa: E402
@@ -83,6 +86,11 @@ ANCHOR_ROLES = ("signature", "complex", "data")
 BODY_FLOORS = {"presented": 13.5, "textheavy": 12.0, "selfread": 12.0}
 
 
+def _arc_candidates():
+    import arc_divergence                                              # noqa: PLC0415
+    return arc_divergence.template_candidates()
+
+
 def template(slides=None, delivery="presented"):
     """A fully-SHAPED skeleton. Every value is a placeholder that `check` will reject, so an
     unfilled template can never be mistaken for a filled one."""
@@ -109,6 +117,10 @@ def template(slides=None, delivery="presented"):
                     "value": "<registered name | none>"},
                    "<one row per axis: " + " · ".join(dpk.AXES) + ">"]),
         "delivery": delivery,
+        # A deck built from a CONFIRMED brand kit (`brand_kit.py confirm`): {"file": "brand.json"};
+        # --gate-check then holds the built deck to its colours, faces and logo rule. null = no
+        # brand kit, no brand gate. A waiver: {"waived": …, "waived_category": …} (brand_kit.py).
+        "brand": None,
         "content": {
             "slides": [{"slide": i + 1, "role": "<cover|hook|evidence|framework|…>",
                         "takeaway": "<the sentence a reader should leave with>",
@@ -145,12 +157,29 @@ def template(slides=None, delivery="presented"):
             "open_ledger": [{"claim": "<what the source marks as NOT yet shown>",
                              "source": "<where it says so>",
                              "in_deck": "<absent | stated as open on slide N>"}],
+            # Results in the material that WEAKEN the deck's claims (the metric where the method
+            # loses, the failing subset). Advisory — printed, never blocks (counter_evidence.py).
+            # `[]` = swept, nothing found; left as this placeholder, the gate keeps saying so.
+            "counter_evidence": [{"claim": "<the deck claim it weakens>",
+                                  "evidence": "<what the material shows against it>",
+                                  "source": "<where — table / figure / page>",
+                                  "in_deck": "<shown on slide N | omitted — why it does not change the conclusion>"}],
+            # the USER'S OWN material the deck was built from, relative to the deck folder — every
+            # number on the slides is traced to these files (source_check.py). [] when the deck has
+            # no user material (web-researched / no-source).
+            "sources": [{"path": "<the user's file, e.g. annual-report.pdf — or make the list []>"}],
+            # how a number NOT found verbatim in those files was reached — one route per row:
+            # {"value": "1.2万", "slide": 3, "source_value": "12,345"}          rounded / re-unit
+            # {"value": "38.2", "slide": 4, "source_value": "38,200,000", "unit": "M"}   chart in $M
+            # {"value": "17.6%", "slide": 3, "derived": "(12345-10500)/10500*100"}
+            # {"value": "57", "slide": 2, "from_image": "volunteers.png (top table)"}
+            # {"value": "2026", "slide": 7, "not_a_claim": "<why it is not a claim>"}
+            "numbers": [],
+            # one row per `source_check.py material` finding: which value is right, and who said so
+            "material_check": [],
             "arc": {
-                "candidates": [{"name": "<arc name>", "shape": "<evidence-build|…>",
-                                "opening_roles": ["<role>", "<role>", "<role>"],
-                                "audience_question": "<what the room is asking>",
-                                "objection": "<what it pre-empts>", "ask": "<the closing ask>",
-                                "evidence": ["<ledger id>"]}],
+                # every field arc_divergence.py reads — the candidates come from it, never retyped
+                "candidates": _arc_candidates(),
                 "chosen": "<the winner>",
                 "rejected": [{"name": "<loser>", "why_lost": "<one clause>"}],
                 "divergence": "<ok|flagged … → rediverged|justified: …>"},
@@ -182,6 +211,7 @@ def template(slides=None, delivery="presented"):
             "motif_generates": {"background": "<what the motif makes the canvas do>",
                                 "markers": "<the numeral/icon/bullet system it implies>",
                                 "page": "<the slide whose GEOMETRY is the motif | none — reason>"},
+            # one row per content image — or ["n/a — <why this deck carries no content images>"]
             "image_sources": ["slide <n> | <subject> | sourced — <origin> (<licence>)",
                               "slide <n> | <subject> | generated — <tool>"],
             "material_probe": {"png": "render/slideNN.png",
@@ -207,8 +237,12 @@ def template(slides=None, delivery="presented"):
         },
         "critic": {"verdict": "<consent|revise>", "rounds": 1,
                    "source": "<path to the recorded review>", "sha256": "<its hash>"},
+        # web-researched claims only — DELETE this section for a deck built only from the user's own
+        # material (content.sources traces those numbers). WRONG / PARTLY-WRONG rows block until fixed.
         "provenance": {"claims": [{"claim": "<the claim>", "verdict": "<CONFIRMED|WRONG|…>",
-                                   "source": "<primary URL>"}]},
+                                   # the gate reads `url`; a claim confirmed against the
+                                   # USER'S OWN material cites the file as "source" instead
+                                   "url": "<primary-source URL>"}]},
         "render_selfcheck": {"slides": [{"n": i + 1, "verdict": "<ok — … | … fixed>"}
                                         for i in range(n)] or
                                        [{"n": 1, "verdict": "<ok — …>"}]},
@@ -309,6 +343,18 @@ def check(gates):
                         problems.append("`content.open_ledger[{}]` needs a `source` — where the "
                                         "source says it is unresolved. Without the locator the row "
                                         "is an opinion about the material.".format(i))
+        if "sources" not in content:
+            problems.append("`content.sources` is missing — the user's own files the deck was built "
+                            "from ([{\"path\": \"report.pdf\"}], relative to the deck folder), or [] "
+                            "when there are none. Every number on the slides is traced to them.")
+        elif not isinstance(content.get("sources"), list):
+            problems.append("`content.sources` must be a LIST ([] when there is no user material).")
+        else:
+            for i, r in enumerate(content["sources"]):
+                path = r.get("path") if isinstance(r, dict) else r
+                if not isinstance(path, str) or not path.strip() or _ph(path):
+                    problems.append("`content.sources[{}]` needs a real `path` (or make the list [] "
+                                    "when the deck has no user material).".format(i))
 
     probe = _need(gates, "design_plan.material_probe", problems, dict,
                   why="Step 2 opens by BUILDING one real slide and looking at it.")
@@ -408,6 +454,10 @@ def check(gates):
         for f in dpk.faults(gates.get("interview"), auto=True):
             problems.append("`interview.picks` " + f)
 
+    # A recorded brand kit: the section's SHAPE here; brand_kit.gate checks the deck at --gate-check.
+    if bkit.recorded_brand(gates) is not None:
+        problems.extend(bkit.section_faults(bkit.recorded_brand(gates)))
+
     # What this user has already corrected by hand, on earlier decks. An empty ledger asks nothing.
     for f in tl.faults(tl.design_of(gates), tl.load()):
         problems.append(f)
@@ -442,13 +492,27 @@ def _save(deck_dir, g):
 
 def _cmd_init(a):
     p = _path(a.deck_dir)
+    kept = {}
     if p.exists() and not a.force:
-        print("{} already exists — pass --force to overwrite (this DISCARDS what is recorded), or keep it and "
-              "go on with `{} set …`".format(p, _SELF), file=sys.stderr)
-        return 2
+        try:
+            old = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            old = None
+        # `interview --set` on a fresh folder writes a record holding ONLY the interview — the order the
+        # interview naturally runs in. Refusing here pointed at --force, which discards those answers
+        # (iPhone 18 explainer, 2026-10-17), so an interview-only record is carried into the skeleton.
+        if isinstance(old, dict) and set(old) == {"interview"} and isinstance(old["interview"], dict):
+            kept = {k: v for k, v in old["interview"].items() if str(v or "").strip()}
+        else:
+            print("{} already exists — pass --force to overwrite (this DISCARDS what is recorded), or keep it and "
+                  "go on with `{} set …`".format(p, _SELF), file=sys.stderr)
+            return 2
     g = template(a.slides, a.delivery)
+    if kept:
+        g.setdefault("interview", {}).update(kept)
     _save(a.deck_dir, g)
-    print("wrote {}".format(p))
+    print("wrote {}".format(p) + ("  (kept the recorded interview: {})".format(", ".join(sorted(kept)))
+                                  if kept else ""))
     print("every value is a placeholder; `{} check {}` lists what is still unfilled."
           .format(_SELF, shlex.quote(str(a.deck_dir))))
     return 0
@@ -473,9 +537,21 @@ def _cmd_set(a):
     return 0
 
 
+def _print_advisories(rec):
+    """Lines that inform and never block — printed on the clean and the failing path alike."""
+    import counter_evidence as _ce
+    content = rec.get("content") if isinstance(rec, dict) else None
+    for m in _ce.notes(content):
+        print("[warn] COUNTER-EVIDENCE (advisory): " + m)
+    s = _ce.summary(content)
+    if s:
+        print("[ok] " + s)
+
+
 def _cmd_check(a):
     probs = check(_load(a.deck_dir))
     if not probs:
+        _print_advisories(_load(a.deck_dir))
         print("shape clean — {} carries every field the design gate reads, in the right shape."
               .format(GATES))
         print("🔴 NOT the gate: run `" + _RENDER + " <deck>.pptx --gate-check` for the checks that "
@@ -506,6 +582,7 @@ def _cmd_check(a):
               "   path and copy the shapes across, or check each block against it.\n")
     for i, m in enumerate(probs, 1):
         print("  [{}/{}] {}\n".format(i, n, m))
+    _print_advisories(_load(a.deck_dir))
     print("{} shape problem(s) above — fix them in ONE pass, then re-run.".format(n))
     return 1
 
@@ -563,6 +640,7 @@ def _selftest():
                       {"decision": "what to tell the board in March",
                        "needs": "one number they can repeat without a caveat"}]}
     g["content"]["open_ledger"] = []          # swept; the source marks nothing as unresolved
+    g["content"]["sources"] = []              # no user material — nothing to trace numbers against
     g["critic"] = {"waived": "user declined with the deck visible", "waived_category": "user-waived"}
     g["render_selfcheck"] = {"slides": [{"n": i + 1, "verdict": "ok"} for i in range(3)]}
     # A blind read whose findings are COMPUTED from its own answers and then answered. Typing the
@@ -647,9 +725,10 @@ def _selftest():
 
 
 # The interview's questions, carried as DATA so a runtime with no choice UI has something to print
-# rather than something to remember. Written in both languages because SKILL.md says "ask in the
+# rather than something to remember. Written per language because SKILL.md says "ask in the
 # USER's language" and then shows only English — an instruction whose example contradicts it is one
-# a hurried reader follows in English.
+# a hurried reader follows in English. Japanese, Korean, Spanish, Portuguese, French, Russian and Arabic since 2026-12-04;
+# any other language falls back to English, to be asked in the user's language.
 INTERVIEW_QUESTIONS = {
     "en": [
         ("language", "Which language should the slides be in — English, 中文, or bilingual EN+中文?"),
@@ -666,6 +745,62 @@ INTERVIEW_QUESTIONS = {
                     "文字为主(2-3 句,没有讲者也读得懂)?"),
         ("length", "要多少页 —— 短 5-8 / 中 9-15 / 长 16+?(如果是要讲的,给我时间预算,我来确认页数。)"),
         ("goal", "这份 deck 要做成什么 —— 告知、支持一个决策,还是推动行动?"),
+    ],
+    "ja": [
+        ("language", "スライドは何語にしますか — 日本語、English、それとも日英併記?"),
+        ("density", "1つのポイントあたりの文字量は — 図が中心(短いフレーズ、図で伝える)、バランス型(1文+図)、"
+                    "それとも文章中心(2〜3文、話し手なしでも読める)?"),
+        ("length", "何枚にしますか — 短め 5〜8 / 中くらい 9〜15 / 長め 16以上?(発表用なら持ち時間を教えて"
+                   "ください。枚数はこちらで確認します。)"),
+        ("goal", "この資料の目的は — 情報を伝える、意思決定を支える、それとも行動を促す?"),
+    ],
+    "ko": [
+        ("language", "슬라이드는 어떤 언어로 만들까요 — 한국어, English, 아니면 한영 병기?"),
+        ("density", "요점 하나에 글은 얼마나 — 그림 위주(짧은 구절, 그림이 전달), 균형(한 문장 + 그림), "
+                    "아니면 글 위주(2~3문장, 발표자 없이도 읽힘)?"),
+        ("length", "몇 장으로 할까요 — 짧게 5~8 / 보통 9~15 / 길게 16장 이상? (발표용이면 발표 시간을 알려 주세요. "
+                   "장수는 제가 확인하겠습니다.)"),
+        ("goal", "이 자료의 목적은 — 정보 전달, 의사결정 지원, 아니면 행동 유도?"),
+    ],
+    "es": [
+        ("language", "¿En qué idioma van las diapositivas — español, English o bilingüe?"),
+        ("density", "¿Cuánto texto por punto — visual (una frase, la imagen lo dice todo), equilibrado (una frase "
+                    "+ un visual) o con más texto (2-3 frases, se entiende sin presentador)?"),
+        ("length", "¿Cuántas diapositivas — corta ~5-8, media ~9-15, larga 16+? (Si es para exponer, dime el "
+                   "tiempo disponible y yo confirmo el número.)"),
+        ("goal", "¿Qué debe lograr esta presentación — informar, apoyar una decisión o impulsar una acción?"),
+    ],
+    "pt": [
+        ("language", "Em que idioma ficam os slides — português, English ou bilíngue?"),
+        ("density", "Quanto texto por ponto — visual (uma frase, a imagem conta a história), equilibrado (uma "
+                    "frase + um visual) ou mais texto (2-3 frases, lê-se sem apresentador)?"),
+        ("length", "Quantos slides — curto ~5-8, médio ~9-15, longo 16+? (Se for para apresentar, diga-me o "
+                   "tempo disponível e eu confirmo o número.)"),
+        ("goal", "O que esta apresentação deve fazer — informar, apoiar uma decisão ou levar a uma ação?"),
+    ],
+    "fr": [
+        ("language", "Dans quelle langue faire les diapositives — français, English, ou bilingue ?"),
+        ("density", "Combien de texte par point — visuel (une phrase, l'image porte le message), équilibré (une "
+                    "phrase + un visuel), ou plus de texte (2-3 phrases, lisible sans orateur) ?"),
+        ("length", "Combien de diapositives — court ~5-8, moyen ~9-15, long 16+ ? (Pour une présentation orale, "
+                   "donnez-moi la durée et je confirme le nombre.)"),
+        ("goal", "Que doit faire cette présentation — informer, appuyer une décision, ou pousser à l'action ?"),
+    ],
+    "ru": [
+        ("language", "На каком языке делать слайды — русский, English или двуязычно?"),
+        ("density", "Сколько текста на пункт — упор на визуал (фраза, главное несёт картинка), сбалансированно (одно "
+                    "предложение + визуал) или больше текста (2–3 предложения, читается без докладчика)?"),
+        ("length", "Сколько слайдов — коротко ~5–8, средне ~9–15, длинно 16+? (Если это выступление, назовите время, "
+                   "и я подтвержу количество.)"),
+        ("goal", "Что должна сделать эта презентация — проинформировать, помочь принять решение или побудить к действию?"),
+    ],
+    "ar": [
+        ("language", "بأي لغة تكون الشرائح — العربية، English، أم ثنائية اللغة؟"),
+        ("density", "كم من النص لكل نقطة — بصري (عبارة قصيرة والصورة تحمل الفكرة)، متوازن (جملة واحدة مع عنصر بصري)، "
+                    "أم نص أكثر (جملتان أو ثلاث، تُقرأ دون مقدّم)؟"),
+        ("length", "كم عدد الشرائح — قصير 5–8، متوسط 9–15، طويل 16+؟ (إن كان العرض سيُلقى، أخبرني بالمدة المتاحة "
+                   "وسأؤكد العدد.)"),
+        ("goal", "ما الذي يجب أن يحققه هذا العرض — الإعلام، أم دعم قرار، أم الدفع نحو إجراء؟"),
     ],
 }
 
@@ -693,7 +828,10 @@ def _cmd_interview(a):
                 print("{!r} is not an interview axis — expected one of {}".format(
                     k, ", ".join(INTERVIEW_AXES)), file=sys.stderr)
                 return 2
-            iv[k] = v.strip()
+            v = v.strip()
+            if k == "length" and v.isdigit():
+                v = "{} slides".format(v)    # --gate-check refuses a one-character length; say the unit
+            iv[k] = v
         g["interview"] = iv
         _save(a.deck_dir, g)
         print("recorded: " + " · ".join("{} {}".format(k, iv[k]) for k in INTERVIEW_AXES if iv.get(k)))
@@ -713,6 +851,146 @@ def _cmd_interview(a):
         print("\nstill unanswered: {}".format(", ".join(missing)))
         return 1
     print("all four axes answered")
+    import progress
+    progress.announce(a.deck_dir, "brief")
+    return 0
+
+
+def _print_purpose_brief(value):
+    """The genre's playbook, printed the moment the purpose is recorded — so the planner on ANY runtime has
+    the genre's arc, rules and design conventions in context, not in a reference file it may never open."""
+    try:
+        import purposes as _pp
+    except Exception as exc:                                  # never block recording on the printout
+        print("  (purpose playbook unavailable: {}: {})".format(type(exc).__name__, exc))
+        return
+    p = _pp.resolve(value)
+    if p is None:
+        print("  ⚠ '{}' binds no registered genre — check_purpose will report NOT CHECKED. Record the genre in "
+              "words it knows (`purposes.py --list`), e.g. 'teaching', 'investor pitch', '课堂汇报'.".format(value))
+        return
+    print()
+    print(_pp.brief(p))
+    print()
+
+
+def _cmd_picks(a):
+    """Record ONE auto-mode `interview.picks` row, validated by delegated_picks BEFORE it is written.
+
+    Operators hand-edited `.deck-gates.json` to add these rows (audit 2026-10-29), so a row that broke the
+    floor — a `delegated` angle, a delegated audience with no alternative — was discovered only by the
+    hand-off gate at the end of the run. This applies the same `delegated_picks.faults` to the one row, refuses
+    to write a faulty one, replaces an existing row on the same axis, and says which axes are still unrecorded.
+    """
+    g = _load(a.deck_dir) if _path(a.deck_dir).exists() else {}
+    iv = g.get("interview") if isinstance(g.get("interview"), dict) else {}
+    picks = [p for p in (iv.get("picks") or []) if isinstance(p, dict)] if isinstance(iv.get("picks"), list) else []
+    if a.set:
+        if "=" not in a.set or not a.source:
+            print("picks --set takes AXIS=VALUE and needs --source ({})".format(" | ".join(dpk.SOURCES)),
+                  file=sys.stderr)
+            return 2
+        axis, _, value = a.set.partition("=")
+        row = {"axis": axis.strip().lower(), "source": a.source.strip().lower(), "value": value.strip()}
+        if a.basis:
+            row["basis"] = a.basis.strip()
+        if a.alternative:
+            row["alternative"] = a.alternative.strip()
+        own = [f for f in dpk.faults({"picks": [row]}, auto=True) if not f.startswith("no pick recorded for")]
+        if own:
+            print("NOT recorded — this row breaks the delegated-picks contract:", file=sys.stderr)
+            for f in own:
+                print("  - " + f, file=sys.stderr)
+            return 2
+        picks = [p for p in picks if str(p.get("axis") or "").strip().lower() != row["axis"]] + [row]
+        iv["picks"] = picks
+        g["interview"] = iv
+        _save(a.deck_dir, g)
+        print("recorded: {} = {} ({})".format(row["axis"], row["value"] or "—", row["source"]))
+        if row["axis"] == "purpose":
+            _print_purpose_brief(row["value"])
+    probs = dpk.faults({"picks": picks}, auto=True) if picks else []
+    rest = [f for f in probs if not f.startswith("no pick recorded for")]
+    seen = {str(p.get("axis") or "").strip().lower() for p in picks}
+    missing = [x for x in dpk.AXES if x not in seen]
+    for f in rest:
+        print("  ✗ " + f)
+    if missing:
+        print("still to record: {} — `{} picks {} --set AXIS=VALUE --source …`".format(
+            " · ".join(missing), _SELF, shlex.quote(str(a.deck_dir))))
+    if rest:
+        return 1
+    if missing:
+        return 0 if a.set else 1      # a write that succeeded must not break an `&&` chain of picks
+    print("all {} Step-0 axes recorded; delegated_picks finds nothing wrong".format(len(dpk.AXES)))
+    return 0
+
+
+# Top-level sections the gates read. `merge` refuses an unknown key that is a near-miss of one of these
+# (a typo would otherwise land as a new block every gate ignores) and only notes one that is not.
+_KNOWN_SECTIONS = ("blind_read", "content", "critic", "delivery", "design_plan", "interview", "provenance",
+                   "render_selfcheck", "a11y", "fonts", "purpose", "sameness", "talk_time", "template_profile",
+                   "timidity", "citations", "qa_backup", "surface", "taste", "brand")
+# The Codex evidence file names some sections differently, and has some the shared record does not.
+# Neither is a typo by spelling distance, so both used to merge "anyway" as blocks no shared gate reads.
+_CODEX_NAMES = {"design": "design_plan", "critics": "critic"}
+_CODEX_ONLY = ("arbiters", "build", "deck", "fast_basis", "icons", "review_effort", "runtime", "schema",
+               "thorough_panel", "visual_contract", "waivers")
+
+
+def _deep_merge(dst, src, path, changed):
+    for k, v in src.items():
+        here = "{}.{}".format(path, k) if path else k
+        if isinstance(v, dict) and isinstance(dst.get(k), dict):
+            _deep_merge(dst[k], v, here, changed)
+        else:
+            if dst.get(k) != v:
+                changed.append(here)
+            dst[k] = v
+
+
+def _cmd_merge(a):
+    """Merge a plan's gate FRAGMENT (a JSON object of record sections) into `.deck-gates.json`.
+
+    Objects merge key by key, so a design-plan fragment does not erase what an earlier step recorded under
+    the same section; any other value (lists included) is replaced whole, as `set` does. Nothing is written
+    if the fragment is not a JSON object or names a near-miss of a known section.
+    """
+    import difflib
+    try:
+        frag = json.loads(Path(os.path.expanduser(a.fragment)).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print("cannot read the fragment {}: {}".format(a.fragment, exc), file=sys.stderr)
+        return 2
+    if not isinstance(frag, dict) or not frag:
+        print("the fragment must be a non-empty JSON OBJECT of record sections, e.g. "
+              '{"design_plan": {...}} — got ' + type(frag).__name__, file=sys.stderr)
+        return 2
+    typos = []
+    for k in frag:
+        if k in _CODEX_NAMES:
+            typos.append("{!r} is the Codex evidence's name — in .deck-gates.json it is {!r}".format(
+                k, _CODEX_NAMES[k]))
+            continue
+        if k in _CODEX_ONLY:
+            typos.append("{!r} is a section of the Codex evidence (.codex-deck-evidence.json), not of "
+                         ".deck-gates.json".format(k))
+            continue
+        if k not in _KNOWN_SECTIONS:
+            near = difflib.get_close_matches(k, _KNOWN_SECTIONS, n=1, cutoff=0.8)
+            if near:
+                typos.append("{!r} (did you mean {!r}?)".format(k, near[0]))
+            else:
+                print("note: {!r} is not a section the gates read — merged anyway".format(k))
+    if typos:
+        print("NOT merged — section(s) the shared record does not have: {}".format("; ".join(typos)), file=sys.stderr)
+        return 2
+    g = _load(a.deck_dir) if _path(a.deck_dir).exists() else {}
+    changed = []
+    _deep_merge(g, frag, "", changed)
+    p = _save(a.deck_dir, g)
+    print("merged into {}: {}".format(p, ", ".join(changed) or "nothing changed"))
+    print("next: `{} check {}` (shape) — then the gate itself.".format(_SELF, shlex.quote(str(a.deck_dir))))
     return 0
 
 
@@ -764,6 +1042,19 @@ def main(argv=None):
     p.add_argument("--ask", action="store_true", help="print the questions even if all are answered")
     p.add_argument("--lang", choices=sorted(INTERVIEW_QUESTIONS), help="the USER's language")
     p.set_defaults(fn=_cmd_interview)
+
+    p = sub.add_parser("picks", help="record ONE auto-mode interview.picks row, validated before it is written.")
+    p.add_argument("deck_dir")
+    p.add_argument("--set", metavar="AXIS=VALUE", help="one of: " + " · ".join(dpk.AXES))
+    p.add_argument("--source", help=" | ".join(dpk.SOURCES))
+    p.add_argument("--basis", help="what in the request or the material supports a decided pick")
+    p.add_argument("--alternative", help="audience · purpose · template: what else was plausible and why it lost")
+    p.set_defaults(fn=_cmd_picks)
+
+    p = sub.add_parser("merge", help="deep-merge a plan's gate fragment (a JSON object) into the record.")
+    p.add_argument("deck_dir")
+    p.add_argument("fragment")
+    p.set_defaults(fn=_cmd_merge)
 
     p = sub.add_parser("check", help="report EVERY shape problem at once (never opens the pptx).")
     p.add_argument("deck_dir")

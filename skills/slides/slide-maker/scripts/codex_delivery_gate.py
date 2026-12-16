@@ -101,6 +101,17 @@ STRUCTURAL_ROLES = frozenset((
     "cover", "agenda", "divider", "closing", "section", "thanks", "qa",
     "封面", "目录", "分隔", "收尾", "结尾", "致谢", "问答"))
 
+def _picks_template() -> list[dict[str, str]]:
+    """One `interview.picks` row per axis — delegated_picks owns the axes and the rows."""
+    import delegated_picks as _dp
+    return _dp.template_rows()
+
+
+def _arc_candidates() -> list[dict[str, Any]]:
+    import arc_divergence as _ad
+    return _ad.template_candidates()
+
+
 TEMPLATE = {
     "schema": SCHEMA,
     "runtime": "codex",
@@ -132,20 +143,18 @@ TEMPLATE = {
         # Delete this key on a SUPERVISED deck — a run where the user answered Step 0 records
         # nothing extra. One row per axis: angle · audience · purpose · template · language ·
         # goal · density · length · style · builds.
-        "picks": [
-            {"axis": "angle", "source": "genre-default|stated", "value": "<which deck this is>"},
-            {"axis": "audience", "source": "delegated", "value": "<who>",
-             "basis": "<what in the REQUEST or the MATERIAL points at this>",
-             "alternative": "<what else was plausible, and the clause that lost it>"},
-            # 🔴 The template row is what `check_template_profile` binds on. A DESIGNED registry
-            # template has no .pptx and therefore no layout fingerprint, so a deck that declared
-            # one and then built in stock colours binds to nothing and reads as NOT CHECKED —
-            # this row is the only thing that catches it. Use the registered name.
-            {"axis": "template", "source": "stated", "value": "<registered name | none>",
-             "basis": "<what in the REQUEST or the MATERIAL points at this>",
-             "alternative": "<what else was plausible, and the clause that lost it>"},
-        ],
+        # 🔴 The template row is what `check_template_profile` binds on. A DESIGNED registry
+        # template has no .pptx and therefore no layout fingerprint, so a deck that declared one and
+        # then built in stock colours binds to nothing and reads as NOT CHECKED — that row is the
+        # only thing that catches it. Use the registered name. Every axis is shown: a runtime
+        # filling this copies its SHAPE, and three example rows under a comment naming ten is how
+        # the other seven went missing.
+        "picks": _picks_template(),
     },
+    # A company / lab / product deck built from a CONFIRMED brand kit (`brand_kit.py confirm`):
+    # {"file": "brand.json"} — check_brand holds the built deck to its colours, faces and logo rule.
+    # null for a deck without a brand kit (no brand gate).
+    "brand": None,
     "content": {
         # A talk's slot, in minutes — check_talk_time compares the built deck's speaker notes
         # against it. null for a deck that will be read rather than presented.
@@ -198,6 +207,16 @@ TEMPLATE = {
                 "in_deck": "absent | stated as open on slide N",
             },
         ],
+        # Results in the material that WEAKEN the deck's claims. Advisory: printed, never an error.
+        # [] = swept, nothing found (scripts/counter_evidence.py).
+        "counter_evidence": [
+            {
+                "claim": "<the deck claim it weakens>",
+                "evidence": "<what the material shows against it>",
+                "source": "<where — table / figure / page / file:line>",
+                "in_deck": "<shown on slide N | omitted — why it does not change the conclusion>",
+            },
+        ],
         "slides": [
             {
                 "slide": 1,
@@ -226,6 +245,18 @@ TEMPLATE = {
                 "verified": True,
             }
         ],
+        # EVERY NUMBER on the final slides is traced to the `provided` sources above
+        # (scripts/source_check.py). A number not written verbatim in them needs one row saying how
+        # it was reached — the gate re-checks each:
+        #   {"value": "1.2万", "slide": 3, "source_value": "12,345"}           rounded / re-unit
+        #   {"value": "38.2", "slide": 4, "source_value": "38,200,000", "unit": "M"}  chart in $M
+        #   {"value": "17.6%", "slide": 3, "derived": "(12345-10500)/10500*100"}
+        #   {"value": "57", "slide": 2, "from_image": "volunteers.png (top table)"}
+        #   {"value": "2026", "slide": 7, "not_a_claim": "<why it is not a claim>"}
+        "numbers": [],
+        # One row per `source_check.py material` finding (a total that is not the sum of its rows,
+        # shares off 100%, two versions of one table disagreeing): which value is right, who said so.
+        "material_check": [],
         # THE ARC COMPETITION. This record bound the DESIGN competition (design.direction, with a
         # hashed directions.html) and recorded nothing about the CONTENT one — backwards, by the
         # skill's own reckoning: a wrong form costs one slide, a wrong arc costs the design plan and
@@ -239,20 +270,7 @@ TEMPLATE = {
             # descriptive string and the gate then AttributeError'd on str.get). The `<…>` fields
             # are placeholders and the gate REFUSES them until filled — a filled competition is the
             # work, not a formality. `python3 scripts/arc_divergence.py --template` prints the shape.
-            "candidates": [
-                {"name": "<label-A>", "shape": "problem-turn-evidence",
-                 "roles": ["problem", "evidence", "conclusion"],
-                 "audience_question": "<the question this room is actually asking>",
-                 "objection": "<the objection this arc pre-empts>",
-                 "closing_ask": "<what the room should do or believe>",
-                 "evidence": ["<claim-ledger id>", "<claim-ledger id>"]},
-                {"name": "<label-B>", "shape": "recommendation-first",
-                 "roles": ["conclusion", "evidence", "roadmap"],
-                 "audience_question": "<a DIFFERENT question>",
-                 "objection": "<a DIFFERENT objection>",
-                 "closing_ask": "<a DIFFERENT ask>",
-                 "evidence": ["<claim-ledger id>", "<claim-ledger id>"]},
-            ],
+            "candidates": _arc_candidates(),   # every field arc_divergence.py reads, from it
             "rejected": [
                 {"name": "<label-B>", "why_lost": "<one clause>"},
             ],
@@ -622,8 +640,19 @@ def _icon_category_source() -> Any:
     return module
 
 
+_RD = None
+
+
+def _render_deck():
+    """render_deck.py, loaded once — for the checks this gate runs with the shared path's own code."""
+    global _RD
+    if _RD is None:
+        _RD = _icon_category_source()
+    return _RD
+
+
 try:
-    ICON_NONE_CATEGORIES = tuple(_icon_category_source()._ICON_NONE_CATEGORIES)
+    ICON_NONE_CATEGORIES = tuple(_render_deck()._ICON_NONE_CATEGORIES)
 except Exception:      # a floor that cannot be loaded must not silently become no floor
     ICON_NONE_CATEGORIES = ("motif-dominant", "editorial-register", "tiny-deck",
                             "template-locked", "user-declined")
@@ -963,6 +992,77 @@ def check_render_selfcheck(
     if expected_slides and set(seen) != expected_slides:
         errors.append("render_selfcheck.slides must carry one verdict for every slide "
                       "(a slide with no verdict is a slide nobody looked at)")
+
+
+def attestation_faults(declared_zones: set, declared_icons: set, hotspot_checks: list, icon_checks: list) -> list[str]:
+    """The design review's probe rows must attest every declared zone and icon. A refusal names the
+    ids still missing and the exact row that attests one — a docs-only run spent seven gate runs
+    guessing the shape from "did not attest every declared icon" alone."""
+    def _ok(rows):
+        return {row.get("id") for row in rows
+                if isinstance(row, dict) and row.get("result") == "pass"
+                and isinstance(row.get("observed"), str) and len(row["observed"].strip()) >= 12}
+    out = []
+    zones = sorted(declared_zones - _ok(hotspot_checks))
+    icons = sorted(declared_icons - _ok(icon_checks))
+    if zones:
+        out.append("design critic did not visually attest every declared local hotspot — missing: {}. "
+                   "Add to the design (or fast-tier general) review's probes.hotspot_checks one row each: "
+                   '{{"id": "<zone id from visual-contract.json>", "result": "pass", "observed": "<what '
+                   'the pixels show there, 12+ characters>"}}'.format(", ".join(zones[:8])))
+    if icons:
+        out.append("design critic did not attest every declared icon's semantic fit — missing: {}. "
+                   "Add to the design (or fast-tier general) review's probes.icon_checks one row each: "
+                   '{{"id": "<icon id from visual-contract.json>", "result": "pass", "observed": "<what '
+                   'the icon depicts and why it fits this content, 12+ characters>"}}'.format(", ".join(icons[:8])))
+    return out
+
+
+def reviewer_faults(reviewer: dict[str, Any], waived: bool) -> list[str]:
+    """The critic's provenance must be TRUE. An isolated or human reviewer saw the deck with a fresh
+    context; a self-review cannot have one, and is allowed only under a `critic-independence` waiver.
+    (The gate once demanded fresh_context: true of every reviewer while allowing self-review — so a
+    runtime with no subagents had to write a false record to pass.)"""
+    out = []
+    origin = reviewer.get("origin")
+    if origin not in {"isolated", "human", "self-review"}:
+        out.append("reviewer.origin must be isolated, human, or self-review")
+    ident = reviewer.get("identity")
+    if not isinstance(ident, str) or len(ident.strip()) < 3:
+        out.append("reviewer.identity must name who reviewed (at least 3 characters)")
+    fresh = reviewer.get("fresh_context")
+    if origin in {"isolated", "human"} and fresh is not True:
+        out.append("reviewer.fresh_context must be true for an {} reviewer — one who saw the deck "
+                   "without the build conversation".format(origin))
+    if origin == "self-review":
+        if fresh is not False:
+            out.append("reviewer.fresh_context must be false for a self-review — the builder reviewing "
+                       "its own deck has the build context; record that truthfully")
+        if not waived:
+            out.append("reviewer is self-review; record a critic-independence waiver (waivers[]: "
+                       '{"kind": "critic-independence", "lens": "<content|design|general>", '
+                       '"reason": "<why no independent reviewer — at least 12 characters>"}) '
+                       "and report it as self-audit, never as independent consent")
+    return out
+
+
+def check_source_trace(evidence: dict[str, Any], root: Path, deck_path: Path | None, errors: list[str]) -> None:
+    """THE USER'S OWN MATERIAL, number by number — the same rules as `render_deck.py --gate-check`
+    (scripts/source_check.py owns both). Every number on the final slides must trace to the
+    `provided` sources, or to a re-checked `content.numbers` row; the provided files are checked
+    against themselves, and each finding needs a `content.material_check` resolution. A web claim in
+    the claim ledger (its source a URL) traces the numbers it states."""
+    content = evidence.get("content")
+    if not isinstance(content, dict) or deck_path is None:
+        return
+    paths = [s.get("path") for s in (content.get("sources") or [])
+             if isinstance(s, dict) and s.get("kind") == "provided" and isinstance(s.get("path"), str)]
+    web = [str(c.get("claim") or "") for c in (content.get("claim_ledger") or [])
+           if isinstance(c, dict) and _re.match(r"(?i)^https?://", str(c.get("source") or ""))]
+    import source_check as _sc
+    faults, _line = _sc.gate_faults(content, str(root), str(deck_path), web_claims=web, source_paths=paths)
+    for f in faults:
+        errors.append("source trace: " + f)
 
 
 def check_content(
@@ -1388,6 +1488,106 @@ def check_register_guard(evidence: dict[str, Any], deck_path: Path | None,
         errors.append("{}: {}".format(code.upper(), msg.replace("\n", " ")))
 
 
+def check_design_plan(evidence: dict[str, Any], root: Path, deck_path: Path | None,
+                      errors: list[str]) -> None:
+    """The art director's plan held against the BUILT deck, and the machine look — the SAME functions
+    `render_deck.py --gate-check` calls, so the two hand-off gates ask one question of one piece of code.
+    Until 2026-12-14 none of this reached the Codex path: the world/camera plan line, the hero page, the
+    light/dark pacing and the MACHINE LOOK block were enforced on one runtime only, and check_gate_parity
+    could not see it because none of them is a `_gate_section`. The plan is recorded with
+    `design_plan_record.py <plan.md> --deck <deck-dir> …` into the deck's shared `.deck-gates.json`."""
+    if deck_path is None:
+        return
+    import design_plan_record as _dpr
+    from preflight_check import check_design_tells
+    deck_dir = deck_path.parent
+    gates: dict[str, Any] = {}
+    for d in dict.fromkeys((root, deck_dir)):
+        gp = d / _dpr.GATES
+        if gp.is_file():
+            try:
+                gates = json.loads(gp.read_text(encoding="utf-8"))
+            except ValueError as e:
+                errors.append("design plan: {} is not valid JSON ({})".format(gp, e))
+                return
+            deck_dir = d
+            break
+    design = gates.get("design_plan") if isinstance(gates.get("design_plan"), dict) else {}
+    if design.get("waived"):            # the shared path's design-plan waiver skips this block there too
+        print("[gate] design plan WAIVED — {}".format(str(design["waived"])[:150]))
+        return
+    faults = _dpr.gate_faults(design, str(deck_dir))
+    if not faults:
+        pf = design["plan_file"]
+        render = str(deck_dir / "render")
+        faults = (_dpr.ground_faults(pf.get("grounds") or {}, render)
+                  + _dpr.hero_faults(pf.get("hero") or {}, str(deck_path))
+                  + _dpr.hero_colour_faults(pf.get("hero") or {}, render)
+                  + _dpr.headline_faults(pf.get("headlines") or {}, str(deck_path))
+                  + _dpr.world_faults(pf.get("world") or {}, str(deck_path)))
+        # a plan waived `no-dispatch-on-host` while an ISOLATED critic reviewed this deck: the host could
+        # dispatch (a self-review is what a no-dispatch host legitimately has, so only isolated counts)
+        isolated = []
+        for c in evidence.get("critics") or []:
+            try:
+                rv = load_json(root / str(c.get("review")))
+            except Exception:
+                continue
+            if isinstance(rv.get("reviewer"), dict) and rv["reviewer"].get("origin") == "isolated":
+                isolated.append(c.get("lens"))
+        dc = _dpr.dispatch_contradiction(pf, {"reviews": isolated})
+        if dc:
+            faults.append(dc)
+    if faults and not design.get("plan_file"):
+        faults[0] += (" — a host that cannot dispatch records the plan it wrote itself: --waived \"<why>\" "
+                      "--category no-dispatch-on-host (agents/slide-design.md is still the spec it follows)")
+    errors.extend("design plan: " + f for f in faults)
+    from pptx import Presentation
+    status, text = check_design_tells(Presentation(str(deck_path)))
+    if status != "PASS":
+        kept = [k.get("kept") for k in (design.get("machine_look"),
+                                        (evidence.get("design") or {}).get("machine_look"))
+                if isinstance(k, dict)]
+        why = next((str(k).strip() for k in kept if str(k or "").strip()), "")
+        if reason_width(why) < 24:
+            errors.append("MACHINE LOOK on the built deck — fix it on the slides, or keep it on purpose with "
+                          "a written reason, design.machine_look.kept in the evidence: " + text)
+    # FORM REACH — the same report and the same bar as the shared path: never the NUMBER, only the absence
+    # of a decision. A deck mostly raw box/text records why (design.form_reach.waived).
+    rd = _render_deck()
+    low = rd._report_form_reach(str(deck_path))
+    if low is not None:
+        fr = (evidence.get("design") or {}).get("form_reach")
+        if reason_width(str((fr or {}).get("waived") or "").strip() if isinstance(fr, dict) else "") < 24:
+            errors.append("form reach is {} of {} named components and the rest of {} is raw box/text, with no "
+                          "recorded reason — look once (`python3 scripts/sigs.py --list`), then build the "
+                          "component or record why the hand-rolled form is right: design.form_reach.waived"
+                          .format(len(low["forms"]), low["total"], low["script"]))
+
+
+def check_density(evidence: dict[str, Any], deck_path: Path | None, errors: list[str]) -> None:
+    """The shared path's `density` section, through its own code (render_deck._density_stats)."""
+    if deck_path is None:
+        return
+    import design_plan_record as _dpr
+    rd = _render_deck()
+    # DENSITY — the shared text budget (lint_deck's reading load): a third of the slides over it blocks,
+    # and only the USER's own text-heavy choice waives it (design_plan_record.density_waiver_allowed).
+    delivery = evidence.get("delivery", "presented")
+    if delivery in ("presented", "selfread"):
+        over, total, median = rd._density_stats(str(deck_path), budget=70 if delivery == "presented" else 120)
+        if total and over * 3 > total:
+            ok, why_not = _dpr.density_waiver_allowed(evidence)
+            if not (waived(evidence, "density") and ok):
+                errors.append("density: {} of {} slides are over the {} text budget (median {} words a slide; aim "
+                              "~40) — the sentences belong in the speaker notes{}".format(
+                                  over, total, delivery, median,
+                                  "; the density waiver does not apply: " + why_not
+                                  if waived(evidence, "density") else
+                                  " (a deck the USER asked to be text-heavy records "
+                                  '{"kind": "density", "reason": "<their words>"} in waivers)'))
+
+
 def check_direction_applied(evidence: dict[str, Any], deck_path: Path | None,
                            errors: list[str]) -> None:
     """The picked direction vs the built deck — same module as the shared path.
@@ -1750,6 +1950,47 @@ def check_image_series(evidence: dict[str, Any], deck_path: Path | None,
             print(f"  [--] image series: {code}: {why}")
 
 
+def check_brand(evidence: dict[str, Any], deck_path: Path | None,
+                errors: list[str]) -> None:
+    """A deck recording a confirmed brand kit must be BUILT in it — same module as
+    `render_deck.py --gate-check` (`brand_kit.gate`). The record is a top-level
+    `"brand": {"file": "brand.json"}` (or a categorised waiver); no section -> no brand gate."""
+    if deck_path is None:
+        return
+    try:
+        import importlib.util
+        path = Path(__file__).with_name("brand_kit.py")
+        spec = importlib.util.spec_from_file_location("slide_maker_brand_kit", path)
+        if spec is None or spec.loader is None:
+            raise RuntimeError("could not load brand_kit.py")
+        bkit = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(bkit)
+    except Exception as exc:
+        not_checked(f"  [--] BRAND NOT CHECKED — {exc.__class__.__name__}: {exc} (not the same as clean)")
+        return
+    if bkit.recorded_brand(evidence) is None:
+        not_checked("  [--] brand NOT CHECKED — no `brand` section (a deck without a brand kit)")
+        return
+    try:
+        findings, facts, waived = bkit.gate(str(deck_path), evidence, str(deck_path.resolve().parent))
+    except Exception as exc:
+        not_checked(f"  [--] brand NOT CHECKED — {exc} (not clean)")
+        return
+    if waived:
+        print(f"  [--] brand WAIVED — {waived}")
+        return
+    if not findings:
+        print("  [ok] brand: on-brand — {} colour use(s) read, logo {}".format(
+            facts.get("colour_uses", 0), facts.get("logo", "—")))
+        return
+    for _sev, code, why in findings:
+        errors.append(
+            f"brand {code}: {why} Draw with brand_style.py's colours/faces (`brand_kit.py style`), "
+            f'or record {{"brand": {{"waived": "<which slides, whose palette, who approved>", '
+            f'"waived_category": "co-branded | user-approved-deviation | third-party-material"}}}} '
+            f"in the evidence file.")
+
+
 def check_citations(evidence: dict[str, Any], deck_path: Path | None,
                     errors: list[str]) -> None:
     """Every marker resolves, every entry is cited, and every line comes from the .bib.
@@ -2064,6 +2305,11 @@ def check_design(
             for key in ("background", "markers", "page"):
                 require_string(generates.get(key), f"design.motif_generates.{key}", errors, minimum=4)
     require_string(design.get("signature_move"), "design.signature_move", errors, minimum=12)
+    _sm = " ".join(str(design.get("signature_move") or "").lower().split())
+    if any(_sm == c or _sm.rstrip(".") == c for c in _render_deck().SAFE_CATALOGUE):
+        errors.append("design.signature_move is {!r} — the skill names that as the SAFE CATALOGUE (with a big "
+                      "number, a nice gradient, a full-bleed photo), not a signature move: name the ONE "
+                      "aesthetic risk a template would not take".format(_sm))
 
     # IMAGE PROVENANCE — the same contract render_deck.py enforces, run through the same module so
     # the two runtimes cannot drift apart on what an honest image row looks like.
@@ -2653,14 +2899,8 @@ def check_critics(
         if not isinstance(reviewer, dict):
             errors.append(f"{label} must record reviewer provenance (isolated, human, or self-review)")
         else:
-            origin = reviewer.get("origin")
-            if origin not in {"isolated", "human", "self-review"}:
-                errors.append(f"{label}.reviewer.origin must be isolated, human, or self-review")
-            require_string(reviewer.get("identity"), f"{label}.reviewer.identity", errors, minimum=3)
-            if reviewer.get("fresh_context") is not True:
-                errors.append(f"{label}.reviewer.fresh_context must be true")
-            if origin == "self-review" and not waived(evidence, "critic-independence", lens=lens):
-                errors.append(f"{label} is self-review; record a critic-independence waiver instead of claiming independent consent")
+            for f in reviewer_faults(reviewer, waived(evidence, "critic-independence", lens=lens)):
+                errors.append(f"{label}.{f}")
         for issue in validator.validate_critic(review):
             errors.append(f"{label} invalid critic schema: {issue}")
         coverage = review.get("coverage", {})
@@ -2789,18 +3029,7 @@ def check_visual_contract(
     probes = design_review.get("probes", {}) if isinstance(design_review, dict) else {}
     hotspot_checks = probes.get("hotspot_checks", []) if isinstance(probes, dict) else []
     icon_checks = probes.get("icon_checks", []) if isinstance(probes, dict) else []
-    checked_zones = {
-        row.get("id") for row in hotspot_checks
-        if isinstance(row, dict) and row.get("result") == "pass" and isinstance(row.get("observed"), str) and len(row["observed"].strip()) >= 12
-    }
-    checked_icons = {
-        row.get("id") for row in icon_checks
-        if isinstance(row, dict) and row.get("result") == "pass" and isinstance(row.get("observed"), str) and len(row["observed"].strip()) >= 12
-    }
-    if not declared_zones.issubset(checked_zones):
-        errors.append("design critic did not visually attest every declared local hotspot")
-    if not declared_icons.issubset(checked_icons):
-        errors.append("design critic did not attest every declared icon's semantic fit")
+    errors.extend(attestation_faults(declared_zones, declared_icons, hotspot_checks, icon_checks))
 
 
 def evaluate(
@@ -2839,6 +3068,7 @@ def evaluate(
     check_lint(lint, delivery, evidence, errors)
     if expected_slides:
         check_content(evidence, root, expected_slides, errors)
+        check_source_trace(evidence, root, deck_path, errors)
         check_render_selfcheck(evidence, expected_slides, errors)
         design_rows = check_design(evidence, root, expected_slides, deck_hash, errors)
         build_script, calls = check_build(evidence, root, supplied_script, errors)
@@ -2861,6 +3091,7 @@ def evaluate(
         check_image_series(evidence, deck_path, errors)
         check_visual_language(evidence, deck_path, errors)
         check_citations(evidence, deck_path, errors)
+        check_brand(evidence, deck_path, errors)
         check_register_pixels(evidence, deck_path, errors)
         # DECLARED -> OBEYED. The two lines above read the source and the colour;
         # this reads whether the register's own prohibitions were respected.
@@ -2873,6 +3104,9 @@ def evaluate(
         note_register_kit(evidence, deck_path, build_script)
         # ...and the direction the user PICKED must be the deck that shipped.
         check_direction_applied(evidence, deck_path, errors)
+        # ...and the art director's plan (world, hero, grounds, headlines) is the deck that was built.
+        check_design_plan(evidence, root, deck_path, errors)
+        check_density(evidence, deck_path, errors)
         audited_components = components
         if build_script is not None and deck_path is not None:
             recomputed = recompute_component_audit(build_script, deck_path, errors)
@@ -2918,6 +3152,14 @@ def main() -> int:
         return 2
     errors = evaluate(lint, components, args.build_script, evidence, args.evidence.parent)
     print_coverage_ledger()
+    # Advisory lines: printed on PASS and BLOCKED alike, never counted as errors.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import counter_evidence as _ce
+    _content = evidence.get("content") if isinstance(evidence, dict) else None
+    for _m in _ce.notes(_content):
+        print("  [warn] COUNTER-EVIDENCE (advisory): " + _m)
+    if _ce.summary(_content):
+        print("  [ok] " + _ce.summary(_content))
     if errors:
         # Numbered `[i/n]` and totalled again at the end: a bare `- ` list read through `tail`
         # shows some errors with no hint that more exist, which turns one batched report into a
@@ -2929,6 +3171,15 @@ def main() -> int:
         print(f"{n} error(s) above — fix them in ONE pass, then re-run.")
         return 1
     print("CODEX DELIVERY GATE: PASS")
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import progress
+        for _d in (args.build_script.resolve().parent, args.evidence.resolve().parent):
+            if progress.in_run(str(_d)):
+                progress.announce(str(_d), "done")
+                break
+    except Exception:
+        pass
     if args.receipt:
         try:
             write_receipt(args.receipt, evidence_path=args.evidence, build_script=args.build_script, evidence=evidence)

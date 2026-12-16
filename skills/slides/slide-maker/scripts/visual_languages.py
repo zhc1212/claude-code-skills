@@ -31,230 +31,34 @@ sys.path.insert(0, str(HERE))
 import deckkit as dk  # noqa: E402
 import register_surface as rs  # noqa: E402
 from pptx.enum.shapes import MSO_SHAPE  # noqa: E402
+from pptx.enum.text import MSO_ANCHOR  # noqa: E402
 
 EA_FACES = dk.EA_FACES   # one table, in deckkit; the "win" faces: Microsoft's documented defaults — unverified here
 
-LANGS = {
-    "editorial": {
-        "palette": {"ground": "F4EFE6", "ink": "1C1A17", "mute": "6B655C", "panel": "EAE3D6",
-                    "accents": ["B23A28", "1F4E79"], "text_accents": ["9E2F20", "1F4E79"]},
-        "fonts": {"both": {"display": "Georgia", "body": "Arial", "numeral": "Arial Black"},
-                  "mac": {"display": "Didot", "body": "Helvetica Neue", "numeral": "Helvetica Neue"}},
-        "ea": {"display": "serif", "body": "sans"}, "grain": 3, "frames": ["rect", "arch"],
-        "forbids": ("confetti",), "cover": "full-bleed-type", "skeleton": "split"},
-    "soft": {
-        "palette": {"ground": "F7EFE6", "ink": "2E2A27", "mute": "6E625A", "panel": "F0E2D6",
-                    "accents": ["E8A88F", "9DB8A0", "B9A6D3"], "text_accents": ["8E4430", "3F5E45", "5A4780"]},
-        "fonts": {"both": {"display": "Trebuchet MS", "body": "Trebuchet MS", "numeral": "Trebuchet MS"},
-                  "mac": {"display": "Arial Rounded MT Bold", "body": "Avenir Next", "numeral": "Arial Rounded MT Bold"}},
-        "ea": {"display": "sans", "body": "sans"}, "grain": 0, "frames": ["arch", "ellipse", "blob"],
-        "forbids": (), "cover": "split-vertical", "skeleton": "island"},
-    "collage": {
-        "palette": {"ground": "EFE6D2", "ink": "1E1B18", "mute": "5F574C", "panel": "FFFFFF",
-                    "accents": ["F2C230", "E4572E", "2E86AB"], "text_accents": ["7A5A00", "A83A14", "1D5A75"]},
-        "fonts": {"both": {"display": "Impact", "body": "Arial", "numeral": "Impact"},
-                  "mac": {"display": "Impact", "body": "Avenir Next", "numeral": "Impact", "hand": "Bradley Hand"}},
-        "ea": {"display": "sans", "body": "sans"}, "ea_heavy": True, "grain": 6, "frames": ["rect"],
-        "forbids": (), "cover": "low-left", "skeleton": "band"},
-    "storybook": {
-        "palette": {"ground": "F6F1E3", "ink": "2F3A2A", "mute": "5E6352", "panel": "EFE7D2",
-                    "accents": ["E2734B", "7FA35B", "F2C14E"], "text_accents": ["9A3F1E", "46612F", "7A5C0E"]},
-        "fonts": {"both": {"display": "Georgia", "body": "Georgia", "numeral": "Times New Roman"},
-                  "mac": {"display": "Baskerville", "body": "Georgia", "numeral": "Times New Roman"}},
-        "ea": {"display": "serif", "body": "serif"}, "grain": 5, "frames": ["feather"],
-        "forbids": ("confetti",), "cover": "centred", "skeleton": "statement"},
-    # ── NATIVE languages (P3): drawn, no pictures needed; compositions in vl_native.py ──
-    "ink": {
-        "palette": {"ground": "F1ECE1", "ink": "1D1C1A", "mute": "645C51", "panel": "E8E1D2",
-                    "accents": ["B0362A"], "text_accents": ["A3322A"], "sun": "B0362A"},
-        "fonts": {"both": {"display": "Georgia", "body": "Georgia", "numeral": "Times New Roman"},
-                  "mac": {"display": "Baskerville", "body": "Georgia", "numeral": "Times New Roman"}},
-        "ea": {"display": "serif", "body": "serif"}, "grain": 4, "frames": ["feather"],
-        "forbids": ("confetti",), "cover": "split-vertical", "skeleton": "rail"},
-    "poster": {
-        "palette": {"ground": "1F3BFF", "ink": "F3F0E8", "mute": "F3F0E8", "panel": "141414",
-                    "accents": ["D7FF3B", "FF4B1F", "141414"], "text_accents": ["D7FF3B", "F3F0E8"]},
-        "fonts": {"both": {"display": "Impact", "body": "Arial", "numeral": "Impact", "mono": "Courier New"},
-                  "mac": {"display": "Impact", "body": "Helvetica Neue", "numeral": "Impact", "mono": "Courier New"}},
-        "ea": {"display": "sans", "body": "sans"}, "ea_heavy": True, "grain": 0, "frames": ["rect"],
-        "forbids": (), "cover": "full-bleed-type", "skeleton": "statement"},
-    "cutpaper": {
-        "palette": {"ground": "FBF2E3", "ink": "2A2733", "mute": "4A4656", "panel": "FFFFFF",
-                    "accents": ["EE8A6B", "4E8FC7", "5B3F6E", "5AA38A"], "text_accents": ["A8442D", "2F6F62"],
-                    "card_ink": "2A2733", "card_mute": "4A4656", "card_accent": "A8442D"},
-        "fonts": {"both": {"display": "Trebuchet MS", "body": "Trebuchet MS", "numeral": "Trebuchet MS"},
-                  "mac": {"display": "Avenir Next", "body": "Avenir Next", "numeral": "Avenir Next"}},
-        "ea": {"display": "sans", "body": "sans"}, "grain": 3, "frames": ["rect"],
-        "forbids": (), "cover": "low-left", "skeleton": "island"},
-    "drafting": {
-        "palette": {"ground": "F1EFE8", "ink": "1E3A5F", "mute": "3E5674", "panel": "F1EFE8",
-                    "accents": ["E2552C"], "text_accents": ["B8401A"]},
-        "fonts": {"both": {"display": "Georgia", "body": "Georgia", "numeral": "Times New Roman", "mono": "Courier New"},
-                  "mac": {"display": "Georgia", "body": "Georgia", "numeral": "Times New Roman", "mono": "Courier New"}},
-        "ea": {"display": "serif", "body": "sans"}, "grain": 0, "frames": ["rect"],
-        "forbids": ("confetti",), "cover": "low-left", "skeleton": "split"},
-    # ── NATIVE, second set (P4): compositions in vl_native2.py ──
-    "starlit": {
-        "palette": {"ground": "0B1430", "ink": "F3EBD8", "mute": "AEB6CC", "panel": "16204A",
-                    "accents": ["D9B36C"], "text_accents": ["D9B36C"], "glow": "F1D9A6"},
-        "fonts": {"both": {"display": "Georgia", "body": "Georgia", "numeral": "Times New Roman"},
-                  "mac": {"display": "Georgia", "body": "Georgia", "numeral": "Times New Roman"}},
-        "ea": {"display": "serif", "body": "serif"}, "grain": 0, "frames": ["ellipse"],
-        "forbids": ("confetti",), "cover": "centred", "skeleton": "statement"},
-    "broadsheet": {
-        "palette": {"ground": "F2EEE5", "ink": "141414", "mute": "4A4744", "panel": "E6E0D3",
-                    "accents": ["A32018"], "text_accents": ["A32018"]},
-        "fonts": {"both": {"display": "Times New Roman", "body": "Georgia", "numeral": "Times New Roman", "meta": "Arial"},
-                  "mac": {"display": "Times New Roman", "body": "Georgia", "numeral": "Times New Roman", "meta": "Arial"}},
-        "ea": {"display": "serif", "body": "serif"}, "grain": 4, "frames": ["rect"],
-        "forbids": ("confetti",), "cover": "full-bleed-type", "skeleton": "split"},
-    "journal": {
-        "palette": {"ground": "FBFAF6", "ink": "1B1B1B", "mute": "5A5A55", "panel": "F1EFE7",
-                    "accents": ["1F5C46"], "text_accents": ["1F5C46"]},
-        "fonts": {"both": {"display": "Georgia", "body": "Georgia", "numeral": "Times New Roman", "meta": "Arial"},
-                  "mac": {"display": "Georgia", "body": "Georgia", "numeral": "Times New Roman", "meta": "Arial"}},
-        "ea": {"display": "serif", "body": "serif"}, "grain": 0, "frames": ["rect"],
-        "forbids": ("confetti",), "cover": "low-left", "skeleton": "rail"},
-    "tally": {
-        "palette": {"ground": "FFFFFF", "ink": "0E0E10", "mute": "5A5F6B", "panel": "F4F6FA",
-                    "accents": ["2438F0", "C6F432"], "text_accents": ["2438F0"],
-                    "lime": "C6F432", "chip_ink": "0E0E10", "grid_ink": "1E2A60", "track": "E7EAF1"},
-        "fonts": {"both": {"display": "Arial Black", "body": "Arial", "numeral": "Arial Black"},
-                  "mac": {"display": "Arial Black", "body": "Helvetica Neue", "numeral": "Arial Black"}},
-        "ea": {"display": "sans", "body": "sans"}, "ea_heavy": True, "grain": 0, "frames": ["rect"],
-        "forbids": (), "cover": "low-left", "skeleton": "split"},
-    "chalkboard": {
-        "palette": {"ground": "22392B", "ink": "F3F1EA", "mute": "C9D3C9", "panel": "2B4436",
-                    "accents": ["F2D16B", "F2A9B8", "A4CDE6"], "text_accents": ["F2D16B", "F2A9B8"],
-                    "wood": "7A4F2A", "chalk": "E8E2D2"},
-        "fonts": {"both": {"display": "Trebuchet MS", "body": "Trebuchet MS", "numeral": "Trebuchet MS"},
-                  "mac": {"display": "Chalkboard SE", "body": "Chalkboard SE", "numeral": "Chalkboard SE"}},
-        "ea": {"display": "sans", "body": "sans"}, "grain": 7, "frames": ["rect"],
-        "forbids": (), "cover": "low-left", "skeleton": "island"},
-    "interface": {
-        "palette": {"ground": "F3F4F7", "ink": "0F1115", "mute": "5B6170", "panel": "FFFFFF",
-                    "accents": ["2563EB", "16A34A", "D97706", "DC2626"], "text_accents": ["1F55E0"],
-                    "line": "E2E5EB", "soft": "F6F7FA", "drop": "DDE1E8", "primary_fill": "2563EB",
-                    "off_line": "8A91A0",
-                    "states": {"primary": "2563EB", "on": "16A34A", "pending": "D97706", "error": "DC2626"}},
-        "fonts": {"both": {"display": "Arial", "body": "Arial", "numeral": "Arial"},
-                  "mac": {"display": "Helvetica Neue", "body": "Helvetica Neue", "numeral": "Helvetica Neue"}},
-        "ea": {"display": "sans", "body": "sans"}, "grain": 0, "frames": ["rect"],
-        "forbids": ("confetti",), "cover": "low-left", "skeleton": "island"},
-    "wayfinding": {
-        "palette": {"ground": "F6F5F1", "ink": "16191E", "mute": "5A6070", "panel": "ECEAE3",
-                    "accents": ["D7262E", "0071BC", "00954C", "F2B705", "8E4FA1"], "text_accents": ["1B2A41"],
-                    "lines": ["D7262E", "0071BC", "00954C", "F2B705", "8E4FA1"],
-                    "sign": "1B2A41", "sign_ink": "FFFFFF", "sign_mute": "B9C3D4", "edge": "F2B705",
-                    "board": "0B0D10", "led": "FFB020", "board_mute": "9AA0AA",
-                    "exit": "007A3D", "exit_ink": "FFFFFF", "casing": "16191E"},
-        "fonts": {"both": {"display": "Arial", "body": "Arial", "numeral": "Arial", "board": "Courier New"},
-                  "mac": {"display": "Helvetica Neue", "body": "Helvetica Neue", "numeral": "Helvetica Neue",
-                          "board": "Menlo"}},
-        "ea": {"display": "sans", "body": "sans"}, "ea_heavy": True, "grain": 0, "frames": ["rect"],
-        "forbids": ("confetti",), "cover": "split-vertical", "skeleton": "band"},
-}
-
-# Each language's GROUNDS: its own light paper, and ONE contrast ground (user's decision, 2026-10-04). All four
-# light grounds are cream paper, and the register-pixels gate holds a deck whose ground repeats the last decks'
-# — after a run of cream decks it held every language. Every text ink passes 4.5:1 on its ground AND panel.
-# The storybook contrast is a meadow-green PAPER, not a dark ground: its light watercolours would halo on dark.
-VARIANTS = {
-    "editorial": {
-        "light": {"label": "paper", "label_zh": "纸面版", "grain": 3, "palette": LANGS["editorial"]["palette"]},
-        "ink": {"label": "ink", "label_zh": "墨黑版", "grain": 3,
-                "palette": {"ground": "1B1A17", "ink": "F3EEE5", "mute": "B8B0A3", "panel": "27251F",
-                            "accents": ["D9553C", "5C8FC4"], "text_accents": ["EE7A62", "8DB4DD"]}}},
-    "soft": {
-        "light": {"label": "cream", "label_zh": "奶油版", "grain": 0, "palette": LANGS["soft"]["palette"]},
-        "dusk": {"label": "dusk", "label_zh": "暮色版", "grain": 0,
-                 "palette": {"ground": "2E2940", "ink": "F6EEE6", "mute": "CFC5D6", "panel": "3A3450",
-                             "accents": ["E8A88F", "9DB8A0", "B9A6D3"], "text_accents": ["F2B49B", "A8CFB1", "CBB8EA"]}}},
-    "collage": {
-        "light": {"label": "kraft", "label_zh": "牛皮纸版", "grain": 6, "palette": LANGS["collage"]["palette"]},
-        "slate": {"label": "slate", "label_zh": "深灰纸版", "grain": 6,
-                  "palette": {"ground": "2B2A27", "ink": "F4EEE2", "mute": "C2B9AA", "panel": "3B3934",
-                              "accents": ["F2C230", "E4572E", "2E86AB"], "text_accents": ["F2C230", "F08A64", "7CC3E3"]}}},
-    "storybook": {
-        "light": {"label": "paper", "label_zh": "纸面版", "grain": 5, "palette": LANGS["storybook"]["palette"]},
-        "meadow": {"label": "meadow", "label_zh": "草地纸版", "grain": 5,
-                   "palette": {"ground": "C3D1B5", "ink": "222E1F", "mute": "3F4B36", "panel": "D3DECA",
-                               "accents": ["E2734B", "7FA35B", "F2C14E"], "text_accents": ["772C11", "314526", "584108"]}}},
-    "ink": {
-        "light": {"label": "xuan paper", "label_zh": "宣纸版", "grain": 4, "palette": LANGS["ink"]["palette"]},
-        "night": {"label": "ink night", "label_zh": "墨夜版", "grain": 4,
-                  "palette": {"ground": "1C1B19", "ink": "E9E2D2", "mute": "A99F8F", "panel": "262421",
-                              "accents": ["B23A2C"], "text_accents": ["E07A63"], "sun": "E8DEC6"}}},
-    "poster": {
-        "light": {"label": "colour fields", "label_zh": "色场版", "grain": 0, "palette": LANGS["poster"]["palette"]},
-        "paper": {"label": "paper", "label_zh": "白纸版", "grain": 0,
-                  "palette": {"ground": "F3F0E8", "ink": "141414", "mute": "141414", "panel": "E4DFD3",
-                              "accents": ["1F3BFF", "FF4B1F"], "text_accents": ["1F3BFF", "141414"]}}},
-    "cutpaper": {
-        "light": {"label": "day", "label_zh": "白天版", "grain": 3, "palette": LANGS["cutpaper"]["palette"]},
-        "night": {"label": "paper night", "label_zh": "纸夜版", "grain": 3,
-                  "palette": {"ground": "1D2742", "ink": "F2EEE4", "mute": "C6C9D6", "panel": "30406A",
-                              "accents": ["EE8A6B", "4E8FC7", "5B3F6E", "467E7A"], "text_accents": ["F2A285", "A8D5C4"],
-                              "card_ink": "2A2733", "card_mute": "4A4656", "card_accent": "A8442D"}}},
-    "drafting": {
-        "light": {"label": "vellum", "label_zh": "硫酸纸版", "grain": 0, "palette": LANGS["drafting"]["palette"]},
-        "cyanotype": {"label": "cyanotype", "label_zh": "晒图蓝版", "grain": 0,
-                      "palette": {"ground": "123254", "ink": "E4ECF5", "mute": "B7C5D6", "panel": "123254",
-                                  "accents": ["F27D4E"], "text_accents": ["F59A72"]}}},
-    "starlit": {
-        "light": {"label": "midnight", "label_zh": "午夜版", "grain": 0, "palette": LANGS["starlit"]["palette"]},
-        "dawn": {"label": "dawn", "label_zh": "黎明版", "grain": 0,
-                 "palette": {"ground": "22163A", "ink": "F6E9E4", "mute": "C9B7C9", "panel": "2D1F4A",
-                             "accents": ["EDB3A0"], "text_accents": ["EDB3A0"], "glow": "F7D2C2"}}},
-    "broadsheet": {
-        "light": {"label": "newsprint", "label_zh": "报纸版", "grain": 4, "palette": LANGS["broadsheet"]["palette"]},
-        "salmon": {"label": "pink paper", "label_zh": "粉报版", "grain": 4,
-                   "palette": {"ground": "FBE8D8", "ink": "1A1714", "mute": "54493F", "panel": "F3DAC6",
-                               "accents": ["0F4C81"], "text_accents": ["0F4C81"]}}},
-    "journal": {
-        "light": {"label": "paper", "label_zh": "论文白版", "grain": 0, "palette": LANGS["journal"]["palette"]},
-        "green": {"label": "title green", "label_zh": "期刊绿版", "grain": 0,
-                  "palette": {"ground": "163A2E", "ink": "F1EEE4", "mute": "BFC8BF", "panel": "1E4A3B",
-                              "accents": ["D9C27A"], "text_accents": ["D9C27A"]}}},
-    "tally": {
-        "light": {"label": "white grid", "label_zh": "白网格版", "grain": 0, "palette": LANGS["tally"]["palette"]},
-        "night": {"label": "night ledger", "label_zh": "夜间账本版", "grain": 0,
-                  "palette": {"ground": "0F1222", "ink": "F2F4FA", "mute": "A5ACC4", "panel": "1A1F38",
-                              "accents": ["7C89FF", "C6F432"], "text_accents": ["7C89FF"],
-                              "lime": "C6F432", "chip_ink": "0E0E10", "grid_ink": "8090D0", "track": "2A3150"}}},
-    "chalkboard": {
-        "light": {"label": "green board", "label_zh": "绿黑板版", "grain": 7, "palette": LANGS["chalkboard"]["palette"]},
-        "slate": {"label": "slate", "label_zh": "石板版", "grain": 7,
-                  "palette": {"ground": "25282C", "ink": "F2F1EC", "mute": "C7C9CC", "panel": "30343A",
-                              "accents": ["F2D16B", "F2A9B8", "A4CDE6"], "text_accents": ["F2D16B", "F2A9B8"],
-                              "wood": "5B4632", "chalk": "E8E2D2"}}},
-    "interface": {
-        "light": {"label": "app light", "label_zh": "浅色界面版", "grain": 0, "palette": LANGS["interface"]["palette"]},
-        "dark": {"label": "dark mode", "label_zh": "深色模式版", "grain": 0,
-                 "palette": {"ground": "0E1014", "ink": "F2F4F8", "mute": "A3AAB8", "panel": "171A21",
-                             "accents": ["5B8CFF", "2DBE6C", "F5B83D", "FF6B70"], "text_accents": ["8FB0FF"],
-                             "line": "2A2F3A", "soft": "1E222B", "drop": "07080B", "primary_fill": "2563EB",
-                             "off_line": "7A8294",
-                             "states": {"primary": "5B8CFF", "on": "2DBE6C", "pending": "F5B83D", "error": "FF6B70"}}}},
-    "wayfinding": {
-        "light": {"label": "enamel", "label_zh": "珐琅白版", "grain": 0, "palette": LANGS["wayfinding"]["palette"]},
-        "night": {"label": "navy", "label_zh": "藏青夜间版", "grain": 0,
-                  "palette": {"ground": "1B2A41", "ink": "F2F4F8", "mute": "B9C3D4", "panel": "22344F",
-                              "accents": ["E8454C", "3D9BE0", "1DB66A", "F2B705", "B07CC6"], "text_accents": ["F2B705"],
-                              "lines": ["E8454C", "3D9BE0", "1DB66A", "F2B705", "B07CC6"],
-                              "sign": "0F1A2C", "sign_ink": "FFFFFF", "sign_mute": "B9C3D4", "edge": "F2B705",
-                              "board": "0B0D10", "led": "FFB020", "board_mute": "9AA0AA",
-                              "exit": "007A3D", "exit_ink": "FFFFFF", "casing": "0F1A2C"}}},
-}
-NATIVE = ("ink", "poster", "cutpaper", "drafting", "starlit", "broadsheet", "journal", "tally", "chalkboard", "interface", "wayfinding")          # drawn, no pictures needed (vl_native.py)
+import copy as _copy
+import vl_specs as _vl_specs
+# Every language is ONE manifest, scripts/vl_specs/<name>.py, checked by scripts/vl_contract.py; the tables below are
+# built from them and keep their old names for every importer. Each language's GROUNDS: its own light paper, and ONE
+# contrast ground (user's decision, 2026-10-04). All four light grounds are cream paper, and the register-pixels gate
+# holds a deck whose ground repeats the last decks' — after a run of cream decks it held every language. Every text ink
+# passes 4.5:1 on its ground AND panel (the contract checks it). The storybook contrast is a meadow-green PAPER, not a
+# dark ground: its light watercolours would halo on dark.
+REGISTRY = _vl_specs.load()
+# the tables are COPIES (code that edits a table must not rewrite a manifest in memory), and a language's light palette
+# is ONE object shared by LANGS and VARIANTS, as before the manifests (final review)
+LANGS = {n: _copy.deepcopy(s["look"]) for n, s in REGISTRY.items()}
+VARIANTS = {n: {g: {k: (LANGS[n]["palette"] if (k == "palette" and g == "light") else _copy.deepcopy(v))
+                    for k, v in gd.items() if k not in ("dark", "roles")} for g, gd in s["grounds"].items()}
+            for n, s in REGISTRY.items()}
+NATIVE = tuple(n for n, s in REGISTRY.items() if s["kind"] == "drawn")          # drawn, no pictures needed (vl_native.py)
 # the pages on which a drawn language draws the caller's picture; image= anywhere else is refused, naming these — it
 # was dropped without a word, even a path to no file (robustness + docs audits, 2026-10-09)
-NATIVE_IMAGE_PAGES = {n: ("image_text", "quote") if n == "drafting" else ("image_text",) for n in NATIVE}
-IMAGE_LED = ("editorial", "soft", "collage", "storybook")    # built around the caller's pictures
+NATIVE_IMAGE_PAGES = {n: REGISTRY[n]["image_pages"] for n in NATIVE}
+IMAGE_LED = tuple(n for n, s in REGISTRY.items() if s["kind"] == "image-led")    # built around the caller's pictures
 # words only the CALLER can give — never invented by the kit; absent means nothing is drawn
-NATIVE_EXTRAS = {"ink": ("seal",), "poster": ("highlight",), "cutpaper": ("icons",), "drafting": ("project",), "broadsheet": ('masthead', 'edition', 'inside', 'tags'), "journal": ('running', 'authors', 'abstract', 'margin'), "tally": ('tags', 'total'), "chalkboard": ('doodle', 'ordered'), "interface": ("crumb", "status", "actions", "toggles", "tags", "total"), "wayfinding": ("line", "ordered", "interchange", "board")}
+NATIVE_EXTRAS = {n: tuple(REGISTRY[n]["extras"]) for n in NATIVE if REGISTRY[n]["extras"]}
 # the pages that DRAW each extra; on any other page it is refused, never silently dropped (non-Claude run, 2026-10-05)
-EXTRA_PAGES = {"highlight": ("cover", "section", "quote", "closing"), "icons": ("points",), "inside": ('cover',), "tags": ('points',), "authors": ('cover',), "abstract": ('cover',), "margin": ('points',), "total": ('data',), "doodle": ('cover', 'closing'), "ordered": ('points',), "actions": ("cover", "closing"), "toggles": ("cover",), "interchange": ("points",), "board": ("data",)}
+EXTRA_PAGES = {x: d["pages"] for s in REGISTRY.values() for x, d in s["extras"].items() if d["pages"] != "any"}
 _ACTIVE = {}    # language -> the ground key use() set; rs.ground()/rs.card() (no kit) follow it
 _PAL_OVERRIDE = {}   # language -> the palette of the CURRENT page, for a language whose palette changes per page (poster)
 _MEMO = {}   # language -> the last composed page's remembered extras, for ordinary pages (rs.ground has no kit)
@@ -373,13 +177,12 @@ class Kit:
     def runs(self, text, size, color=None, bold=False, role="body", italic=False):
         """The runs of one paragraph: run(), with every digit sequence inside an OLD-STYLE figure face (Georgia)
         split into a run in a lining face of the same register — "Repair café 2026" never bobs (final review,
-        2026-10-04; lining figures always). Use it for any text that may contain digits."""
+        2026-10-04; lining figures always). Use it for any text that may contain digits. The cut is
+        display_type.figure_runs, the one every measure of the flow uses (_drawn_width)."""
+        import display_type as dt
         r = self.run(text, size, color, bold, role, italic)
-        if not any(c.isdigit() for c in text) or not dk.has_oldstyle_figures(r[5]):
-            return [r]
-        lining = dk.numeral_face(r[5])
-        return [((part,) + r[1:5] + ((lining if part[0].isdigit() else r[5]),) + r[6:])
-                for part in re.split(r"(\d(?:[\d,.:/%\u2013-]*\d)?%?)", text) if part]
+        lat, figures = _run_faces(self.face(role), text)
+        return [(part,) + r[1:5] + (face,) + r[6:] for part, face in dt.figure_runs(text, lat, figures)]
 
     def new_slide(self):
         """A slide in the language: paints the language's ground (its grain, where it has one) and names the
@@ -388,8 +191,7 @@ class Kit:
         s = dk.add_slide(self.prs)
         s._element.cSld.set("name", "vl." + self.name)
         if self.grain:
-            import surfaces
-            surfaces.grain_background(s, self.P["ground"], strength=self.grain)
+            rs.grain_background(s, self.P["ground"], strength=self.grain)
         if self.name in NATIVE:                 # poster's colour field, drafting's drawing sheet
             import vl_native
             vl_native.paint_ground(self, s)
@@ -406,8 +208,13 @@ def use(name, prs, *, fonts="both", plan=None, image_dir=None, platform=None, gr
     ids. ground="light" (default), the language's contrast ground (VARIANTS[name]), or "auto": the light ground
     unless your last decks already sit on it (the look history) — then the contrast one; printed boards stay
     light. Record design_plan.visual_language = name and vl_ground (references/visual-languages.md)."""
+    if name in _vl_specs.DRAFTS:
+        raise VLNotReady("visual_languages.use(): {} is a draft — decide every FILL: in scripts/vl_specs/{} "
+                         "(python3 scripts/check_vl_contract.py {} names each one)".format(name, _vl_specs.DRAFTS[name], name))
     if name not in LANGS:
         raise KeyError("visual_languages.use(): unknown language {!r} — one of {}".format(name, sorted(LANGS)))
+    if not ready(name):
+        raise VLNotReady("visual_languages.use(): " + _UNREADY[name])
     if fonts not in ("both", "mac"):
         raise ValueError("visual_languages.use(): fonts must be 'both' (macOS + Windows faces) or 'mac', got {!r}".format(fonts))
     if ground == "auto":
@@ -439,6 +246,13 @@ def use(name, prs, *, fonts="both", plan=None, image_dir=None, platform=None, gr
                    eafont=EA_FACES["han"][k.L["ea"]["body"]][k.platform],
                    eadisplay=EA_FACES["han"][k.L["ea"]["display"]][k.platform])
     dk.set_ground(_hex(p["ground"]))
+    r = REGISTRY[name]["grounds"][ground]["roles"]
+    dk.set_theme({"ground": p["ground"], "ink": p["ink"], "mute": p["mute"], "card": r["card"], "card_ink": r["card_ink"],
+                  "rule": r["rule"], "axis": p["mute"], "track": r["rule"], "on_accent": r["on_accent"],
+                  "highlight": r["highlight"], "series": list(r["series"]),
+                  "dark": REGISTRY[name]["grounds"][ground]["dark"],
+                  "skin": dict(REGISTRY[name]["skin"]),
+                  "floor": min(t[5] for t in REGISTRY[name]["type"].values() if isinstance(t, tuple))})
     dk.HANG_PUNCT = dk.deck_hangs_punct(prs)     # CJK line ends follow what THIS deck declares
     return k
 
@@ -539,12 +353,21 @@ def _ground_chalkboard(slide, role, index):
 def _ground_interface(slide, role, index):
     """An ordinary page in the interface language is a window: the content rect is inside it, below its bar."""
     import vl_native3
-    return vl_native3.ordinary_window(slide)
+    return _as_reference(vl_native3.ordinary_window(slide))
+
 
 def _ground_wayfinding(slide, role, index):
     """An ordinary page carries the sign strip; the content rect starts below it."""
     import vl_native3
-    return vl_native3.ordinary_sign(slide)
+    return _as_reference(vl_native3.ordinary_sign(slide))
+
+
+def _as_reference(rect):
+    """vl_native3 lays an ordinary page out in REAL inches (its kit's ctx); rs.ground multiplies a painter's rect by
+    the canvas scale (painters compose in reference inches), so a real-inch rect came back 1.33x on 16:9 — wider than
+    the page (found by the 2026-10-15 placement matrix)."""
+    k = rs._K[0]
+    return tuple(v / k for v in rect)
 
 def _card_for(name):
     """The language's card: its panel colour; soft is rounded, the others square."""
@@ -575,9 +398,78 @@ _card_interface = _card_for("interface")
 _card_wayfinding = _card_for("wayfinding")
 
 
+class VLNotReady(KeyError):
+    """A language whose manifest is registered but whose code is not written yet (or does not import)."""
+
+
+def _has_module(name):
+    """Does scripts/vl_langs/<name>.py (or $VL_LANGS_DIR's) exist? Read without importing it."""
+    import os
+    return (Path(os.environ.get("VL_LANGS_DIR") or HERE / "vl_langs") / (name + ".py")).is_file()
+
+
+def painter(name, role):
+    """The language's `role` painter ("ground" or "card"), by the name in its manifest: from its own
+    scripts/vl_langs/<name>.py when it has one (a language named "for" would otherwise get this module's _card_for),
+    else a function of this module. None when neither defines it."""
+    fn = REGISTRY[name]["painters"][role]
+    if _has_module(name):
+        import vl_langs
+        mod = vl_langs.load().get(name)
+        return getattr(mod, fn, None) if mod is not None else None
+    return globals().get(fn)
+
+
+_UNREADY = {}      # name -> why the language cannot be used yet (use() refuses it; check_vl_contract names it)
+_PENDING = []      # languages whose painters live in scripts/vl_langs/: registered at this module's foot (below)
+
+
+def _register(n):
+    _g, _c = painter(n, "ground"), painter(n, "card")
+    if _g is None or _c is None:
+        import vl_langs as _vll
+        if n in _vll.ERRORS:
+            _UNREADY[n] = "{}: scripts/vl_langs/{}.py does not import — {}".format(n, n, _vll.ERRORS[n])
+        else:
+            _UNREADY[n] = ("{}: its code is not written yet — write {} and {} in scripts/vl_langs/{}.py "
+                           "(references/visual-language-authoring.md; new_visual_language.py writes a first draft)"
+                           .format(n, REGISTRY[n]["painters"]["ground"], REGISTRY[n]["painters"]["card"], n))
+        return False
+    _UNREADY.pop(n, None)
+    rs.register(n, ground=_g, card=_c, forbids=LANGS[n]["forbids"], source=__file__)
+    return True
+
+
+_LAZY = set()      # languages with a scripts/vl_langs/ module not imported yet — it loads on first use (ready())
+
+
+def _lazy_painter(n, role):
+    """A stand-in for a module language's painter until its module is imported: registering the real one at import
+    time loaded every module, and through them vl_native and native_art, into decks that use only an image-led
+    language (spec §6 — measured when the first four module languages landed, 2026-10-22)."""
+    def paint(*a, **kw):
+        if not ready(n):
+            raise VLNotReady(_UNREADY[n])
+        return painter(n, role)(*a, **kw)
+    paint.__name__ = REGISTRY[n]["painters"][role]
+    return paint
+
+
+def ready(name):
+    """Is the language usable now? A module language is imported here, on first use. A language found unready while
+    its module was half-imported (vl_native imported BEFORE this module: the module's own import of vl_native
+    failed) is tried once more — by then it loads."""
+    if name in _LAZY:
+        _LAZY.discard(name)
+        return _register(name)
+    return name not in _UNREADY or _register(name)
+
+
 for _n in LANGS:
-    rs.register(_n, ground=globals()["_ground_" + _n], card=globals()["_card_" + _n],
-                forbids=LANGS[_n]["forbids"], source=__file__)
+    if not _has_module(_n) and all(REGISTRY[_n]["painters"][r] in globals() for r in ("ground", "card")):
+        _register(_n)
+    else:                  # its module imports vl_native, which reads this module's later names (HEADROOM, …):
+        _PENDING.append(_n)    # loading it here, half-way down, failed as a circular import (2026-10-16)
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -599,125 +491,7 @@ class VLImageError(ValueError):
 
 
 # field: (size_pt at a 7.5in short side, role, bold, colour key, italic, floor_pt)
-TYPE = {
-    "editorial": {"kicker": (14, "body", True, "accent", False, 10), "title": (54, "display", False, "ink", False, 28),
-                  "subtitle": (18, "body", False, "ink", False, 12), "body": (17, "body", False, "ink", False, 11),
-                  "mark": (110, "display", False, "accent", False, 40), "quote": (32, "display", False, "ink", True, 18),
-                  "attribution": (14, "body", True, "accent", False, 10), "number": (150, "numeral", True, "accent", False, 44),
-                  "label": (24, "display", False, "ink", False, 14), "note": (15, "body", False, "ink", False, 10),
-                  "caption": (12, "body", False, "ink", False, 9), "line": (20, "body", False, "ink", False, 12)},
-    "soft": {"kicker": (15, "body", True, "accent", False, 10), "title": (48, "display", True, "ink", False, 26),
-             "subtitle": (18, "body", False, "ink", False, 12), "body": (17, "body", False, "ink", False, 11),
-             "mark": (90, "display", True, "accent", False, 36), "quote": (30, "display", False, "ink", False, 17),
-             "attribution": (14, "body", True, "accent", False, 10), "number": (120, "numeral", True, "ink", False, 40),
-             "label": (24, "display", True, "ink", False, 14), "note": (15, "body", False, "ink", False, 10),
-             "caption": (12, "body", False, "ink", False, 9), "line": (20, "body", False, "ink", False, 12)},
-    "collage": {"kicker": (16, "body", True, "ink", False, 10), "title": (62, "display", False, "ink", False, 30),
-                "subtitle": (18, "body", False, "ink", False, 12), "body": (17, "body", False, "ink", False, 11),
-                "mark": (100, "display", False, "accent", False, 36), "quote": (30, "display", False, "ink", False, 17),
-                "attribution": (15, "body", True, "ink", False, 10), "number": (170, "numeral", False, "accent", False, 48),
-                "label": (26, "display", False, "ink", False, 14), "note": (15, "body", False, "ink", False, 10),
-                "caption": (12, "body", False, "ink", False, 9), "line": (22, "body", True, "ink", False, 12)},
-    "storybook": {"kicker": (15, "body", False, "accent", True, 10), "title": (50, "display", False, "ink", False, 26),
-                  "subtitle": (18, "body", False, "ink", True, 12), "body": (17, "body", False, "ink", False, 11),
-                  "mark": (110, "display", False, "accent", False, 40), "quote": (30, "display", False, "ink", True, 17),
-                  "attribution": (14, "body", False, "accent", True, 10), "number": (150, "numeral", False, "accent", False, 44),
-                  "label": (24, "display", False, "ink", False, 14), "note": (15, "body", False, "ink", False, 10),
-                  "caption": (12, "body", False, "ink", True, 9), "line": (20, "body", False, "ink", True, 12)},
-    "ink": {"kicker": (13, "body", False, "mute", False, 10), "title": (52, "display", False, "ink", False, 26),
-            "subtitle": (19, "body", False, "mute", False, 12), "body": (17, "body", False, "ink", False, 11),
-            "mark": (60, "display", False, "accent", False, 30), "quote": (44, "display", False, "ink", False, 22),
-            "attribution": (15, "body", False, "mute", False, 10), "number": (230, "numeral", False, "ink", False, 40),
-            "label": (34, "display", False, "ink", False, 16), "note": (16, "body", False, "mute", False, 10),
-            "caption": (12, "body", False, "mute", False, 9), "line": (20, "body", False, "ink", False, 12),
-            "item_head": (28, "display", False, "ink", False, 14), "item_line": (17, "body", False, "mute", False, 10)},
-    "poster": {"kicker": (11, "mono", True, "ink", False, 9), "title": (150, "display", False, "ink", False, 44),
-               "subtitle": (20, "body", True, "ink", False, 12), "body": (18, "body", False, "ink", False, 11),
-               "mark": (300, "display", False, "accent", False, 120), "quote": (90, "display", False, "ink", False, 34),
-               "attribution": (12, "mono", True, "accent", False, 10), "number": (380, "numeral", False, "ink", False, 110),
-               "label": (70, "display", False, "ink", False, 26), "note": (19, "body", True, "ink", False, 12),
-               "caption": (12, "body", False, "ink", False, 9), "line": (24, "body", True, "ink", False, 14),
-               "item_head": (18, "body", True, "ink", False, 12), "item_line": (14, "body", False, "ink", False, 10)},
-    "cutpaper": {"kicker": (14, "body", True, "accent", False, 10), "title": (60, "display", True, "ink", False, 28),
-                 "subtitle": (20, "body", False, "mute", False, 12), "body": (18, "body", False, "ink", False, 11),
-                 "mark": (90, "display", True, "accent", False, 40), "quote": (44, "display", True, "ink", False, 20),
-                 "attribution": (13, "body", True, "accent", False, 10), "number": (200, "numeral", True, "ink", False, 36),
-                 "label": (44, "display", True, "ink", False, 20), "note": (19, "body", False, "mute", False, 11),
-                 "caption": (12, "body", False, "mute", False, 9), "line": (22, "body", False, "ink", False, 12),
-                 "item_head": (28, "display", True, "ink", False, 14), "item_line": (17, "body", False, "mute", False, 10)},
-    "drafting": {"kicker": (11, "mono", True, "accent", False, 9), "title": (54, "display", False, "ink", False, 26),
-                  "subtitle": (16, "display", False, "mute", True, 11), "body": (16, "body", False, "ink", False, 10),
-                  "mark": (60, "display", False, "accent", False, 30), "quote": (44, "display", False, "ink", True, 20),
-                  "attribution": (11, "mono", True, "mute", False, 9), "number": (330, "numeral", False, "ink", False, 40),
-                  "label": (46, "display", False, "ink", False, 20), "note": (16, "display", False, "mute", True, 10),
-                  "caption": (10, "mono", True, "mute", False, 8), "line": (20, "display", False, "ink", True, 12),
-                  "item_head": (11, "mono", True, "ink", False, 9), "item_line": (15, "display", False, "mute", False, 10)},
-    "starlit": {"kicker": (13, "body", False, "accent", False, 10), "title": (54, "display", False, "ink", False, 26),
-                "subtitle": (18, "body", False, "mute", True, 11), "body": (17, "body", False, "ink", False, 11),
-                "mark": (60, "display", False, "accent", False, 36), "quote": (34, "display", False, "ink", True, 18),
-                "attribution": (13, "body", False, "accent", False, 10), "number": (170, "numeral", False, "accent", False, 44),
-                "label": (26, "display", False, "ink", False, 14), "note": (15, "body", False, "mute", True, 10),
-                "caption": (12, "body", False, "mute", True, 9), "line": (20, "body", False, "mute", True, 12),
-                "item_head": (24, "display", False, "ink", False, 13), "item_line": (16, "body", False, "mute", True, 10)},
-    "broadsheet": {"kicker": (12, "meta", True, "accent", False, 9), "title": (80, "display", True, "ink", False, 30),
-                   "subtitle": (24, "body", False, "ink", True, 13), "body": (18, "body", False, "ink", False, 11),
-                   "mark": (100, "display", True, "accent", False, 40), "quote": (38, "body", False, "ink", True, 18),
-                   "attribution": (11, "meta", True, "mute", False, 9), "number": (150, "numeral", True, "ink", False, 44),
-                   "label": (22, "body", True, "ink", False, 12), "note": (14, "body", False, "mute", True, 9),
-                   "caption": (12, "body", False, "mute", True, 9), "line": (20, "body", False, "ink", True, 12),
-                   "item_head": (28, "display", True, "ink", False, 14), "item_line": (18, "body", False, "ink", False, 11),
-                   "masthead": (40, "display", True, "ink", False, 12), "edition": (10, "meta", True, "mute", False, 8),
-                   "inside": (16, "body", False, "ink", False, 10), "inside_h": (11, "meta", True, "accent", False, 9),
-                   "tag": (10, "meta", True, "accent", False, 8)},
-    "journal": {"kicker": (12, "meta", True, "accent", False, 9), "title": (46, "display", False, "ink", False, 24),
-                "subtitle": (20, "body", False, "mute", True, 12), "body": (16, "body", False, "ink", False, 10),
-                "mark": (80, "display", False, "accent", False, 32), "quote": (30, "body", False, "ink", True, 16),
-                "attribution": (13, "meta", True, "mute", False, 9), "number": (140, "numeral", False, "accent", False, 40),
-                "label": (24, "body", False, "ink", False, 13), "note": (15, "body", False, "mute", False, 10),
-                "caption": (11, "body", False, "mute", True, 8), "line": (20, "body", False, "mute", True, 12),
-                "item_head": (21, "body", True, "ink", False, 12), "item_line": (15, "body", False, "mute", False, 10),
-                "item_no": (30, "numeral", True, "accent", False, 14), "authors": (17, "body", False, "ink", False, 11),
-                "abstract": (16, "body", False, "ink", False, 10), "abstract_h": (11, "meta", True, "accent", False, 8),
-                "margin": (12, "body", False, "mute", True, 9), "margin_h": (10, "meta", True, "accent", False, 8),
-                "running": (10, "body", False, "mute", True, 8), "fig_label": (13, "meta", True, "accent", False, 9),
-                "sec_no": (40, "numeral", True, "accent", False, 20)},
-    "tally": {"kicker": (12, "body", True, "ink", False, 9), "title": (60, "display", False, "ink", False, 28),
-              "subtitle": (20, "body", False, "mute", False, 12), "body": (17, "body", False, "ink", False, 11),
-              "mark": (90, "display", False, "accent", False, 36), "quote": (38, "display", False, "ink", False, 18),
-              "attribution": (12, "body", True, "ink", False, 9), "number": (200, "numeral", False, "accent", False, 60),
-              "label": (26, "body", True, "ink", False, 14), "note": (15, "body", False, "mute", False, 10),
-              "caption": (12, "body", False, "mute", False, 9), "line": (20, "body", False, "mute", False, 12),
-              "item_head": (26, "body", True, "ink", False, 13), "item_line": (17, "body", False, "mute", False, 10),
-              "item_no": (50, "display", False, "accent", False, 24), "tag": (12, "body", True, "ink", False, 9)},
-    "chalkboard": {"kicker": (16, "body", True, "accent", False, 10), "title": (58, "display", True, "ink", False, 22),
-                   "subtitle": (22, "body", False, "mute", False, 12), "body": (19, "body", False, "ink", False, 12),
-                   "mark": (130, "display", True, "accent", False, 48), "quote": (44, "display", True, "ink", False, 20),
-                   "attribution": (20, "body", False, "accent", False, 11), "number": (150, "numeral", True, "accent", False, 48),
-                   "label": (28, "display", True, "ink", False, 14), "note": (18, "body", False, "mute", False, 11),
-                   "caption": (14, "body", False, "mute", False, 10), "line": (22, "body", False, "mute", False, 12),
-                   "item_head": (24, "display", True, "ink", False, 14), "item_line": (19, "body", False, "mute", False, 11),
-                   "item_no": (24, "display", True, "accent", False, 14)},
-    "interface": {"kicker": (13, "body", True, "mute", False, 9), "title": (54, "display", True, "ink", False, 26),
-                  "subtitle": (20, "body", False, "mute", False, 12), "body": (17, "body", False, "ink", False, 11),
-                  "quote": (34, "display", True, "ink", False, 18), "attribution": (14, "body", False, "mute", False, 10),
-                  "number": (150, "numeral", True, "ink", False, 54), "label": (22, "body", True, "mute", False, 13),
-                  "note": (15, "body", False, "ink", False, 10), "caption": (12, "body", False, "mute", False, 9),
-                  "line": (20, "body", False, "mute", False, 12), "item_head": (22, "body", True, "ink", False, 13),
-                  "item_line": (16, "body", False, "mute", False, 10), "item_no": (20, "display", True, "accent", False, 13),
-                  "tag": (13, "body", True, "ink", False, 9), "crumb": (13, "body", False, "mute", False, 9),
-                  "status": (12, "body", True, "ink", False, 9), "action": (16, "body", True, "ink", False, 11),
-                  "toggle": (16, "body", True, "ink", False, 11), "initials": (24, "display", True, "ink", False, 14),
-                  "mark": (60, "display", True, "accent", False, 30)},
-    "wayfinding": {"kicker": (14, "body", True, "mute", False, 10), "title": (52, "display", True, "ink", False, 26),
-                   "subtitle": (20, "body", True, "ink", False, 12), "body": (17, "body", False, "ink", False, 11),
-                   "quote": (34, "display", True, "ink", False, 18), "attribution": (14, "body", True, "mute", False, 10),
-                   "number": (96, "board", True, "ink", False, 40), "label": (24, "board", False, "ink", False, 13),
-                   "note": (15, "body", False, "mute", False, 10), "caption": (12, "body", False, "mute", False, 9),
-                   "line": (20, "body", False, "ink", False, 12), "item_head": (22, "body", True, "ink", False, 13),
-                   "item_line": (15, "body", False, "mute", False, 10), "item_no": (18, "display", True, "ink", False, 12),
-                   "roundel": (18, "display", True, "ink", False, 11), "exit": (14, "body", True, "ink", False, 10),
-                   "row": (20, "board", False, "ink", False, 11), "mark": (60, "display", True, "accent", False, 30)},
-}
+TYPE = {n: _copy.deepcopy(s["type"]) for n, s in REGISTRY.items()}
 
 # page -> its fields in column order (the caller's keyword names)
 PAGE_FIELDS = {"cover": ("kicker", "title", "subtitle"), "section": ("number", "kicker", "title"),
@@ -791,9 +565,14 @@ LAYOUTS = {
                   "port": L_((.30, .03, .40, .20), "feather", (.08, .27, .84, .64), col_noimg=(.08, .18, .84, .70), align="c"),
                   "land_tall": L_((.08, .08, .32, .84), "feather", (.44, .16, .48, .68), align="c"),
                   "port_tall": L_((.25, .03, .50, .36), "feather", (.08, .42, .84, .50), align="c")},
+        # *_wide / *_tall: the slot follows the picture's shape — a 16:9 watercolour in the 5.07x6.3in square-ish slot filled
+        # 10.9% of the page, a portrait one 19.7% (the group-A verification, 2026-10-15); picked by _compose
         "data": {"land": L_((.58, .08, .38, .84), "feather", (.08, .14, .48, .72), col_noimg=(.12, .14, .76, .72)),
                  "port": L_((.06, .03, .88, .36), "feather", (.08, .42, .84, .50), col_noimg=(.08, .20, .84, .66)),
-                 "port_tall": L_((.20, .03, .60, .44), "feather", (.08, .50, .84, .44))},
+                 "land_wide": L_((.44, .10, .54, .80), "feather", (.06, .14, .34, .72), col_noimg=(.12, .14, .76, .72)),
+                 "land_tall": L_((.54, .06, .42, .88), "feather", (.07, .14, .42, .72), col_noimg=(.12, .14, .76, .72)),
+                 "port_wide": L_((.04, .03, .92, .41), "feather", (.08, .47, .84, .45), col_noimg=(.08, .20, .84, .66)),
+                 "port_tall": L_((.14, .03, .72, .56), "feather", (.08, .62, .84, .32))},
         "closing": {"land": L_((.15, .03, .70, .62), "feather", (.12, .68, .76, .25), col_noimg=(.12, .30, .76, .40), anchor="top", align="c"),
                     "port": L_((.04, .03, .92, .52), "feather", (.08, .58, .84, .34), col_noimg=(.08, .30, .84, .40), anchor="top", align="c"),
                     "land_tall": L_((.05, .05, .44, .90), "feather", (.53, .22, .40, .56), align="c"),
@@ -815,70 +594,151 @@ def _canvas(k):
 HEADROOM = 0.97      # every language MEASURES its words in 97% of a column and draws the box at the full width: a line
 # measured to fit exactly was set one line longer by LibreOffice — collage on 9:16 measured "fix what it already owns"
 # at 4.894in in a 4.894in box and rendered "owns" on a fourth line, over the subtitle (audit sweep, 2026-10-09)
+WORD_HEADROOM = 0.99  # a field that is ONE word, still too wide for HEADROOM at its floor, may take the whole column with
+# this much of it to spare: one word has no line breaks to jitter, and LibreOffice keeps it whole once the box holds its
+# advance width (+0.1% held, -0.1% broke it: 8 face/size pairs, 2026-10-22); Pillow's unkerned advances read wider
 _LATIN_RUN = re.compile(r"[^\s]+")
 
 
-def _tokens(text):
-    """(separator, unit) pairs a line may break between. A Latin word — letters, digits and their own punctuation, a
-    run of non-CJK characters — is ONE unit, even inside Chinese ("…进展report v2" never breaks "re / port", the
-    robustness audit 2026-10-09); a Chinese or Japanese character is one unit; a space is a separator. Korean breaks
-    at spaces only, like Latin."""
-    if any(dk._is_hangul(ord(c)) for c in text) or not dk._has_cjk(text):
-        return [(" " if i_ else "", u) for i_, u in enumerate(text.split(" "))]
-    out, cur, sep = [], "", ""
-    for ch in text:
-        if ch == " ":
-            if cur:
-                out.append((sep, cur)); cur = ""
-            sep = " "
-        elif dk._has_cjk(ch):
-            if cur:
-                out.append((sep, cur)); cur, sep = "", ""
-            out.append((sep, ch)); sep = ""
-        else:
-            cur += ch
-    if cur:
-        out.append((sep, cur))
-    return out
+_BREAKABLE = re.compile(r"[^\S\u00a0\u2007\u202f]+")   # whitespace a line may break at: NOT the no-break kinds
 
 
-def _line_width(k, field, text, size):
-    """The width (in) one line of `text` takes: CJK characters in the script's East-Asian face, every other character
-    in the field's Latin face — as it RENDERS (a run's <a:latin> and <a:ea> faces) — or, when wider, as the lint
-    measures it (the whole run in the East-Asian face). A line has to fit both: a chalkboard title split by the render
-    width alone was read by lint as one line more, under its own chalk underline (2026-10-09)."""
+def _words(text):
+    """The words a line may break between. str.split() also splits at a NO-BREAK SPACE (U+00A0, U+2007, U+202F), so a
+    caller's "iPhone<NBSP>18" came back as two words and the widow balancer set "iPhone / 18, explained" — then joined
+    the lines with an ordinary space, so the glue was gone too (iPhone 18 explainer, 2026-10-17)."""
+    return [w_ for w_ in _BREAKABLE.split(text) if w_]
+
+
+_RUN_FACES = {}
+
+
+def _run_faces(face, text):
+    """(latin, figures): the Latin face Kit.run sets a run of `text` in when its role's face is `face` — a run that is
+    mostly figures in a lining face entirely (dk.numeral_run_face) — and the lining face Kit.runs cuts its figure
+    sequences out into, when that face has old-style figures (None: they stay in `latin`). Memoised: the flow asks for
+    the same lines again and again while it shrinks."""
+    if not any(c.isdigit() for c in text):
+        return face, None                                  # no figure: numeral_run_face keeps the face
+    key = (face, text)
+    got = _RUN_FACES.get(key)
+    if got is None:
+        lat = dk.numeral_run_face(text, face)
+        got = (lat, dk.numeral_face(lat) if dk.has_oldstyle_figures(lat) else None)
+        if len(_RUN_FACES) > 200000:
+            _RUN_FACES.clear()
+        _RUN_FACES[key] = got
+    return got
+
+
+def _decisions(face, text, whole):
+    """The distinct (latin, figures) readings of `text` — on its own and as part of `whole` (see _drawn_width)."""
+    own = _run_faces(face, text)
+    if whole is None or whole == text:
+        return (own,)
+    other = _run_faces(face, whole)
+    return (own,) if other == own else (own, other)
+
+
+def _measure_faces(k, role, text):
+    """deckkit's measure's faces (dk._measure_lines, dk.measure_text) for one run of `text` in `role`: font= the face a
+    lint reads it in — its East-Asian face for a CJK run, else its Latin face — latin= the Latin face Kit.runs draws it
+    in and figures= the lining face its figures are cut out into (_run_faces)."""
+    lat, figures = _run_faces(k.face(role), text)
+    ea = k.ea_face(role, text) if dk._has_cjk(text) else None
+    return dict(font=ea or lat, latin=lat, figures=figures)
+
+
+def _lines_read(k, role, text, size, avail, bold, whole=None):
+    """How many lines one run of `text` in `role` takes in `avail` inches of usable width, by deckkit's measure (the
+    height every box is planned at) handed the faces Kit.runs DRAWS it in: a CJK run's Latin words and figures in the
+    run's Latin face, not its East-Asian one (LibreOffice sets each character in its script's face — read in Songti
+    SC, whose figures are narrow, "1,250,000" at 84pt fitted a 4in line it breaks in: 22 field heights a line short,
+    2026-10-23), a run that is mostly figures in its lining face entirely, the figures of an old-style face in their
+    lining face — and never under what either lint reads (dk._measure_lines takes the largest reading). `whole`: the
+    field `text` is a line or part of (see _drawn_width)."""
+    ea = k.ea_face(role, text) if dk._has_cjk(text) else None
+    return max(dk._measure_lines([(text, bool(bold))], size, avail, font=ea or lat, latin=lat, figures=figures)
+               for lat, figures in _decisions(k.face(role), text, whole))
+
+
+def _drawn_width(k, role, text, size, bold, italic=False, whole=None, floor=True):
+    """The width (in) of Latin `text` as Kit.runs DRAWS it in `role` — each part in its own face, the figures of an
+    old-style face in the lining face that sets them (display_type.figure_runs) — and never narrower than the run's own
+    face reads it whole. Measured in the role's face only, Didot's "214" read 1.29in where Times New Roman drew 1.54in,
+    in a 1.457in box: LibreOffice set "21 / 4" (stainedglass, 2026-10-22). The floor is what the lints read: each
+    measures a paragraph in ONE face (deckkit its first run's, lint_deck the face of most of its characters), so a run
+    split around its figures reads in its own face there — Georgia's figures, wider than they are drawn, keep their
+    width; a run set in the lining face entirely ("3,400") reads in that face everywhere. `whole`: the field `text` is
+    a line or word of — whether a run is set in the lining face entirely is decided on the run (mostly figures), and
+    the field is drawn either whole or as its measured lines, so the wider of the two readings is taken. floor=False:
+    the drawn width alone — where LibreOffice decides by what it draws (_break_lines: does the space overflow?)."""
     import display_type as dt
-    role, bold, italic = TYPE[k.name][field][1], _weight(k, field, text), TYPE[k.name][field][4]
+    best = 0.0
+    for lat, figures in _decisions(k.face(role), text, whole):
+        best = max(best, dt.figures_width(text, size, lat, bold, italic, figures))
+        if figures and floor:
+            best = max(best, dt.figures_width(text, size, lat, bold, italic))
+    return best
+
+
+def _drawn_advance(k, role, text, size, bold):
+    """deckkit's advance width (dk._natural_width_in, what its lint reads) of `text` as Kit.runs draws it in `role`:
+    each part in its own face, and never under the run's own face's reading (see _drawn_width)."""
+    import display_type as dt
+    lat, figures = _run_faces(k.face(role), text)
+    drawn = sum(dk._natural_width_in([(p_, bool(bold))], size, f_) for p_, f_ in dt.figure_runs(text, lat, figures))
+    return max(drawn, dk._natural_width_in([(text, bool(bold))], size, lat)) if figures else drawn
+
+
+def _line_width(k, field, text, size, italic=None, whole=None):
+    """The width (in) one line of `text` takes — the widest of three models, because a line has to fit them all: as it
+    RENDERS (display_type.line_width: each script run in its own face, a space taking the script before it, and
+    LibreOffice's autospace at every change between CJK and Latin — without it "用 GPT-5 做 3 件事" read 3.67in and
+    rendered 4.04, its last character alone on a second line, calendar 2026-10-22); as the delivery lint reads it (one
+    em per CJK character, the rest in the Latin face — on a machine without the East-Asian face its stand-in has no CJK
+    glyphs and measured ~0.6em, the Linux font simulation 2026-10-09); and as deckkit's lint reads it (the whole run in
+    the East-Asian face). A chalkboard title split by the render width alone was read by lint as one line more, under
+    its own chalk underline (2026-10-09). `italic`: the style the run renders in, the field's own when None — a run
+    that carries any CJK is set upright (Kit.run), so a caller measuring a Latin PART of one passes italic=False.
+    Latin text and the Latin runs of a CJK line are measured in the faces Kit.runs DRAWS them in (figures of an
+    old-style face in a lining one, _drawn_width); `whole`: the field `text` is a line of (see _drawn_width)."""
+    import display_type as dt
+    role, bold = TYPE[k.name][field][1], _weight(k, field, text)
+    italic = TYPE[k.name][field][4] if italic is None else italic
     if not dk._has_cjk(text):
-        return dt._glyph_width(text, size, k.face(role), bold, italic) or 0
+        return _drawn_width(k, role, text, size, bold, italic, whole)
     ea = k.ea_face(role, text) or k.face(role)
     lat = k.face(role)
-    total, seg, seg_cjk = 0.0, "", None
-    for ch in text + "\0":
-        c = dk._has_cjk(ch) if ch != "\0" else None
-        if seg and (ch == "\0" or c != seg_cjk):
-            gw = dt._glyph_width(seg, size, ea if seg_cjk else lat, bold) or 0
-            # a CJK character is at least an em, as the lint counts it: on a machine without the East-Asian face its
-            # stand-in has no CJK glyphs and measured ~0.6em, under the render (the Linux font simulation, 2026-10-09)
-            total += max(gw, len(seg) * size / 72.0) if seg_cjk else gw
-            seg = ""
-        if ch != "\0":
-            seg, seg_cjk = seg + ch, c
-    return max(total, dk._natural_width_in([(text, bool(bold))], size, ea))
+    return max(_render_width(k, role, text, size, ea, bold, whole), dt.em_width(text, size, lat, bold),
+               dk._natural_width_in([(text, bool(bold))], size, ea))
+
+
+def _render_width(k, role, text, size, ea, bold, whole=None, floor=True):
+    """display_type.line_width — one line as LibreOffice sets it, script by script — in the faces Kit.runs draws `text`
+    in for `role` (see _drawn_width for `whole` and for the floor: the run's own face's reading), the East-Asian runs in
+    `ea`."""
+    import display_type as dt
+    best = 0.0
+    for lat, figures in _decisions(k.face(role), text, whole):
+        best = max(best, dt.line_width(text, size, lat, ea, bold, figures=figures))
+        if figures and floor:
+            best = max(best, dt.line_width(text, size, lat, ea, bold))
+    return best
 
 
 def _unbreakable_overwide(k, field, text, size, w):
     """The first word the renderer cannot keep whole AND will not break sensibly: a Latin token (identifier,
     URL, compound) wider than the column. A Korean word that is too wide breaks between syllables and is
     measured that way; Chinese/Japanese break between characters. None when every such word fits."""
-    import display_type as dt
     role, bold = TYPE[k.name][field][1], _weight(k, field, text)
+    italic = TYPE[k.name][field][4] and not dk._has_cjk(text)          # a run that carries CJK is set upright
     if dk._has_cjk(text) and not any(dk._is_hangul(ord(c)) for c in text):
-        words = [u for _sep, u in _tokens(text) if not dk._has_cjk(u)]   # the Latin words inside Chinese/Japanese
+        words = [u for _sep, u in dk.cjk_units(text) if not dk._has_cjk(u)]   # the Latin words inside Chinese/Japanese
     else:
-        words = [w_ for w_ in text.split() if not dk._has_cjk(w_)]
+        words = [w_ for w_ in _words(text) if not dk._has_cjk(w_)]
     for word in words:
-        if (dt._glyph_width(word, size, k.face(role), bold) or 0) > w - _INSET:
+        if _drawn_width(k, role, word, size, bold, italic, text) > w - _INSET:     # in the faces it is drawn in
             return word
     return None
 
@@ -903,78 +763,95 @@ def _field_height(k, field, text, size, w):
     _sz, role, bold = size, TYPE[k.name][field][1], _weight(k, field, text)
     if field == "number" and _outlinable(k, text):
         return size / 72.0 * 1.0                                   # an outlined picture, one line
-    runs = [(text, bold)]
     # measure East-Asian text with the EA face it renders in: a Latin face's metrics made a Korean quote
-    # one line where the render (and lint) set two, and it ran into its attribution
-    face = k.ea_face(role, text) if dk._has_cjk(text) else k.face(role)
+    # one line where the render (and lint) set two, and it ran into its attribution — and its Latin words and figures
+    # in the faces they are drawn in (_lines_read: "98.6%", drawn in Times New Roman, read in airmail's Didot was a word
+    # wider than its line and got a two-line box, 2026-10-23)
     # the larger of measure_text's count (what lint reads) and a break by the REAL glyphs of the style the
     # run renders in — an italic quote measured at upright widths rendered one line longer (2026-10-03)
-    lines = max(dk._measure_lines(runs, size, max(0.2, w - _INSET), font=face), len(_break_lines(k, field, text, size, w)))
+    lines = max(_lines_read(k, role, text, size, max(0.2, w - _INSET), bold), len(_break_lines(k, field, text, size, w)))
     lh = dk._LINT_LINE_H * (dk.CJK_LS if dk._has_cjk(text) else 1.0)
     return lines * size / 72.0 * lh + 0.06
 
 
 def _widest_word_fits(k, field, text, size, w):
+    """Every word of `text` fits the measure `w` — a Latin word (and a figure) measured in the faces and the style
+    Kit.runs draws it in (_drawn_width; italic where the field is, upright inside CJK — Georgia Italic's "Everything"
+    is 4% wider than its upright), a Korean word in its Korean face; Chinese and Japanese break between characters,
+    so only the Latin words among them count."""
     import display_type as dt
     role, bold = TYPE[k.name][field][1], _weight(k, field, text)
     korean = any(dk._is_hangul(ord(c)) for c in text)
     if dk._has_cjk(text) and not korean:
-        return all((dt._glyph_width(u, size, k.face(role), bold) or 0) <= (w - _INSET)     # …but not inside a
-                   for _sep, u in _tokens(text) if not dk._has_cjk(u))                          # Latin word among them
-    face = k.ea_face(role, text) if korean else k.face(role)
-    return all((dt._glyph_width(word, size, face, bold) or 0) <= (w - _INSET) for word in text.split())
+        return all(_drawn_width(k, role, u, size, bold, whole=text) <= (w - _INSET)     # …but not inside a
+                   for _sep, u in dk.cjk_units(text) if not dk._has_cjk(u))              # Latin word among them
+    if korean:
+        face = k.ea_face(role, text)
+        return all((dt._glyph_width(word, size, face, bold) or 0) <= (w - _INSET) for word in _words(text))
+    italic = TYPE[k.name][field][4]
+    return all(_drawn_width(k, role, word, size, bold, italic, text) <= (w - _INSET) for word in _words(text))
+
+
+# CJK line ends as LibreOffice sets them are deckkit's ONE rule set (deckkit.CJK_HANG_MARKS and the rules above it:
+# cjk_units, cjk_may_break, cjk_break) — the delivery lint and deckkit's measure break by the same one. This model kept
+# its own copy (2026-10-23), measured on 2,256 rendered boxes; the copies drifted (the lint split a Latin word before a
+# mark, deckkit refused every hang in mixed text), so there is one now, and this module imports it.
 
 
 def _break_lines(k, field, text, size, w):
-    """Greedy line breaks with the real glyph widths of the face the run renders in (words for Latin,
-    characters for CJK) — an approximation of the renderer, good enough to see a widow. CJK line ends as
-    LibreOffice sets them (deckkit _CJK_HANG / _CJK_CLOSE / _CJK_OPEN, probed): ONE closing mark hangs past
-    the measure — in pure CJK text only, as measure_text; a closing bracket, or a second mark, takes the hung
-    mark and the ideograph before it down; an opening bracket never ends a line."""
-    import display_type as dt
+    """Greedy line breaks with the real glyph widths of the faces the run is DRAWN in (words for Latin, characters
+    for CJK; the figures of an old-style face in their lining face, _drawn_width) — an approximation of the renderer,
+    good enough to see a widow. The breaks follow deckkit's line rules (cjk_units / cjk_break — LibreOffice's, measured
+    on renders): one closing mark hangs past a full line, a mark that may not start a line takes the word or character
+    before it down, an opening one never ends a line, a space that overflows is a break; Korean and Latin wrap at
+    spaces, a Korean word wider than the line between its syllables."""
     role, bold, italic = TYPE[k.name][field][1], _weight(k, field, text), TYPE[k.name][field][4]
     cjk = dk._has_cjk(text)
     face = k.ea_face(role, text) if cjk else k.face(role)
     italic = italic and not cjk
     korean = any(dk._is_hangul(ord(c)) for c in text)     # wraps at spaces, like Latin (LibreOffice probe)
-    pairs = _tokens(text)                                  # CJK characters and whole Latin words (see _tokens)
     limit = w - _INSET
-    may_hang = (dk.HANG_PUNCT and cjk and not korean and not any(c.isascii() and c.isalnum() for c in text)
-                and limit >= 2 * size / 72.0)
-    cjk = cjk and not korean                               # below: per-character CJK rules only
+    by_char = dk.cjk_by_char(text)                         # Chinese / Japanese: per-character CJK rules
 
     def width(s_):
-        return (_line_width(k, field, s_, size) if cjk else dt._glyph_width(s_, size, face, bold, italic)) or 0
-    # (separator, unit) pairs; a Korean word wider than the whole line goes in as syllables — the renderer
-    # breaks it between them ("인공지능기반의 / 료영상재구성", final review 2026-10-04)
-    toks = []
-    for sep, u in pairs:
-        if korean and len(u) > 1 and width(u) > limit:
-            toks += [(sep if j_ == 0 else "", c_) for j_, c_ in enumerate(u)]
-        else:
-            toks.append((sep, u))
-    lines, cur = [], ""
-    for sep, u in toks:
-        nxt = (cur + sep + u) if cur else u
-        if not cur or width(nxt) <= limit:
-            cur = nxt
-        elif may_hang and u in dk._CJK_HANG and width(cur) <= limit:
-            cur = nxt                                      # one closing mark hangs at the line end
-        elif cjk and (u in dk._CJK_CLOSE or u in dk._CJK_HANG):
-            hung = len(cur) - len(cur.rstrip(dk._CJK_HANG))
-            take = hung + 1 if len(cur) > hung + 1 else hung
-            if 0 < take < len(cur):
-                lines.append(cur[:-take])
-                cur = cur[-take:] + u                      # "一二三四五 / 六。」"
-            else:
-                cur = nxt                                  # nothing to carry: it overflows, as the renderer does
-        elif cjk and len(cur) > 1 and cur[-1] in dk._CJK_OPEN:
-            lines.append(cur[:-1])                         # "意度很高 / （详见附"
-            cur = cur[-1] + u
-        else:
-            lines.append(cur)
-            cur = u
-    return lines + [cur]
+        if korean:       # Hangul in its face, Latin words in theirs, the autospace between (display_type.line_width) —
+            import display_type as dt                                                # or, when wider, the whole
+            return max(_render_width(k, role, s_, size, face, bold, text),           # line in the Korean face
+                       dt._glyph_width(s_, size, face, bold) or 0)
+        # a part of a CJK run is measured upright, as the whole run renders: measured in the field's italic, the Latin
+        # half of "v2 2026 道具" read 6% narrow in Didot Italic and was planned on one line (corpus diff, 2026-10-22)
+        return (_line_width(k, field, s_, size, italic=False, whole=text) if by_char else
+                _drawn_width(k, role, s_, size, bold, italic, text)) or 0
+
+    def drawn(s_):       # the width LibreOffice itself sets — no lint's reading: it decides WHICH rule applies
+        if dk._has_cjk(s_):
+            return _render_width(k, role, s_, size, face, bold, text, floor=False)
+        return _drawn_width(k, role, s_, size, bold, False, text, floor=False)
+    # (separator, unit) pairs: CJK characters and whole Latin words; a Korean word wider than the whole line goes in as
+    # syllables — the renderer breaks it between them ("인공지능기반의 / 료영상재구성", final review 2026-10-04)
+    body = text.lstrip(" ")                                # a field's leading spaces start its first line (below)
+    base, cut = dk.cjk_units(body), set()                  # … on a line of its own (deckkit.cjk_split_overwide)
+    units = (dk.cjk_split_overwide(base, lambda k_, i_, j_: width(base[k_][1][i_:j_]), limit, cut, latin=False)
+             if korean else base)
+
+    def joined(a, b):                                      # a line's units: its first one without the space before it
+        return "".join((units[i][0] if i > a else "") + units[i][1] for i in range(a, b))
+
+    def space(a, b, n=None):                               # the line and the separator before units[b] (n spaces)
+        return drawn(joined(a, b) + units[b][0][:n])
+    # the spaces at a break go where LibreOffice puts them (deckkit's rule: after a hung mark, or the ones a run cannot
+    # keep, to the start of the next line), where they take their room — in the face of the script before them, never
+    # under either lint's reading (the Latin face, the East-Asian one) — and the autospace where the script changes
+    import display_type as dt
+    changes, lat_ = dk.cjk_script_changes(units), _run_faces(k.face(role), text)[0]
+    sp_ = {f_: (dt._glyph_width(" ", size, f_, bold) or 0.25 * size / 72.0) for f_ in {lat_, face} if f_}
+    one_sp = max(sp_.values() or [0.25 * size / 72.0])
+
+    def carry(a, n):
+        return n * one_sp + (dt.AUTOSPACE_EM * size / 72.0 if changes.carried(a) else 0.0)
+    breaks = dk.cjk_break(units, lambda a, b: width(joined(a, b)), limit, space, rules=by_char, breaks=cut,
+                          carry=carry, lead=len(text) - len(body))
+    return [joined(a, b) for a, b in breaks]
 
 
 def _set_lines(k, field, text, size, w):
@@ -987,8 +864,24 @@ def _set_lines(k, field, text, size, w):
         role = TYPE[k.name][field][1]
         if dk._font_substituted(k.ea_face(role, text) or k.face(role)):
             return None
-    ls = _break_lines(k, field, text, size, w)
-    return ls if len(ls) > 1 and "".join(ls).replace(" ", "") == text.replace(" ", "") else None
+    # a line of spaces alone (LibreOffice sets one where spaces carried to a line's start do not fit with what follows
+    # them, deckkit.cjk_break) is not imposed: set as paragraphs, the lines after it start without those spaces
+    ls = [l_ for l_ in _break_lines(k, field, text, size, w) if l_.strip()]
+    if len(ls) < 2 or "".join(ls).replace(" ", "") != text.replace(" ", ""):
+        return None
+    # every imposed line must sit on ONE line by the measure lint reads too — else the renderer wraps it again and
+    # the field grows a line its box never had (a grown Korean quote at 42.7pt, Phase 3, 2026-10-15); the field then
+    # wraps naturally, inside the height measured by the larger of the two models
+    return ls if _lines_hold(k, field, text, ls, size, w) else None
+
+
+def _lines_hold(k, field, text, ls, size, w):
+    """True when every line in `ls` sits on ONE line by the measure lint reads too, at width `w` — the condition for
+    imposing them as paragraphs (shared by _set_lines and vl_native2's stack: a Korean quote imposed there without it
+    ran off the canvas, final review 2026-10-16)."""
+    role = TYPE[k.name][field][1] if field in TYPE[k.name] else "body"
+    bold = _weight(k, field, text) if field in TYPE[k.name] else False
+    return not any(_lines_read(k, role, l_, size, max(0.2, w - _INSET), bold, text) > 1 for l_ in ls)
 
 
 def _widowed(k, field, text, size, w):
@@ -998,7 +891,7 @@ def _widowed(k, field, text, size, w):
         return False
     last = ls[-1].strip()
     korean = any(dk._is_hangul(ord(c)) for c in text)
-    return len(last) <= 2 if dk._has_cjk(text) and not korean else len(last.split()) <= 1
+    return len(last) <= 2 if dk._has_cjk(text) and not korean else len(_words(last)) <= 1
 
 
 _NO_WIDOW = ("title", "quote", "label", "line", "subtitle")
@@ -1030,10 +923,9 @@ def _one_line(k, f, seg, size, w):
     """The segment sits on ONE line by both models (the glyph break and measure_text, which lint reads), with
     3% to spare for a renderer a little wider than either."""
     role, bold = TYPE[k.name][f][1], _weight(k, f, seg)
-    face = k.ea_face(role, seg) if dk._has_cjk(seg) else k.face(role)
     ww = w * 0.97
     return (len(_break_lines(k, f, seg, size, ww)) == 1
-            and dk._measure_lines([(seg, bold)], size, max(0.2, ww - _INSET), font=face) == 1)
+            and _lines_read(k, role, seg, size, max(0.2, ww - _INSET), bold) == 1)
 
 
 def _phrase_lines(k, f, t, sz, w, min_size):
@@ -1048,6 +940,9 @@ def _phrase_lines(k, f, t, sz, w, min_size):
     base = _break_lines(k, f, t, sz, w)
     if len(base) < 2 or all(_at_clause(l_) for l_ in base[:-1]):
         return None
+    # a phrase per line is worth at most 15% of the size: past that the title WRAPS at full size instead (the comma
+    # title "take it home working" shrank a 54pt cover to 37.8pt to keep its phrase whole — Phase 3, 2026-10-15)
+    min_size = max(min_size, 0.85 * sz)
     steps, s = [], sz
     while s > min_size + 1e-6:
         steps.append(s)
@@ -1082,13 +977,107 @@ def _balanced_width(k, f, t, sz, w):
         return None
     role, bold = TYPE[k.name][f][1], _weight(k, f, t)
     face = k.ea_face(role, t) if dk._has_cjk(t) else k.face(role)
-    full = dt._glyph_width(t, sz, face, bold) or 0
+    full = (dt._glyph_width(t, sz, face, bold) or 0) if dk._has_cjk(t) else _drawn_width(k, role, t, sz, bold)
     wb = full / n + _INSET
     while wb < w:
-        if len(_break_lines(k, f, t, sz, wb)) == n and not _widowed(k, f, t, sz, wb):
+        # the lint's line model must hold the same lines too: collage's 4.23in measure was four lines by the glyphs and
+        # five by the measure lint reads, the height guard threw it away, and the widow came back (sheet review 2026-10-16)
+        # …and it holds the widest word: a greedy break lets an over-wide word overflow its line, so the count still
+        # matched while LibreOffice broke "Everythin / g" in a 3.12in measure (the herbarium review, 2026-10-22)
+        if (len(_break_lines(k, f, t, sz, wb)) == n and not _widowed(k, f, t, sz, wb)
+                and _widest_word_fits(k, f, t, sz, wb)
+                and _lines_read(k, role, t, sz, max(0.2, wb - _INSET), bold) <= n):
             return wb
         wb *= 1.04
     return None
+
+
+def _even_lines(k, f, t, sz, w):
+    """The same number of lines as the plain break, ending on two words or more, every line on one line by both
+    models, the lines as even as they go — or None. A narrower measure cannot do this when the line that must take
+    the lone word is already the widest ("a repair / night" in collage's narrow column, sheet review 2026-10-16), so
+    the breaks are chosen, not wrapped, and set as explicit paragraphs. Space-separated words only (Latin, Korean);
+    a Chinese or Japanese widow is balanced by the narrower measure."""
+    import display_type as dt
+    words = _words(t)
+    korean = any(dk._is_hangul(ord(c)) for c in t)
+    if (dk._has_cjk(t) and not korean) or len(words) < 3 or len(words) > 24:
+        return None
+    n = len(_break_lines(k, f, t, sz, w))
+    if n < 2 or n > len(words) - 1:
+        return None
+    role, bold = TYPE[k.name][f][1], _weight(k, f, t)
+    face = k.ea_face(role, t) if dk._has_cjk(t) else k.face(role)
+    seg, fits = {}, {}
+
+    def fit(i, j):
+        if (i, j) not in fits:
+            s = " ".join(words[i:j])
+            fits[(i, j)] = _one_line(k, f, s, sz, w)
+            seg[(i, j)] = (dt._glyph_width(s, sz, face, bold) or 0) if korean else _drawn_width(k, role, s, sz, bold, whole=t)
+        return fits[(i, j)]
+    best = {}                                          # (start, lines left) -> (cost, breaks)
+
+    def solve(i, left):
+        if (i, left) in best:
+            return best[(i, left)]
+        out = None
+        if left == 1:
+            if len(words) - i >= 2 and fit(i, len(words)):
+                out = (0.0, [len(words)])
+        else:
+            for j in range(i + 1, len(words) - 1):    # leave the last line at least two words
+                if not fit(i, j):
+                    break
+                rest = solve(j, left - 1)
+                if rest is not None:
+                    c = (w - seg[(i, j)]) ** 2 + rest[0]
+                    if out is None or c < out[0]:
+                        out = (c, [j] + rest[1])
+        best[(i, left)] = out
+        return out
+    got = solve(0, n)
+    if got is None:
+        return None
+    lines, start = [], 0
+    for j in got[1]:
+        lines.append(" ".join(words[start:j]))
+        start = j
+    return lines
+
+
+# A quote STARTS this much larger than the language's quote size and shrinks to its column like every field: a
+# three-word quote was set at the same 30pt as a paragraph, covering 0.3% of its page (Phase 3 verification, 2026-10-15).
+QUOTE_GROW = 1.5
+
+
+TUCK_MARK = ("soft",)     # the languages whose quote mark sits on a card (a void in it shows): it is tucked to the quote
+MARK_PAD = 0.07           # in: between the tucked mark's ink and the line box of the quote under it
+_MARK_INK = {}
+
+
+def _mark_ink_bottom(k):
+    """Where the opening quote mark's ink ends, in ems from the top of its box: the glyph drawn in the language's mark
+    face (PIL) plus 0.10em for what a renderer adds above the glyph (its box inset and line leading — measured in
+    LibreOffice: the soft mark's ink ended 0.60em down, PIL said 0.52em)."""
+    face, bold = k.face(TYPE[k.name]["mark"][1]), bool(TYPE[k.name]["mark"][2])
+    if (face, bold) not in _MARK_INK:
+        try:
+            from PIL import Image, ImageDraw
+            f = dk._pil_font(face, 90, bold)
+            px = 90 * dk._MEAS_PREC
+            im = Image.new("L", (int(px * 2), int(px * 2)), 0)
+            ImageDraw.Draw(im).text((int(px * 0.1), 0), "\u201c", font=f, fill=255)
+            bb = im.getbbox()
+            _MARK_INK[(face, bold)] = (bb[3] / float(px)) if bb else 0.52
+        except Exception:
+            _MARK_INK[(face, bold)] = 0.52
+    return _MARK_INK[(face, bold)] + 0.10
+
+
+def _mark_tuck(k, size, box_h):
+    """The gap after a tucked mark: negative — the next field starts MARK_PAD under the mark's ink."""
+    return min(0.0, _mark_ink_bottom(k) * size / 72.0 + MARK_PAD - box_h)
 
 
 def _flow(k, slide, page, col, items, *, anchor, align, underlay=None, start=None):
@@ -1111,7 +1100,8 @@ def _flow(k, slide, page, col, items, *, anchor, align, underlay=None, start=Non
     sizes, floors, widths = {}, {}, {}
     for f, _t in items:
         base, *_rest, floor = TYPE[k.name][f]
-        sizes[f], floors[f], widths[f] = (start or {}).get(f, base * s), max(9.0, floor * s), w
+        grow = QUOTE_GROW if f == "quote" else 1.0
+        sizes[f], floors[f], widths[f] = (start or {}).get(f, base * s * grow), max(9.0, floor * s), w
     gap = GAP * s
     order = [f for f, _ in items]
     head = max(order, key=lambda f: TYPE[k.name][f][0])          # the display field, by design
@@ -1128,17 +1118,42 @@ def _flow(k, slide, page, col, items, *, anchor, align, underlay=None, start=Non
             return sum(_field_height(k, f, l_, sz, fw) - 0.06 for l_ in phrased[f]) + 0.06
         return _field_height(k, f, t, sz, fw)
 
-    def total():
-        return sum(fheight(f, t, sizes[f], widths[f]) + gaps[f] for f, t in items)
+    tucks = k.name in TUCK_MARK and "mark" in order[:-1]
+
+    def gap_of(f, size, box_h, tucked=False):
+        # a quote mark on a card is TUCKED to the quote: the next field starts where the mark's ink ends, not under its
+        # whole line box (0.8in of blank at 90pt); the mark's box then runs under the quote's first line. Only where the
+        # block is PLACED: the sizes are decided on the untucked heights as before — a tucked page that kept more of the
+        # quote's size set a long quote one size past what the lint's line model holds in its box
+        return _mark_tuck(k, size, box_h) if tucked and tucks and f == "mark" else gaps[f]
+
+    def total(tucked=False):
+        return sum(fheight(f, t, sizes[f], widths[f]) + gap_of(f, sizes[f], fheight(f, t, sizes[f], widths[f]), tucked)
+                   for f, t in items)
+    whole = set()        # one-word fields held to the WHOLE column at their floor: measured and drawn at w_col
     for f, t in items:
-        # ONE word is never re-wrapped, so it is held to the full column; the headroom is for where lines break
-        # ("1,250,000" at its floor was refused on a square board under Linux's wider faces, 2026-10-09)
-        while sizes[f] > floors[f] and not _widest_word_fits(k, f, t, sizes[f], w_col):
+        # ONE word is held to the same measure as every line — HEADROOM of the column, where _field_height counts its
+        # lines. Held to the full column, "1,250" filled 3.75in of a 3.754in inner width and LibreOffice set "1,25 / 0"
+        # (it keeps a word whole only once the box holds its whole advance width: -0.1% broke it, +0.1% did not,
+        # measured 2026-10-22), and a word between the two widths was planned a line taller than it is drawn — the
+        # figure sat at the top of a box twice its height (periodic, calendar).
+        while sizes[f] > floors[f] and not _widest_word_fits(k, f, t, sizes[f], w):
             sizes[f] = max(floors[f], sizes[f] * 0.94)
-        bad = _unbreakable_overwide(k, f, t, sizes[f], w_col) if not (f == "number" and _outlinable(k, t)) else None
+        if f == "number" and _outlinable(k, t):
+            continue                                     # drawn as a picture of its own size
+        # …except a field that IS one word and still misses the measure at its floor ("1,250,000" at 56pt in herbarium's
+        # 2.60in column): it is a single line with no line breaks to protect, so it takes the whole column, keeping
+        # WORD_HEADROOM of it to spare, and is measured there too — one line, in a box exactly the column wide
+        if (not _widest_word_fits(k, f, t, sizes[f], w) and len(_words(t)) == 1 and not dk._has_cjk(t)
+                and _widest_word_fits(k, f, t, sizes[f], w_col * WORD_HEADROOM)):
+            whole.add(f)
+            widths[f] = w_col
+            continue
+        bad = _unbreakable_overwide(k, f, t, sizes[f], w)
         if bad:                           # it would break mid-word and run into the next field (final review)
-            raise VLTextOverflow("{}.{}(): the {}'s word {!r} is wider than the {:.2f}in column even at the floor size "
-                                 "{:.0f}pt — shorten it, or break it with a space".format(k.name, page, f, bad, w_col, sizes[f]))
+            raise VLTextOverflow("{}.{}(): the {}'s word {!r} is wider than the {:.2f}in measure of the {:.2f}in column "
+                                 "even at the floor size {:.0f}pt — shorten it, or break it with a space".format(
+                                     k.name, page, f, bad, w, w_col, sizes[f]))
     # copy that cannot fit even at the floor sizes is refused at once, with the same numbers — the shrink loop below
     # measured an overlong title up to 200 times first (a refusal took ~20s a page, the audit's test, 2026-10-09)
     _start = dict(sizes)
@@ -1168,43 +1183,67 @@ def _flow(k, slide, page, col, items, *, anchor, align, underlay=None, start=Non
     for f, t in items:
         if f not in _NO_WIDOW or f in phrased:            # the author's own breaks are kept as given
             continue
-        sz, tries = sizes[f], 0
-        while _widowed(k, f, t, sz, w) and sz * 0.95 >= floors[f] and tries < 10:
-            sz, tries = sz * 0.95, tries + 1
-        # clause breaks first: down to 0.7x (a display line still), or to what the widow fix shrinks to anyway
-        fit = _phrase_lines(k, f, t, sizes[f], w, max(floors[f], min(0.7 * sizes[f], sz)))
+        # the SIZE is kept first (Phase 3, 2026-10-15: a widow fix that shrank before it balanced took covers 30% under
+        # their size): clause breaks within 15% of the size, then a balanced (narrower) measure at full size, and only
+        # then a smaller size — never below 85% of it; a lone last word at 85% is kept rather than a third smaller title
+        fit = _phrase_lines(k, f, t, sizes[f], w, max(floors[f], 0.85 * sizes[f]))
         if fit is not None:
             sizes[f], phrased[f] = fit
             continue
-        if not _widowed(k, f, t, sz, w):
-            sizes[f] = sz
+        if not _widowed(k, f, t, sizes[f], w):
             continue
         wb = _balanced_width(k, f, t, sizes[f], w)
         if wb is not None:
             widths[f] = wb
+            continue
+        sz, tries, steps = sizes[f], 0, [sizes[f]]
+        while _widowed(k, f, t, sz, w) and sz * 0.95 >= max(floors[f], 0.85 * sizes[f]) and tries < 10:
+            sz, tries = sz * 0.95, tries + 1
+            steps.append(sz)
+        if _widowed(k, f, t, sz, w):
+            # the last resort, largest size first: breaks CHOSEN at the same line count (collage's "a repair / night" —
+            # the widest line had to take the word, and 15% smaller still left it alone; sheet review 2026-10-16). Not
+            # before the shrink: editorial's 3 even lines at 90% read better than 4 ragged ones at full size
+            for s_ in steps:
+                ev = _even_lines(k, f, t, s_, w)
+                if ev is not None:
+                    sz, phrased[f] = s_, ev
+                    break
+        sizes[f] = sz
     if total() > h + 0.02:                 # balancing never adds lines; this is a guard, not a path
-        widths = {f: w for f in widths}
-    t_all = total()
+        widths = {f: (w_col if f in whole else w) for f in widths}
+    t_all = total(True)
     cy = y if anchor == "top" else (y + h - t_all if anchor == "bottom" else y + (h - t_all) / 2.0)
     rects, plan = {}, []
     for f, t in items:
         sz = _math.floor(sizes[f] * 10 + 1e-9) / 10.0   # rounded DOWN: 32.58pt (one line) drawn at 32.6 set two lines
         fw = widths[f]                                   # the measure …
         fh = fheight(f, t, sz, fw)
-        fw = fw + dw                                     # … and the box, drawn with the headroom
-        fx = x + (w_col - fw) / 2.0 if align == "c" else x
+        fw = fw + (0.0 if f in whole else dw)            # … and the box, drawn with the headroom (a whole-column word:
+        #                                                  the column itself)
+        fx = x + (w_col - fw) / 2.0 if align == "c" else (x + w_col - fw if align == "r" else x)
         rects[f] = (fx, cy, fw, fh)
         plan.append((f, t, sz, (fx, cy, fw, fh)))
-        cy += fh + gaps[f]
+        cy += fh + gap_of(f, sz, fh, True)
 
     def draw():
-        al = {"l": PP_ALIGN.LEFT, "c": PP_ALIGN.CENTER}[align]
+        al = {"l": PP_ALIGN.LEFT, "c": PP_ALIGN.CENTER, "r": PP_ALIGN.RIGHT}[align]
         for f, t, sz, (fx, fy, fw, fh) in plan:
             _base, role, bold, ckey, italic, _floor = TYPE[k.name][f]
+            al_f = al
             if underlay and f in underlay:
                 _dx = underlay[f]((fx, fy, fw, fh), t, sz) or 0.0
-                fx, fw = fx + _dx, fw - max(0.0, _dx)          # the figure moves to the shape's centre
+                _box = getattr(underlay[f], "box", None)
+                if getattr(underlay[f], "ink", None) and _box:
+                    # a figure in the ground's own ink sits ON the shape: its text box IS the shape, centred — the lint
+                    # reads what is behind a text box by how much of the box a shape covers, and a box wider than the
+                    # disc is read as sitting on the ground (dark ink on a dark ground: INVISIBLE TEXT)
+                    fx, fw, al_f, fy = _box[0], _box[1], PP_ALIGN.CENTER, fy - _box[2]
+                else:
+                    fx, fw = fx + _dx, fw - max(0.0, _dx)      # the figure moves to the shape's centre
             color = (k.color("text_accents") if ckey == "accent" else k.color("mute") if ckey == "mute" else k.color("ink"))
+            if f == "number" and getattr(underlay and underlay.get("number"), "ink", None):
+                color = dk.RGBColor.from_string(_hex(underlay["number"].ink))     # the figure on its disc: the ink the disc asks for
             if f == "number" and _outlinable(k, t):
                 import display_type as dt
                 dt.outlined(slide, fx, fy, fw, fh, t, color=_hex(k.P["text_accents"][0]), face=k.face("numeral"))
@@ -1213,7 +1252,7 @@ def _flow(k, slide, page, col, items, *, anchor, align, underlay=None, start=Non
                 dk.text(slide, fx, fy, fw, fh, [k.runs(l_, sz, color, bold, role, italic) for l_ in phrased[f]],
                         align=al, space_after=0)
                 continue
-            lines = _set_lines(k, f, t, sz, fw - dw)
+            lines = _set_lines(k, f, t, sz, fw - (0.0 if f in whole else dw))
             if lines:                      # a wrapping display field is SET in its measured lines: drawn dw wider than it
                 dk.text(slide, fx, fy, fw, fh, [k.runs(l_, sz, color, bold, role, italic) for l_ in lines],   # was measured,
                         align=al, space_after=0)    # the renderer re-wrapped "…more than ever / before" (final review)
@@ -1224,7 +1263,13 @@ def _flow(k, slide, page, col, items, *, anchor, align, underlay=None, start=Non
                 rr = [dk.mark(x, hl) for x in k.runs(t, sz, dk.RGBColor.from_string(_hex(ink)), bold, role, italic)]
             else:
                 rr = k.runs(t, sz, color, bold, role, italic)
-            dk.text(slide, fx, fy, fw, fh, [rr], align=al)
+            tb = dk.text(slide, fx, fy, fw, fh, [rr], align=al_f)
+            if tucks and f == "mark":
+                # the quote is TUCKED under the mark's box on purpose (its glyph's measured ink ends MARK_PAD above the
+                # first line); lint reads the mark's whole line box as ink, and a long quote's smaller mark crossed its
+                # 22% share (90 words, final review 2026-10-16) though the rendered glyphs never touch
+                dk.overlap_intent(tb, "the quote mark is tucked over the quote's first line box; its glyph ink ends "
+                                      "above the line (_mark_tuck)")
     draw.sizes = {f: sz for f, _t, sz, _r in plan}      # what each field was planned at (P4 sizes its art by it)
     draw.headroom = dw                                   # how much wider each box is drawn than its words were measured
     draw.exact = {f: sizes[f] for f, _t in items}       # …before the 0.1pt rounding: a size decided at 32.58pt (one
@@ -1243,12 +1288,12 @@ def _data_hero(k, slide, page, col, items, lay, underlay, orient):
     num = fields.get("number")
     if not num:
         return _flow(k, slide, page, col, items, anchor=lay["anchor"], align=lay["align"], underlay=underlay)
-    bold, face = TYPE[k.name]["number"][2], k.face("numeral")
+    bold = TYPE[k.name]["number"][2]
     s = min(*_canvas(k)) / 7.5
     rest = [it for it in items if it[0] != "number"]
     side = orient == "land" and bool(rest)
     tall = (0.80 if side else 0.55) * h * 72.0 / 1.2            # a line of the figure at ~1.2 em
-    adv = dk._natural_width_in([(num, bool(bold))], tall, face)
+    adv = _drawn_advance(k, "numeral", num, tall, bold)            # in the faces it is drawn in (lining figures)
     room = (0.50 if side else 0.86) * w
     if adv > room:
         tall *= room / adv
@@ -1257,13 +1302,13 @@ def _data_hero(k, slide, page, col, items, lay, underlay, orient):
     if not side:
         return _flow(k, slide, page, col, items, anchor="middle", align=lay["align"], underlay=underlay, start=start)
     line_h = tall / 72.0 * 1.2
-    nw = dk._natural_width_in([(num, bool(bold))], tall, face) + (0.5 * line_h if "circle" in lay["deco"] else 0.0) \
+    nw = _drawn_advance(k, "numeral", num, tall, bold) + (0.5 * line_h if "circle" in lay["deco"] else 0.0) \
         + 0.15 * line_h
     gutter = max(0.35, 0.06 * w)
     # the figure + caption GROUP is centred on the page (it hugged the left edge with half the page empty): the
     # caption column is as wide as its longest line wants (capped by what is left), the group shifts by the slack
     cw_room = max(1.0, w - nw - gutter)
-    want = max(dk._natural_width_in([(t, False)], start.get(f, 12), k.face("display" if f == "label" else "body"))
+    want = max(_drawn_advance(k, "display" if f == "label" else "body", t, start.get(f, 12), False)
                for f, t in rest) + 0.1
     cw = min(cw_room, max(want, 0.35 * cw_room))
     x0 = x + max(0.0, (w - (nw + gutter + cw)) / 2.0)
@@ -1393,19 +1438,21 @@ def _place_image(k, slide, image, rect, lay, page, keep_clear=None):
         side = min(w, h)
         x, y, w, h = x + (w - side) / 2.0, y + (h - side) / 2.0, side, side
     if treat == "collage" or treat == "print":
-        import collage as cl
         imgs = image if isinstance(image, (list, tuple)) else [image]
         items = []
         for im in imgs[:4] if treat == "collage" else imgs[:1]:
             path, alt, slot_id = _resolve(k, im)
             items.append({"slot": slot_id, "plan": k.plan, "image_dir": k.image_dir} if slot_id else {"path": path, "alt": alt})
-        cl.collage(slide, (x, y, w, h), items, seed=len(slide.shapes) + 7, keep_clear=keep_clear, max_tilt=5.0)
+        pp = _paper(k)
+        collage(slide, (x, y, w, h), items, seed=len(slide.shapes) + 7, keep_clear=keep_clear, max_tilt=5.0,
+                   **({"paper": pp[0], "tape_color": pp[1]} if pp else {}))
         return None
     first = image[0] if isinstance(image, (list, tuple)) else image
     path, alt, slot_id = _resolve(k, first)
     if treat == "bleed":
         n0 = len(slide.shapes)
         bx, by, bw, bh, _ink = dk.photo_backdrop(slide, path, alt=alt, panel="quiet", fill=_hex(k.P["panel"]))
+        _crop_to_visible(slide, n0, path)
         if slot_id:
             for sh in list(slide.shapes)[n0:]:
                 if sh.shape_type == 13:
@@ -1422,6 +1469,46 @@ def _place_image(k, slide, image, rect, lay, page, keep_clear=None):
     if slot_id:
         dk._compose_tag(pic, gen=slot_id)
     return None
+
+
+BLEED_FOCUS = (0.5, 0.10)    # which part of a picture the cover crop keeps: centred across, near the top down
+
+
+def _crop_to_visible(slide, n0, path, focus=BLEED_FOCUS):
+    """photo_backdrop() cover-fits its picture to the WHOLE page and then lays an opaque panel over one side of it, so
+    the crop was made for a window the viewer never sees: a 853x1280 portrait kept 37% of its height in the 7.2in
+    strip left of the panel, centred, and the heads sat on the top edge (the group-A verification, 2026-10-15). The
+    picture is re-fitted, in place, to the part the panel leaves visible — cover-fitted to THAT rect, biased to the
+    top — and meets the panel on its edge, to the EMU (a picture under the panel by any width is an OVERLAP finding;
+    one apart by any is a sliver). Needs the panel to be the opaque box right after the picture; anything else leaves
+    the page as photo_backdrop drew it."""
+    shapes = list(slide.shapes)[n0:]
+    pic = next((sh for sh in shapes if sh.shape_type == 13), None)
+    panel = next((sh for sh in shapes[shapes.index(pic) + 1:] if sh.shape_type == 1), None) if pic is not None else None
+    if pic is None or panel is None:
+        return
+    prs = slide.part.package.presentation_part.presentation
+    W, H = prs.slide_width, prs.slide_height                       # EMU throughout
+    pl, pt_, pw, ph = panel.left, panel.top, panel.width, panel.height
+    if pw < 0.9 * W:                                               # a side band: the picture is the rest of the width
+        vx, vy, vw, vh = (pl + pw, 0, W - (pl + pw), H) if pl < 9144 else (0, 0, pl, H)
+    else:                                                          # a band across: the picture is the rest of the height
+        vx, vy, vw, vh = (0, pt_ + ph, W, H - (pt_ + ph)) if pt_ < 9144 else (0, 0, W, pt_)
+    if vw < 457200 or vh < 457200:                                 # under half an inch: not a picture area
+        return
+    from PIL import Image
+    with Image.open(path) as im:
+        iw, ih = im.size
+    fx, fy = focus
+    pic.left, pic.top, pic.width, pic.height = int(vx), int(vy), int(vw), int(vh)
+    pic.crop_left = pic.crop_right = pic.crop_top = pic.crop_bottom = 0.0
+    ar_i, ar_f = iw / float(ih), vw / float(vh)
+    if ar_i > ar_f:
+        c = 1.0 - ar_f / ar_i
+        pic.crop_left, pic.crop_right = c * fx, c * (1.0 - fx)
+    elif ar_i < ar_f:
+        c = 1.0 - ar_i / ar_f
+        pic.crop_top, pic.crop_bottom = c * fy, c * (1.0 - fy)
 
 
 def _paper_tint(k):
@@ -1464,6 +1551,29 @@ def _feathered(path, tint=None):
     return str(out)
 
 
+# A language's PAPER on a dark ground — the border of a print and the card of a note: (paper, the washi tape that holds it).
+# Collage's white prints and its ground-coloured notes were the brightest and the darkest things on slate; both are cream
+# paper with the LIGHT ground's inks on it. Kraft has no entry: its paper is its panel, white, as always.
+PAPER_ON_DARK = {"collage": ("E8DFC9", "CDBE95")}
+
+
+def _paper(k):
+    """(paper, tape) for the paper things on this deck's ground, or None when they are the ground's panel and EDE3C8."""
+    return PAPER_ON_DARK.get(k.name) if REGISTRY[k.name]["grounds"][k.ground]["dark"] else None
+
+
+def _paper_kit(k):
+    """The kit to set words ON this ground's paper: the language's light-ground inks when its paper is cream on a dark
+    ground, else the kit itself."""
+    if not _paper(k):
+        return k
+    import copy
+    kk = copy.copy(k)
+    light = LANGS[k.name]["palette"]
+    kk.P = dict(k.P, ink=light["ink"], mute=light["mute"], text_accents=list(light["text_accents"]))
+    return kk
+
+
 def _readable_under(fill, ink, ground, floor=3.0):
     """`fill` blended toward `ground` until `ink` reads on it at `floor`:1 (large text) — a decorative disc under
     a figure must not drown it: soft dusk's light "1" sat on the pale sage disc at 1.87:1 (2026-10-04)."""
@@ -1474,6 +1584,17 @@ def _readable_under(fill, ink, ground, floor=3.0):
         if _contrast(ink, hx) >= floor:
             return hx
     return _hex(ground)
+
+
+def _disc_colors(P, fill):
+    """(disc fill, the figure's ink or None for the language's own ink) for a figure on a decorative disc. The disc keeps
+    its true colour when the ground's page ink or the ground itself reads on it at 4.5:1 — soft dusk's sage disc
+    9DB8A0 takes the ground's dark 2E2940 (6.5:1). It was blended toward the ground until the OFF-WHITE ink reached 3:1
+    (7C8D83, a muddy grey-green, the figure at 3.05:1), and that blend is now only the last resort."""
+    best = max((P["ink"], P["ground"]), key=lambda c: _contrast(c, fill))
+    if _contrast(best, fill) >= 4.5:
+        return _hex(fill), (None if best == P["ink"] else _hex(best))
+    return _readable_under(fill, P["ink"], P["ground"]), None
 
 
 def frame_is_custom(frame):
@@ -1533,10 +1654,11 @@ def _deco_before(k, slide, page, lay, img_rect, col, index):
     if "note" in lay["deco"] and col and img_rect is None:
         x, y, w, h = col
         cx, cy, cw, ch, rot = _card_geom(lay, col)
-        card = dk.box(slide, cx, cy, cw, ch, fill=_hex(p["panel"]))    # the ground's own paper (white on kraft)
+        pp = _paper(k)
+        card = dk.box(slide, cx, cy, cw, ch, fill=pp[0] if pp else _hex(p["panel"]))    # the ground's own paper (white on kraft)
         card.rotation = rot
         import ornaments
-        dk.decorative(ornaments.tape(slide, x + w * 0.38, y - 0.36, w * 0.24, 0.30, "EDE3C8", rotation=2.0,
+        dk.decorative(ornaments.tape(slide, x + w * 0.38, y - 0.36, w * 0.24, 0.30, pp[1] if pp else "EDE3C8", rotation=2.0,
                                      seed=index, holds=card),
                       "washi tape holding the note card; ornament, nothing rides on seeing it")
     # "circle" is drawn by _flow under the number itself (an underlay), never across the column
@@ -1586,12 +1708,14 @@ def _compose(k, slide, page, fields, image):
     orient = "land" if W >= H * 1.2 else "port"
     lay = LAYOUTS[k.name][page][orient]
     if lay["treat"] == "feather" and image is not None and not isinstance(image, (list, tuple)) \
-            and LAYOUTS[k.name][page].get(orient + "_tall"):
-        try:                                       # a portrait picture takes the frame drawn for one
+            and (LAYOUTS[k.name][page].get(orient + "_tall") or LAYOUTS[k.name][page].get(orient + "_wide")):
+        try:                                       # a portrait picture takes the frame drawn for one, a 16:9 one its wide frame
             from PIL import Image as _PI
             _iw, _ih = _PI.open(_resolve(k, image)[0]).size
-            if _iw / float(_ih) < 0.85:
-                lay = LAYOUTS[k.name][page][orient + "_tall"]
+            _ar = _iw / float(_ih)
+            _key = "_tall" if _ar < 0.85 else "_wide" if _ar > 1.4 else None
+            if _key and LAYOUTS[k.name][page].get(orient + _key):
+                lay = LAYOUTS[k.name][page][orient + _key]
         except Exception:
             pass                                   # an unresolvable image is refused where it is placed, as before
     variants = [lay] + ([v for v in (_yield_to_words(lay, 0.8), _yield_to_words(lay, 0.65)) if v]
@@ -1644,15 +1768,16 @@ def _compose_one(k, slide, page, fields, image, lay):
     underlay = {}
     if "circle" in lay["deco"]:
         acc = k.P["accents"]
+        _fill, _ink = _disc_colors(k.P, acc[1 % len(acc)])
 
-        def _disc(r, t, sz, _c=_readable_under(acc[1 % len(acc)], k.P["ink"], k.P["ground"])):
+        def _disc(r, t, sz, _c=_fill):
             # The shape HOLDS the number, centred on it: it was one line-height across from the box's left edge, so a
             # "1" sat left of centre and the "2" of "02" stood outside it (the user, 2026-10-04). One figure: a
             # circle; wider: a pill of the same height (the flow's line does not change). Returns how far to move
             # the number's box so its measured ink sits at the shape's centre.
             x, y, w, h = r
             bold = TYPE[k.name]["number"][2]
-            adv = dk._natural_width_in([(str(t), bool(bold))], sz, k.face("numeral"))
+            adv = _drawn_advance(k, "numeral", str(t), sz, bold)          # as drawn: lining figures (Kit.runs)
             # a circle while the figure's ink is narrow enough to sit well inside it (<= 0.62 of its height — any single
             # figure in any face: DejaVu's "1" is 0.56, Trebuchet's 0.45); wider, a pill with a quarter-height margin
             # each side. A width-only rule made DejaVu's "1" a near-circle pill on Linux CI (2026-10-04).
@@ -1662,15 +1787,28 @@ def _compose_one(k, slide, page, fields, image, lay):
             else:
                 sx = x - h * 0.10
                 dx = (sx + sw / 2.0) - (x + dk.TEXT_INSET_LR / 2.0 + adv / 2.0)
-            _oval(slide, sx, y, sw, h, _c, "a soft colour disc behind the figure; carries no information",
+            g = dy = 0.0
+            if _ink:
+                # a figure in the ground's own ink sits ON its disc, and the lint reads it against the disc only when
+                # the disc HOLDS the text box with the padding it asks of a card (0.10in under the text's rendered
+                # extent: its 0.04in top inset + one line at 1.25) — the disc grows to give it, never off the page, and
+                # the text box rises by what the page's edge leaves short (a figure as wide as the page: ~1% of the disc)
+                need = 0.04 + 1.25 * sz / 72.0 + 0.10
+                cw_ = _canvas(k)[0]
+                g = max(0.0, min(need - h, sx - 0.05, cw_ - 0.05 - (sx + sw)))
+                dy = max(0.0, need - (h + g))
+            _oval(slide, sx - g, y - g, sw + 2 * g, h + 2 * g, _c, "a soft colour disc behind the figure; carries no information",
                   pill=sw > h + 1e-6)
+            _disc.box = (sx - g, sw + 2 * g, dy)
             return dx
+        _disc.ink = _ink
         underlay["number"] = _disc
     if page == "data" and img_rect is None and items:
         rects, draw = _data_hero(k, slide, page, col, items, lay, underlay, orient)
     else:
-        rects, draw = _flow(k, slide, page, col, items, anchor=lay["anchor"], align=lay["align"],
-                            underlay=underlay) if items else ({}, None)
+        # the words of a note are set on its paper: on a dark ground that is cream, with the light ground's inks
+        rects, draw = _flow(_paper_kit(k) if "note" in lay["deco"] else k, slide, page, col, items, anchor=lay["anchor"],
+                            align=lay["align"], underlay=underlay) if items else ({}, None)
     if rects:
         xs = [r[0] for r in rects.values()] + [r[0] + r[2] for r in rects.values()]
         ys = [r[1] for r in rects.values()] + [r[1] + r[3] for r in rects.values()]
@@ -1686,8 +1824,90 @@ def _compose_one(k, slide, page, fields, image, lay):
     return {"rects": rects, "image": img_rect, "free": None}
 
 
+def _place_credit(k, slide, n0, credit):
+    """The caller's picture credit, set ON the picture this page placed, in its bottom-right corner: a chip of the
+    language's ground carrying the words in its ink, at the caption size and never under 12pt, kept clear of the
+    footer band. Only image_text had a caption; a CC BY photo on any other page had no lawful place for its credit
+    (iPhone 18 explainer, 2026-10-17). The words are measured by the model the lint reads — a Chinese credit in its
+    East-Asian face, one em per character (a Latin-face measure gave its chip two thirds of its width) — and a credit
+    that needs more than three lines, or a third of its picture's height, is refused: shorten it, never spread it over
+    the page."""
+    import display_type as dt
+    pics = [sh for sh in list(slide.shapes)[n0:] if sh.shape_type == 13]
+    if not pics:
+        raise ValueError("{}: credit= credits the page's picture, and the page placed none".format(k.name))
+    big = max(sh.width * sh.height for sh in pics)
+    pic = [sh for sh in pics if sh.width * sh.height >= 0.5 * big][-1]     # the topmost of the large ones (collage)
+    W, H = k.prs.slide_width / 914400.0, k.prs.slide_height / 914400.0
+    left, top = max(0.0, pic.left / 914400.0), max(0.0, pic.top / 914400.0)
+    right = min(W, (pic.left + pic.width) / 914400.0)
+    bottom = min(H - 0.62 * H / 7.5, (pic.top + pic.height) / 914400.0)       # never into the footer band
+    size = max(12.0, float(TYPE[k.name].get("caption", (12,))[0]) * min(W, H) / 7.5)
+    cjk = dk._has_cjk(credit)
+    face = k.face("body")
+    mface = k.ea_face("body", credit) if cjk else face
+    # its lines are counted in the faces the credit is DRAWN in — a Chinese one's "CC BY 4.0" in the body's Latin face,
+    # not its East-Asian one (_measure_faces) — and never under the lints' readings (dk._measure_lines)
+    mfaces = _measure_faces(k, "body", credit)
+    inset, pad = 0.12, 0.08
+
+    def _w(t):
+        # …and, when wider, as it is DRAWN: Kit.runs sets the figures of an old-style body face in a lining one
+        if not cjk:
+            return max(dt._glyph_width(t, size, face, False) or len(t) * size * 0.55 / 72.0,
+                       _drawn_width(k, "body", t, size, False))
+        # the lints' one em a CJK character, or — when wider — as LibreOffice sets it, with the autospace at every
+        # change between Chinese and Latin ("摄影：张三，CC BY 4.0 授权" has four, an em between them)
+        return max(dt.em_width(t, size, face, False), dt.line_width(t, size, face, mface, False),
+                   _render_width(k, "body", t, size, mface, False))
+    import lint_deck as _ld
+
+    def _box_h(w_):
+        # The box holds the lines by BOTH readings: as LibreOffice sets them (1.2 em a line x the paragraph's spacing —
+        # a CJK paragraph 1.12, so 1.344 em; measured 2026-10-22, the same in every face tried) and as the delivery lint
+        # reads them (its own line count, 1.4 em a CJK line, 1.25 a Latin one — lint_deck._txt_h, asked, not copied).
+        # The chip measured 1.3 em a CJK line, under both: a two-line Chinese credit at 14pt was "cramped against the
+        # card bottom" of its own chip (chalkboard, 10x7.5), and the text box was shorter than the lines it rendered.
+        return max(dk.measure_text([(credit, False)], w_, size, line_h_factor=dk._LINT_LINE_H, **mfaces),
+                   _ld._txt_h({"paras": [[(credit, size)]], "w": w_, "font": face, "bold": False, "size": size,
+                               "full": credit}))
+    room = max(0.6, right - left - 2 * inset - 2 * pad)
+    tb_w = min(room, _w(credit) * 1.10 + dk.TEXT_INSET_LR + 0.06)          # headroom: the lint's estimate must agree
+    h_text = dk.measure_text([(credit, False)], tb_w, size, **mfaces)
+    one = dk.measure_text([("x", False)], 10.0, size, font=mface)
+    if h_text > 3.05 * one or _box_h(tb_w) + 0.2 > 0.35 * (bottom - top):
+        raise ValueError("{}: credit= {!r} needs more than three lines, or a third of its picture ({:.1f}in wide) — shorten it, "
+                         "e.g. 'Photo: <name>, <licence>', and put the full source on a sources page"
+                         .format(k.name, credit[:40] + ("…" if len(credit) > 40 else ""), right - left))
+    if h_text > 1.5 * one:                               # wrapped: the narrowest box that keeps the line count
+        lo_, hi_ = tb_w * 0.45, tb_w                      # balances the lines, so the last never holds one glyph
+        for _ in range(14):
+            mid = (lo_ + hi_) / 2
+            if dk.measure_text([(credit, False)], mid, size, **mfaces) <= h_text + 1e-6:
+                hi_ = mid
+            else:
+                lo_ = mid
+        tb_w = min(tb_w, hi_ * 1.03 + 0.02)
+    # a chip that hugs the line it renders is a LABEL (0.04in above and below); one tall enough to read as a card (over
+    # 0.35in, where the lint starts to ask a card's 0.09in padding) holds its words by both readings and is padded as
+    # a card — a one-line 15.4pt Chinese credit on A4 was 0.37in tall with 0.04in under its words
+    h_text = dk.measure_text([(credit, False)], tb_w, size, line_h_factor=dk._LINT_LINE_H, **mfaces)
+    vpad = 0.04
+    if h_text + 2 * vpad > 0.35:
+        h_text, vpad = _box_h(tb_w), 0.10
+    cw, ch = tb_w + 2 * pad, h_text + 2 * vpad
+    x, y = right - inset - cw, max(top + inset, bottom - inset - ch)
+    chip = dk.box(slide, x, y, cw, ch, fill=k.P["ground"])
+    dk.overlap_intent(chip, "the picture credit is set on the picture it credits")
+    tb = dk.text(slide, x + pad, y + vpad, tb_w, h_text,
+                 [k.runs(credit, size, dk.RGBColor.from_string(k.P["ink"]), False, role="body")],
+                 anchor=MSO_ANCHOR.MIDDLE, space_after=0)
+    dk.overlap_intent(tb, "the picture credit is set on the picture it credits")
+    return (x, y, cw, ch)
+
+
 def _page(page):
-    def fn(self, slide, *, image=None, **fields):
+    def fn(self, slide, *, image=None, credit=None, **fields):
         # words are words: a list was str()'d onto the slide as "['Bring it', 'broken']" and a float as
         # 0.30000000000000004 (robustness audit, 2026-10-09) — a whole number is shown as written, anything else refused
         fields = dict(fields)
@@ -1709,6 +1929,14 @@ def _page(page):
                 self.name, page, sorted(bad), list(PAGE_FIELDS[page]) + ["image"],
                 " and {}".format(sorted(extras)) if extras else "",
                 " ({})".format("; ".join(elsewhere)) if elsewhere else ""))
+        if credit is not None:
+            if not isinstance(credit, str) or not credit.strip():
+                raise ValueError("{}.{}(): credit= takes the credit line as text, e.g. 'Photo: A. Name, CC BY 4.0'"
+                                 .format(self.name, page))
+            if image is None:
+                raise ValueError("{}.{}(): credit= credits the page's picture, and this page has none — pass image= "
+                                 "too, or set the credit on the page that carries the picture".format(self.name, page))
+        n0_credit = len(slide.shapes)
         if self.name in NATIVE:
             import vl_native
             if image is not None:
@@ -1739,6 +1967,8 @@ def _page(page):
                 if isinstance(e, VLImageError):
                     raise VLImageError("{}.{}(): {}".format(self.name, page, e)) from None
                 raise
+        if credit is not None:
+            out.setdefault("rects", {})["credit"] = _place_credit(self, slide, n0_credit, credit.strip())
         # the page's title for screen readers: the kicker is set above it, or the title sits low, so neither lint
         # reading (a TITLE placeholder, or large text in the top 28%) found it — READING ORDER held the hand-off
         ttl = (" ".join(str(fields.get(f) or "") for f in ("number", "label")) if page == "data"
@@ -1748,7 +1978,8 @@ def _page(page):
         return out
     fn.__name__ = page
     fn.__doc__ = ("Compose a {} page: keyword fields {} plus image= (a P1 slot id, a file path, or None; the collage "
-                  "cover/closing take a list of up to 4). Returns {{'rects': {{field: (x, y, w, h)}}, ...}}; refuses "
+                  "cover/closing take a list of up to 4) and credit= (the picture's credit line, set on the picture "
+                  "at the caption size). Returns {{'rects': {{field: (x, y, w, h)}}, ...}}; refuses "
                   "with VLTextOverflow when even the floor sizes overflow, ValueError when there is nothing to place. "
                   "The native languages also take the words only you can give: seal= (ink), highlight= (poster), "
                   "icons= (cutpaper points), project= (drafting); masthead=, edition=, inside= (cover), tags= (points) "
@@ -1761,7 +1992,8 @@ def _page(page):
     fn.__signature__ = _insp.Signature(
         [_P("self", _P.POSITIONAL_OR_KEYWORD), _P("slide", _P.POSITIONAL_OR_KEYWORD)]
         + [_P(f, _P.KEYWORD_ONLY, default=None) for f in PAGE_FIELDS[page] if not (page == "quote" and f == "mark")]
-        + [_P("image", _P.KEYWORD_ONLY, default=None), _P("extras", _P.VAR_KEYWORD)])
+        + [_P("image", _P.KEYWORD_ONLY, default=None), _P("credit", _P.KEYWORD_ONLY, default=None),
+           _P("extras", _P.VAR_KEYWORD)])
     return fn
 
 
@@ -1779,6 +2011,24 @@ for _n, (_no, _hd, _ln) in {
     TYPE[_n].setdefault("item_no", _no)
     TYPE[_n].setdefault("item_head", _hd)
     TYPE[_n].setdefault("item_line", _ln)
+
+
+NUMBER_SLACK = 1.10      # a point's number box holds its digits with at least this much to spare
+
+
+def _number_gutter(k, labels, size, floor):
+    """The width (in) of the gutter that holds a points page's item numbers: the widest of `labels` at `size` in the
+    language's numeral face, by BOTH widths the kit uses (the glyph widths the flow measures, the font's advance the
+    lint reads), plus NUMBER_SLACK and the text box's own insets — never under `floor`. A fixed 0.62in gutter held
+    editorial's "01" (Arial Black 30.5pt, 0.5651in in LibreOffice) in an inner width of 0.5644in, and the renderer set
+    "0" over "1" (the group-A verification, 2026-10-15). Measured in the faces Kit.runs draws them in: Didot's "01"
+    is set in Times New Roman (lining figures)."""
+    bold = bool(TYPE[k.name]["item_no"][2])
+    need = max(max(_drawn_advance(k, "numeral", t, size, bold), _drawn_width(k, "numeral", t, size, bold))
+               for t in labels)                                  # in the faces Kit.runs draws them in
+    # + 2 EMU: a pptx stores whole EMU and python-pptx truncates, so a box sized to exactly 1.10x came back 1.0999x
+    # wherever the slack term beats the floor (CI's Linux faces, GitHub run 38892848519)
+    return max(floor, NUMBER_SLACK * need + dk.TEXT_INSET_LR + 2.0 / 914400)
 
 
 def _points_led(k, slide, fields, image):
@@ -1835,18 +2085,18 @@ def _points_led(k, slide, fields, image):
                 inner = (c[0] + pd, c[1] + pd + lift, c[2] - 2 * pd, c[3] - 2 * pd - lift)
                 no = [] if k.name == "storybook" else [("item_no", "{:02d}".format(i + 1))]
                 if inline and no:
-                    gw = 0.62 * s
+                    gw = _number_gutter(k, ["{:02d}".format(j + 1) for j in range(n)], big["item_no"], 0.62 * s)
                     nums.append(((inner[0], inner[1], gw, inner[3]), no, dict(anchor="top", start=dict(big))))
                     inner, no = (inner[0] + gw, inner[1], inner[2] - gw, inner[3]), []
                 its = no + [("item_head", hd_)] + ([("item_line", ln_)] if ln_ else [])
                 if k.name == "storybook":
                     inner = (inner[0] + 0.42 * s, inner[1], inner[2] - 0.42 * s, inner[3])
                 specs.append((inner, its, dict(anchor="top", start=dict(big))))
-            words = v2.plan_together(k, slide, "points", specs)
+            words = v2.plan_together(_paper_kit(k), slide, "points", specs)         # the words sit on the notes' paper
             if not nums:
                 return words
             out = []
-            for (nr, nd), (wr, wd) in zip(v2.plan_together(k, slide, "points", nums), words):
+            for (nr, nd), (wr, wd) in zip(v2.plan_together(_paper_kit(k), slide, "points", nums), words):
                 def both(nd=nd, wd=wd):
                     nd(); wd()
                 both.sizes = getattr(wd, "sizes", {})
@@ -1912,17 +2162,21 @@ def _points_led(k, slide, fields, image):
             dk.decorative(dk.box(slide, x, y, w, h, fill=_hex(P["panel"]), round=True, r=0.22),
                           "a soft panel behind one point")
         elif k.name == "collage":
-            # the language's own note colour for this ground (white on kraft, slate on slate): a hard-coded white note
-            # put slate's yellow numbers on white at 1.68:1 (the lint, 2026-10-09)
-            dk.decorative(dk.box(slide, x, y, w, h, fill=_hex(P["panel"])), "a paper note holding one point")
-            tp = ornaments.tape(slide, x + w * 0.38, y - 0.14 * s, w * 0.24, 0.26 * s, "EDE3C8", rotation=2.0)
+            # the language's own note paper for this ground (white on kraft, cream on slate, with the light ground's inks):
+            # a hard-coded white note put slate's yellow numbers on white at 1.68:1 (the lint, 2026-10-09)
+            pp = _paper(k)
+            dk.decorative(dk.box(slide, x, y, w, h, fill=pp[0] if pp else _hex(P["panel"])), "a paper note holding one point")
+            tp = ornaments.tape(slide, x + w * 0.38, y - 0.14 * s, w * 0.24, 0.26 * s, pp[1] if pp else "EDE3C8", rotation=2.0)
             dk.decorative(tp, "washi tape holding the note; ornament")
             dk.overlap_intent(tp, "washi tape across the note's top edge holds it to the page: the overlap is the tape")
         elif k.name == "editorial":
             dk.decorative(dk.box(slide, x, y, w, max(0.012, 0.012 * s), fill=_hex(P["ink"])), "a hairline over one point")
         elif k.name == "storybook":
             dd = 0.24 * s
-            dk.decorative(dk.box(slide, x, y + 0.08 * s, dd, dd, fill=_hex(P["accents"][i % len(P["accents"])]), round=True, r=dd / 2),
+            # ONE colour — the accent ink, which reads on either ground (>= 3:1). The dots cycled the three FILL accents
+            # (orange, green, yellow; the fourth repeating the first): the order meant nothing, and the yellow was 1.05:1
+            # on meadow (the group-A verification, 2026-10-15)
+            dk.decorative(dk.box(slide, x, y + 0.08 * s, dd, dd, fill=_hex(P["text_accents"][0]), round=True, r=dd / 2),
                           "a painted dot marking one point")
         d()
         for f_, v in r.items():
@@ -1931,9 +2185,152 @@ def _points_led(k, slide, fields, image):
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════
+# collage (was collage.py) — usr/bin/env python3
+# ════════════════════════════════════════════════════════════════════════════════════════════════
+import random as _random  # noqa: E402
+import rotgeom  # noqa: E402
+
+MAX_COVER = 0.25      # the most of the smaller print another print may cover
+GROW = 1.12           # a print is ~12% larger than its cell, so neighbours overlap a little
+MIN_SIDE = 0.9        # inches — below this a print is a thumbnail, not a print
+
+
+def _cells(region, n):
+    """Cells for n prints. Wide-ish regions: a row of 2, or 2 over 1 centred, or 2x2. Tall regions:
+    a column of 2, or a zig-zag of 3 rows (left, right, left), or 2x2."""
+    x, y, w, h = region
+    tall = h > w * 1.25
+    if n == 1:
+        return [region]
+    if n == 2:
+        return ([(x, y, w, h / 2.0), (x, y + h / 2.0, w, h / 2.0)] if tall else
+                [(x, y, w / 2.0, h), (x + w / 2.0, y, w / 2.0, h)])
+    if n == 3:
+        if tall:
+            cw, ch = w * 0.72, h / 3.0
+            return [(x, y, cw, ch), (x + w - cw, y + ch, cw, ch), (x, y + 2 * ch, cw, ch)]
+        cw, ch = w / 2.0, h / 2.0
+        return [(x, y, cw, ch), (x + cw, y, cw, ch), (x + (w - cw) / 2.0, y + ch, cw, ch)]
+    cw, ch = w / 2.0, h / 2.0
+    return [(x + c * cw, y + r * ch, cw, ch) for r in range(2) for c in range(2)]
+
+
+def _geometry(region, n, rnd, keep_clear, max_tilt):
+    cells = _cells(region, n)
+    rots = [round(rnd.uniform(-max_tilt, max_tilt), 1) for _ in range(n)]
+    scale = GROW
+    for _attempt in range(12):
+        boxes = []
+        for (cx, cy, cw, ch) in cells:
+            pw, ph = min(cw * scale, region[2]), min(ch * scale, region[3])
+            px = min(max(cx + (cw - pw) / 2.0, region[0]), region[0] + region[2] - pw)
+            py = min(max(cy + (ch - ph) / 2.0, region[1]), region[1] + region[3] - ph)
+            boxes.append((px, py, pw, ph))
+        if min(min(b[2], b[3]) for b in boxes) < MIN_SIDE:
+            raise ValueError("collage(): region {} is too small for {} prints (a print side < {}in)"
+                             .format(tuple(round(v, 2) for v in region), n, MIN_SIDE))
+        polys = [rotgeom.corners(*b, r) for b, r in zip(boxes, rots)]
+        clear_ok = keep_clear is None or all(
+            rotgeom.overlap(p, rotgeom.rect_poly(*keep_clear))[0] < 1e-6 for p in polys)
+        cover_ok = all(rotgeom.overlap(polys[a], polys[b])[0]
+                       <= MAX_COVER * min(rotgeom.area(polys[a]), rotgeom.area(polys[b])) + 1e-9
+                       for a in range(n) for b in range(a + 1, n))
+        if clear_ok and cover_ok:
+            return boxes, rots
+        scale *= 0.94                                   # shrink toward the cells' centres and retry
+    raise ValueError("collage(): cannot place {} prints in {} without covering a print by more than {:.0%} or "
+                     "entering keep_clear {} — enlarge the region or use fewer images"
+                     .format(n, tuple(round(v, 2) for v in region), MAX_COVER, keep_clear))
+
+
+def collage(slide, region, items, *, seed=0, keep_clear=None, tape=True, border=0.07, max_tilt=6.0,
+            paper="FFFFFF", tape_color="EDE3C8"):
+    """Place 1-4 images as prints in `region` (x, y, w, h). Each item is a path, or a dict with "path"
+    and "alt", or a dict with "slot", "plan" and "image_dir" (placed through image_series.slot_picture,
+    so the image-series tag is kept). `paper` is the print's border colour and `tape_color` the washi strip
+    that holds it (white and EDE3C8 unless a dark page asks for a cream print). Returns the picture shapes."""
+    import ornaments
+    if not (1 <= len(items) <= 4):
+        raise ValueError("collage(): 1-4 items, got {}".format(len(items)))
+    rnd = _random.Random(seed)
+    boxes, rots = _geometry(region, len(items), rnd, keep_clear, max_tilt)
+    out = []
+    for i, (it, (px, py, pw, ph), rot) in enumerate(zip(items, boxes, rots)):
+        it = {"path": it} if isinstance(it, str) else dict(it)
+        frame = dk.box(slide, px, py, pw, ph, fill=paper)
+        frame.rotation = rot
+        dk.overlap_intent(frame, "a print's white border under its own photo")
+        b = border * min(pw, ph)
+        if it.get("slot"):
+            import image_series as ims
+            pic = ims.slot_picture(slide, it["plan"], it["slot"], px + b, py + b, pw - 2 * b, ph - 2 * b,
+                                   image_dir=it["image_dir"])
+        else:
+            pic = dk.picture(slide, it["path"], px + b, py + b, pw - 2 * b, ph - 2 * b, fit="cover",
+                             alt=it.get("alt") or "photograph")
+        pic.rotation = rot
+        dk.overlap_intent(pic, "a collage print overlapping its neighbour by design")
+        if tape and i % 2 == 0:                     # a strip across the print's top edge, held by the print
+            tw, th = pw * 0.34, min(0.32, ph * 0.16)
+            t_ = ornaments.tape(slide, px + (pw - tw) / 2.0, py - th * 0.45, tw, th, tape_color,
+                                rotation=rot - 3.0, seed=seed + i, holds=frame)
+            # a pale washi strip on the white border is 1.28:1 — NON-TEXT CONTRAST, which holds the hand-off;
+            # it carries nothing, so say so (the print it holds is the content)
+            dk.decorative(t_, "washi tape holding a print; ornament, nothing rides on seeing it")
+        out.append(pic)
+    return out
+
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════
 # Bundled samples — the direction preview shows these ("style sample — not your content").
 # ════════════════════════════════════════════════════════════════════════════════════════════════
 ASSETS = HERE.parent / "assets" / "vl"
+# a package with no pictures (SkillHub accepts no image files) previews a language from the library's copy of the
+# same sample; the direction preview lays it over the palette cover, which shows if it cannot load (offline)
+SAMPLE_SITE = "https://slides.addsumtech.com/languages/media/{name}/sample-{ground}.jpg"
+
+
+def sample_picture(rel):
+    """A picture bundled with the skill (`photo/hall-repair.jpg`, `figure/…`, `watercolour/…`, relative to assets/vl)
+    for the sample decks and the runnable examples — it stands for YOUR picture. A package that ships no pictures
+    (SkillHub accepts no image files) has no assets/: a plain stand-in of the same kind is drawn once into the temp
+    folder instead (no words on it; a cutout stays transparent), so every example still runs as printed."""
+    p = ASSETS / rel
+    if p.exists():
+        return str(p)
+    import tempfile
+    out = Path(tempfile.gettempdir()) / "slide-maker-sample-pictures" / rel
+    if not out.exists():
+        from PIL import Image, ImageDraw
+        out.parent.mkdir(parents=True, exist_ok=True)
+        kind = rel.split("/", 1)[0]
+        if out.suffix.lower() == ".png":                 # a cutout: a soft subject on transparency
+            im = Image.new("RGBA", (800, 800), (0, 0, 0, 0))
+            dr = ImageDraw.Draw(im)
+            dr.ellipse((150, 120, 650, 700), fill=(176, 150, 120, 255))
+            dr.ellipse((260, 230, 540, 510), fill=(206, 186, 158, 255))
+        elif kind == "figure":                            # a figure: a few curves on white
+            im = Image.new("RGB", (1200, 900), (255, 255, 255))
+            dr = ImageDraw.Draw(im)
+            dr.line([(120, 780), (1100, 780)], fill=(90, 90, 90), width=4)
+            dr.line([(120, 780), (120, 100)], fill=(90, 90, 90), width=4)
+            for i, col in enumerate(((40, 90, 160), (190, 90, 40))):
+                pts = [(120 + x, 760 - int((x / 980.0) ** (1.6 + i) * 600)) for x in range(0, 981, 20)]
+                dr.line(pts, fill=col, width=6)
+        else:                                             # a photograph or a watercolour: a quiet gradient
+            top, bot = ((214, 196, 170), (120, 104, 88)) if kind == "photo" else ((232, 226, 206), (178, 196, 160))
+            im = Image.new("RGB", (1200, 800))
+            dr = ImageDraw.Draw(im)
+            for y in range(800):
+                t = y / 799.0
+                dr.line([(0, y), (1199, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip(top, bot)))
+            dr.ellipse((700, 260, 1000, 560), fill=tuple(max(0, c - 30) for c in bot))
+        tmp = out.with_name(out.stem + ".part" + out.suffix)
+        im.save(str(tmp))
+        tmp.replace(out)                                  # atomic: a parallel run never reads half a file
+    return str(out)
+
+
 SAMPLE_IMAGES = {
     "photo": ["photo/hall-repair.jpg", "photo/tools-tray.jpg", "photo/bench-toaster.jpg", "photo/jacket-mend.jpg",
               "photo/table-mended.jpg", "photo/kettle-cutout.png"],
@@ -1953,96 +2350,19 @@ _SAMPLE_COPY = {
 }
 
 # the native languages need no pictures: their samples are words only (still a STYLE sample, not your content)
-_SAMPLE_COPY_NATIVE = {
-    "ink": [("cover", dict(kicker="茶事 · 卷一", title="一盏茶的时间", subtitle="慢下来，看见日常", seal="茶事")),
-            ("points", dict(title="三道工序", items=[("洗盏", "器净，心先静"), ("候汤", "水沸，如蟹眼"), ("分茶", "浅斟，留七分")], seal="序")),
-            ("quote", dict(quote="茶有两种姿态，浮与沉", attribution="茶室题记", seal="记")),
-            ("data", dict(number="3", label="泡，滋味最浓", note="头泡醒茶，三泡正好", seal="茶"))],
-    "poster": [("cover", dict(kicker="A manifesto for neighbourhood rooms", title="Make the room smaller.", highlight="room")),
-               ("points", dict(title="Three moves.", items=["Share the tools", "Open the door", "Keep it local"])),
-               ("quote", dict(quote="A room is a promise you can walk into.", attribution="From the manifesto")),
-               ("data", dict(number="01", label="Room on every street.", note="Close enough to walk to, small enough to share."))],
-    "cutpaper": [("cover", dict(kicker="A paper-cut science story", title="How seeds travel")),
-                 ("points", dict(title="Three ways a seed gets around",
-                                 items=[("Wind", "Wings and parachutes drift far."), ("Water", "Some seeds float to a new shore."),
-                                        ("Animals", "Hooks hitch a ride on fur.")],
-                                 icons=["lucide:wind", "lucide:droplets", "lucide:paw-print"])),
-                 ("quote", dict(quote="Every forest began as one small seed.", attribution="A paper-cut science story")),
-                 ("data", dict(number="1", label="seed is all a forest needs", note="Small beginnings, slow growth."))],
-    "drafting": [("cover", dict(kicker="Schematic 01 · a modular reading room", title="A room built layer by layer.",
-                                 subtitle="Floor, walls and roof drawn as one frame, each layer free to move.")),
-                  ("points", dict(title="Three layers, one frame", items=[("Floor", "One continuous plate."),
-                                                                         ("Walls", "Panels that slide on a track."),
-                                                                         ("Roof", "A single span, no columns.")])),
-                  ("quote", dict(quote="“Draw the quiet first, then the walls.”", attribution="Design principle")),
-                  ("data", dict(number="3", label="layers, one structure.", note="Each layer can be built, moved and reused on its own."))],
-    "starlit": [("cover", dict(kicker="Year in review", title="What this year taught us", subtitle="A letter to the team")),
-                ("points", dict(title="Three things we learned", items=[("We shipped slower", "and broke less"),
-                                ("We listened more", "to the people who use it"), ("We kept the team", "through a hard spring")])),
-                ("quote", dict(quote="We measured the year in conversations, not in launches.", attribution="From the founder's letter")),
-                ("data", dict(number="12", label="conversations that changed our plan", note="Each one is written up in the archive."))],
-    "broadsheet": [("cover", dict(title="Every street needs a night for fixing things",
-                                  subtitle="Volunteers, borrowed tools and one long table: how a repair evening works.",
-                                  masthead="The Neighbourhood Repair Weekly", inside=["The idea", "The evening", "The numbers"])),
-                   ("points", dict(title="How a repair evening works", tags=["The idea", "The evening", "The next step"],
-                                   items=[("Bring it broken", "Anything that switches on, unzips or wobbles is welcome."),
-                                          ("Fix it together", "A volunteer sits beside you, but your hands do the work."),
-                                          ("Take it home", "What could not be fixed today goes on a list for next time.")])),
-                   ("quote", dict(quote="The visitor holds the screwdriver; the volunteer only guides.",
-                                  attribution="From the volunteer handbook")),
-                   ("data", dict(number="3", label="evenings a month", note="Short enough to fit around work."))],
-    "journal": [("cover", dict(kicker="Lab meeting", title="Learning to reconstruct undersampled cardiac MRI",
-                               authors="Author One · Author Two · Author Three",
-                               abstract="We ask whether a learned reconstruction keeps fine edges when far fewer measurements "
-                                        "are taken, and how we would know.")),
-                ("image_text", dict(title="Reconstruction error across acceleration",
-                                    body="Error as acceleration grows. Illustrative curves for this style sample, not results.",
-                                    caption="Style sample — not data.", image=str(ASSETS / "figure" / "illustrative-curves.jpg"))),
-                ("points", dict(title="What we set out to test",
-                                items=[("The question", "Does the method keep edges at high acceleration?"),
-                                       ("The method", "Retrospective undersampling of fully sampled scans."),
-                                       ("The check", "Compare against the fully sampled reference, slice by slice.")],
-                                margin="Every figure in this deck is labelled with its source.")),
-                ("data", dict(number="8×", label="acceleration we aim to support",
-                              note="A target for the study, stated before any result."))],
-    "tally": [("cover", dict(kicker="Q3 review", title="The lending library, quarter three",
-                             subtitle="Members, loans and repairs across the network")),
-              ("points", dict(title="Three lines on the ledger", tags=["Members", "Loans", "Repairs"],
-                              items=[("New members joined", "Mostly through word of mouth"),
-                                     ("Tools went out on loan", "Drills and ladders led the list"),
-                                     ("Items came back repaired", "Fixed at the monthly evening")])),
-              ("quote", dict(quote="Count what people borrow, not what we own.", attribution="Library principle")),
-              ("data", dict(number="12", label="of 40 neighbourhoods now have a shelf", note="A target of 20 by next year.",
-                            total="40"))],
-    "chalkboard": [("cover", dict(kicker="科学课 · 第 3 讲", title="光合作用是怎么回事", subtitle="一片叶子，就是一座小工厂")),
-                   ("points", dict(title="叶子做的三件事", ordered=True,
-                                   items=[("吸收阳光", "叶绿素抓住光的能量"), ("吸进水和二氧化碳", "根吸水，叶子吸二氧化碳"),
-                                          ("做出糖和氧气", "糖留给植物，氧气放出来")])),
-                   ("quote", dict(quote="一片叶子就是一座小工厂。", attribution="科学课笔记")),
-                   ("data", dict(number="6", label="个二氧化碳分子", note="和 6 个水分子一起，做出一个葡萄糖分子。"))],
-    "interface": [("cover", dict(kicker="Product tour", title="One board for every request",
-                                 subtitle="A ten-minute tour of the new workspace", crumb="Launch › Overview",
-                                 status=("Live", "on"), actions=["Get started", "Watch demo"],
-                                 toggles=[("Auto-sync", True), ("Share with team", True), ("Public link", False)])),
-                  ("points", dict(title="Three settings change how a team works",
-                                  items=[("Approvals before anything is sent", "Drafts wait until a lead signs off"),
-                                         ("One shared source of truth", "Every edit syncs to the same page"),
-                                         ("A weekly digest instead of pings", "Notifications batch into one summary")],
-                                  tags=[("Required", "pending"), ("On", "on"), "New"])),
-                  ("quote", dict(quote="We stopped chasing status updates. The board just tells us.",
-                                 attribution="Style sample")),
-                  ("data", dict(number="12", label="of 40 teams switched", note="Style sample — your numbers go here.",
-                                total="40"))],
-    "wayfinding": [("cover", dict(kicker="Next stop", title="Our plan to reach one million riders",
-                                  subtitle="Strategy 2027", line="1")),
-                   ("points", dict(title="Four stops between sign-up and a paying customer", ordered=True,
-                                   items=[("Sign up", "Under two minutes, no card"), ("First project", "A template does the setup"),
-                                          ("Invite a teammate", "Work stops being solo"), ("Upgrade", "Billing when the team is in")],
-                                   interchange=[2])),
-                   ("quote", dict(quote="If a stranger can find the platform, anyone can.", attribution="Style sample")),
-                   ("data", dict(number="96.4%", label="Harbour line on time", note="Style sample — your numbers go here.",
-                                 board=[("North loop", "93.1%"), ("Riverside", "91.8%")]))],
-}
+def _resolved_copy(pages):
+    """A manifest's sample copy with each picture path resolved under assets/vl (a manifest stores it relative: an
+    absolute path baked in by the migration broke every other checkout — final review)."""
+    out = []
+    for page, fields in pages:
+        f = dict(fields)
+        if isinstance(f.get("image"), str) and not Path(f["image"]).is_absolute():
+            f["image"] = sample_picture(f["image"])
+        out.append((page, f))
+    return out
+
+
+_SAMPLE_COPY_NATIVE = {n: _resolved_copy(REGISTRY[n]["samples"]["copy"]) for n in NATIVE}
 
 
 def _sample_stem(name, ground):
@@ -2062,7 +2382,7 @@ def build_sample(name, out_dir, *, W=13.333, H=7.5, ground="light"):
         prs.save(str(out))
         return out
     kind = "watercolour" if name == "storybook" else "photo"
-    imgs = [str(ASSETS / x) for x in SAMPLE_IMAGES[kind]]
+    imgs = [sample_picture(x) for x in SAMPLE_IMAGES[kind]]
     T = _SAMPLE_COPY[kind]
     prs = dk.blank_deck(W, H)
     k = use(name, prs, ground=ground)
@@ -2147,31 +2467,8 @@ def painted_hues(name, ground):
         return None
 
 
-_DISPLAY_NAMES = {"editorial": "Editorial magazine", "soft": "Soft organic", "collage": "Collage scrapbook",
-                  "storybook": "Watercolour storybook"}
-_RATIONALE = {"editorial": "photo-led and quiet: big bleed photographs, a serif display voice, pull quotes",
-              "soft": "photo-led and warm: arch and blob frames, pastel ground, rounded cards",
-              "collage": "photo-led and loud: tilted taped prints, heavy headlines, highlighter and squiggles",
-              "storybook": "illustration-led: a watercolour series melting into paper, serif type"}
-_DISPLAY_NAMES.update({"ink": "Ink wash", "poster": "Type poster", "cutpaper": "Cut paper", "drafting": "Drafting sheet"})
-_RATIONALE.update({"ink": "drawn, no pictures: misty ink ridges, vertical CJK, a carved seal, an ensō around the figure",
-                   "poster": "drawn, no pictures: the headline is the picture, one saturated field per page",
-                   "cutpaper": "drawn, no pictures: a layered paper diorama with soft paper shadows",
-                   "drafting": "drawn, no pictures: a drawing sheet with grid, title block, dimensions and leaders"})
-_DISPLAY_NAMES["starlit"] = "Starlit night"
-_RATIONALE["starlit"] = "drawn, no pictures: a night sky and a crescent moon, points as a constellation, the figure in a glow"
-_DISPLAY_NAMES["broadsheet"] = "Broadsheet front page"
-_RATIONALE["broadsheet"] = "drawn, no pictures: a masthead strip, a headline and standfirst, newspaper columns, a pull quote between rules"
-_DISPLAY_NAMES["journal"] = "Journal article"
-_RATIONALE["journal"] = "drawn around your figures: a running head, an abstract, numbered figures with captions, margin notes"
-_DISPLAY_NAMES["tally"] = "Data tally"
-_RATIONALE["tally"] = "drawn, no pictures: a fine grid, heavy type, pill tags, one giant number with its share bar"
-_DISPLAY_NAMES["chalkboard"] = "Chalkboard"
-_RATIONALE["chalkboard"] = "drawn, no pictures: a framed board, coloured chalk strokes, boxed steps, a circled figure"
-_DISPLAY_NAMES["interface"] = "Product interface"
-_RATIONALE["interface"] = "drawn, no pictures: every page an app screen — windows, status chips, a settings list, a dashboard card, a dialog"
-_DISPLAY_NAMES["wayfinding"] = "Wayfinding"
-_RATIONALE["wayfinding"] = "drawn, no pictures: metro lines converging on an interchange, station signs, a strip map for ordered steps, a departure board"
+_DISPLAY_NAMES = {n: s["display"]["en"] for n, s in REGISTRY.items()}
+_RATIONALE = {n: s["rationale"] for n, s in REGISTRY.items()}
 
 
 def direction(name, *, fonts="both", ground="light", W=13.333, H=7.5):
@@ -2195,7 +2492,11 @@ def direction(name, *, fonts="both", ground="light", W=13.333, H=7.5):
     if fonts == "mac":
         f.update(L["fonts"]["mac"])
     sample = ASSETS / "samples" / "{}.jpg".format(_sample_stem(name, ground))
-    if not sample.exists():
+    if sample.exists():
+        sample_src = "data:image/jpeg;base64," + base64.b64encode(sample.read_bytes()).decode("ascii")
+    elif not ASSETS.exists():          # a package with no pictures (SkillHub): the library's copy of the same sample
+        sample_src = SAMPLE_SITE.format(name=name, ground=ground)
+    else:
         raise FileNotFoundError("visual_languages.direction(): no bundled sample at {} — rebuild it: python3 "
                                 "scripts/visual_languages.py --sample <dir>".format(sample))
     return {"name": _DISPLAY_NAMES[name] + ("" if ground == "light" else " · " + VARIANTS[name][ground]["label"]),
@@ -2203,7 +2504,7 @@ def direction(name, *, fonts="both", ground="light", W=13.333, H=7.5):
             "bg": "#" + _hex(p["ground"]), "ink": "#" + _hex(p["ink"]), "accent": "#" + _hex(p["text_accents"][0]),
             "accents": ["#" + _hex(a) for a in p["text_accents"]],
             "font_display": f["display"], "font_body": f["body"], "cover": L["cover"], "skeleton": L["skeleton"],
-            "sample": "data:image/jpeg;base64," + base64.b64encode(sample.read_bytes()).decode("ascii")}
+            "sample": sample_src}
 
 def _print_gates(name, deck, topic, fonts, ground="light"):
     """The record a deck in `name` needs, as runnable commands — including the palette hexes the register-pixels
@@ -2251,6 +2552,70 @@ def _print_gates(name, deck, topic, fonts, ground="light"):
     return 0
 
 
+_CARD_PAGES = ("cover", "section", "image_text", "points", "quote", "data", "closing")
+
+
+def _example_lines(name):
+    """The language's sample deck as code that runs as printed, from any folder (the bundled sample's own calls)."""
+    code = ["import sys", "sys.path.insert(0, {!r})".format(str(HERE)), "import deckkit as dk, visual_languages as vl",
+            "prs = dk.blank_deck(13.333, 7.5)", "k = vl.use({!r}, prs)".format(name)]
+    if name in NATIVE:
+        code += ["k.{}(k.new_slide(), **{!r})".format(page, fields) for page, fields in _SAMPLE_COPY_NATIVE[name]]
+    else:
+        kind = "watercolour" if name == "storybook" else "photo"
+        imgs = [sample_picture(x) for x in SAMPLE_IMAGES[kind]]
+        T = _SAMPLE_COPY[kind]
+        code += ["k.cover(k.new_slide(), kicker={!r}, title={!r}, image={!r})".format(
+                     T["kicker"], T["title"], imgs[:3] if name == "collage" else imgs[0]),
+                 "k.image_text(k.new_slide(), kicker={!r}, title={!r}, body={!r}, image={!r})".format(
+                     T["kicker"], T["it_title"], T["body"], imgs[1]),
+                 "k.quote(k.new_slide(), quote={!r}, attribution={!r}, image={!r})".format(T["quote"], T["attr"], imgs[2]),
+                 "k.data(k.new_slide(), number={!r}, label={!r}, note={!r}, image={!r})".format(
+                     T["num"], T["label"], T["note"], imgs[3])]
+    out = name + "-example.pptx"
+    code += ["prs.save({!r})".format(out),
+             "print({!r})".format("saved {} — NEXT: python3 {} {}".format(out, HERE / "render_deck.py", out))]
+    return code
+
+
+def describe(name):
+    """A language's card, printed from its manifest alone: what it is, its grounds, its pages, the extras it takes
+    (which pages, whether the deck remembers them, what to pass, what an absent one means), the words it derives, the
+    topics it is offered for, its faces — and its sample deck as code that runs as printed."""
+    chk = HERE / "check_vl_contract.py"
+    if name in _vl_specs.DRAFTS:
+        return ("{n}: a draft — its manifest (scripts/vl_specs/{f}) still holds FILL: decisions, so it is not offered "
+                "or usable yet.\nNEXT: python3 {c} {n}   (names each decision still to make)\n").format(
+                    n=name, f=_vl_specs.DRAFTS[name], c=chk)
+    sp = REGISTRY[name]
+    out = ["{} — {} / {}  ({})".format(name, sp["display"]["en"], sp["display"]["zh"], sp["kind"]), sp["rationale"],
+           "grounds:"]
+    out += ["  {:<10} {} / {} — a {} ground".format(g, gd["label"], gd["label_zh"], "dark" if gd["dark"] else "light")
+            for g, gd in sp["grounds"].items()]
+    out.append("pages: " + ", ".join(_CARD_PAGES) + (
+        "   (a picture on: {})".format(", ".join(sp["image_pages"])) if sp["image_pages"] else ""))
+    out.append("extras:" + ("" if sp["extras"] else " none"))
+    for x, d in sp["extras"].items():
+        out.append("  {}= on {}{} — takes {}; without it: {}".format(
+            x, "every page" if d["pages"] == "any" else ", ".join(d["pages"]),
+            ", remembered for the deck" if d["remembered"] else "", d["takes"], d["absent"]))
+    out.append("derived words:" + ("" if sp["derived"] else " none — every word on a page is the caller's"))
+    for dv in sp["derived"]:
+        words = "; ".join("{}: {}".format(l, " ".join(w)) for l, w in dv["words"].items()) or "no words — a mark"
+        out.append("  {} — {} ({})".format(dv["id"], dv["what"], words))
+    off = sp["offer"]
+    out.append("offered for: " + ("; ".join("{}: {}".format(l, ", ".join(off[l])) for l in ("en", "zh") if l in off)
+                                  if "en" in off else "decks with {}".format(off.get("pictures"))))
+    fo = sp["look"]["fonts"]
+    out.append("fonts: both {}  mac {}".format(fo.get("both"), fo.get("mac")))
+    if not ready(name):
+        out.append("not ready: " + _UNREADY[name])
+        return "\n".join(out) + "\n"
+    out.append("example (runs as printed from any folder; saves {}-example.pptx there):".format(name))
+    out += _example_lines(name)
+    return "\n".join(out) + "\n"
+
+
 def main(argv=None):
     import argparse
     import shlex
@@ -2261,13 +2626,21 @@ def main(argv=None):
     ap.add_argument("--sample-sheet", nargs=2, metavar=("RENDER_DIR", "OUT_JPG"),
                     help="contact a rendered sample's four pages into one JPEG")
     ap.add_argument("--list", action="store_true", help="list the languages")
+    ap.add_argument("--describe", metavar="NAME", help="print a language's card and an example that runs as printed")
     ap.add_argument("--gates", metavar="NAME", help="print the exact record commands for a deck in this language")
     ap.add_argument("--deck", metavar="DECK_DIR", help="with --gates (required): the deck folder")
     ap.add_argument("--for", dest="topic", metavar="TOPIC", default=None, help="with --gates: what the deck is for")
     ap.add_argument("--fonts", choices=("both", "mac"), default="both", help="with --gates: the fonts= you passed to use()")
-    ap.add_argument("--ground", default="light", help="with --gates: the ground the deck was built on (light, the "
-                    "language's contrast ground, or auto)")
+    ap.add_argument("--ground", default=None, help="with --gates: the ground the deck was built on (light — the default "
+                    "— the language's contrast ground, or auto)")
     a = ap.parse_args(argv)
+    if a.describe:
+        if a.describe not in REGISTRY and a.describe not in _vl_specs.DRAFTS:
+            print("visual_languages: --describe {!r}: no such language — one of {}".format(
+                a.describe, ", ".join(list(REGISTRY) + list(_vl_specs.DRAFTS))), file=sys.stderr)
+            return 2
+        print(describe(a.describe), end="")
+        return 0
     if a.gates:
         if not a.deck:                    # a printed placeholder path runs nowhere — refuse instead
             print("visual_languages: --gates needs --deck <the deck folder>, so every printed command runs as "
@@ -2277,7 +2650,16 @@ def main(argv=None):
             print("visual_languages: --deck {!r} is a placeholder — pass the folder the deck is saved in".format(a.deck),
                   file=sys.stderr)
             return 2
-        return _print_gates(a.gates, a.deck, a.topic, a.fonts, a.ground)
+        if a.gates in REGISTRY:
+            other = [g for g in REGISTRY[a.gates]["grounds"] if g != "light"]
+            if a.ground is None:              # it was recorded silently (docs-only run, 2026-10-16)
+                print("# ground: light — the default; for the contrast ground pass --ground {}".format(
+                    " / --ground ".join(other)))
+            elif a.ground in REGISTRY[a.gates]["grounds"]:
+                print("# ground: {g} — if the USER named it and GROUND REPEAT holds the deck, append ' — deliberate "
+                      "repeat: the user named the {g} ground' to design_plan.palette (the waiver that check names)".format(
+                          g=a.ground))
+        return _print_gates(a.gates, a.deck, a.topic, a.fonts, a.ground or "light")
     if a.refresh_bundled and not a.sample:
         print("visual_languages: --refresh-bundled goes with --sample <OUT_DIR>", file=sys.stderr)
         return 2
@@ -2302,6 +2684,17 @@ def main(argv=None):
             print("then: python3 {} --sample-sheet {} {}".format(shlex.quote(str(HERE / "visual_languages.py")),
                                                                  shlex.quote(str(rd)), shlex.quote(str(sheet))))
     return 0
+
+
+# the languages written after the fifteen, now that every name above exists. A module language is registered with
+# stand-in painters and imported on first use (ready()), so a deck that never picks one never imports vl_native.
+for _n in _PENDING:
+    if _has_module(_n):
+        _LAZY.add(_n)
+        rs.register(_n, ground=_lazy_painter(_n, "ground"), card=_lazy_painter(_n, "card"),
+                    forbids=LANGS[_n]["forbids"], source=__file__)
+    else:
+        _register(_n)
 
 
 if __name__ == "__main__":

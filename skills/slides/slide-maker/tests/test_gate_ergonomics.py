@@ -25,6 +25,7 @@ sourced + generated imagery. Everything here is a measurement from that run.
     still had to be retyped on every lint run or `NO BUILDS` fired on a deck that is static by
     their decision.
 """
+import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
 import json
 import os
 import pathlib
@@ -125,6 +126,7 @@ d.update({"boldness": "bold",
 # `[]` is the legitimate "swept the source, nothing it marks as open" value — the gate blocks the
 # missing KEY, never the count.
 filled["content"]["open_ledger"] = []
+filled["content"]["sources"] = []          # no user material in this fixture — nothing to trace
 filled["content"]["audience_brief"] = {
     "who": "the two editors deciding whether to run this investigation",
     "decisions": [{"decision": "run it or hold it", "needs": "which claim is the weakest link"},

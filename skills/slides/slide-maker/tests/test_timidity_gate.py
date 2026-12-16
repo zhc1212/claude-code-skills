@@ -27,7 +27,10 @@ would punish exactly the restrained registers the skill protects:
 
 Run:  python3 tests/test_timidity_gate.py
 """
+import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
+import _ad_plan  # noqa: E402 — the art director's plan file the gate re-reads
 import json
+from pathlib import Path
 import pathlib
 import subprocess
 import sys
@@ -89,6 +92,7 @@ def build(dest, *, visual=False, timid_cover=True, n=12, pics=False):
 
 def gate(deck, gates, *flags):
     gates = fit_content(gates, deck)
+    gates = _ad_plan.with_ad_plan(gates, deck.parent)
     if "interview" not in gates:                 # the four recorded answers are now required;
         gates = dict(gates, interview={          # no fixture below is ABOUT the interview
             "language": "English", "density": "balanced",

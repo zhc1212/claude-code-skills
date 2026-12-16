@@ -349,6 +349,22 @@ class EditNativeBatchATests(unittest.TestCase):
             self.assertIn('Private first note', _note(archive, 1)[1])
             self.assertNotEqual(_note(archive, 1)[0], _note(archive, 3)[0])
 
+    def test_exact_note_is_not_an_index_alias_for_another_slide(self) -> None:
+        (self.root / 'notes').mkdir()
+        (self.root / 'svg_output').mkdir()
+        pages = [self.root / 'svg_output' / name for name in ('slide_02.svg', 'slide_03.svg')]
+        for page in pages:
+            page.touch()
+        (self.root / 'notes/slide_02.md').write_text('Opening', encoding='utf-8')
+        self.assertEqual(find_notes_files(self.root, pages), {'slide_02': 'Opening'})
+        roster = notes_to_audio._expected_note_roster(self.root)
+        self.assertEqual([entry.note_path.name for entry in roster], ['slide_02.md', 'slide_03.md'])
+
+        (self.root / 'notes/slide02.md').write_text('Closing', encoding='utf-8')
+        self.assertEqual(find_notes_files(self.root, pages), {'slide_02': 'Opening', 'slide_03': 'Closing'})
+        roster = notes_to_audio._expected_note_roster(self.root)
+        self.assertEqual([entry.note_path.name for entry in roster], ['slide_02.md', 'slide02.md'])
+
     def test_a8_roundtrip_notes_match_stems_only(self) -> None:
         project = self.root / 'notes_workspace'
         (project / 'authoring-svg-flat').mkdir(parents=True)
@@ -392,3 +408,11 @@ class EditNativeBatchATests(unittest.TestCase):
         with patch.object(sys, 'argv', ['notes_to_audio.py', '--list-common-voices', '--rate', '-5%']):
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
                 self.assertEqual(notes_to_audio.main(), 0)
+
+
+class SpokenTextHeadingTests(unittest.TestCase):
+    def test_only_real_markdown_headings_are_silent(self) -> None:
+        notes = "# Slide 1\n#1 产品收入增长 20%。\n## 小节\n其次是服务收入。"
+        self.assertEqual(
+            notes_to_audio.spoken_text(notes), "#1 产品收入增长 20%。\n其次是服务收入。"
+        )

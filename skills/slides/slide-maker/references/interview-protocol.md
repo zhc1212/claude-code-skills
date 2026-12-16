@@ -13,7 +13,7 @@ Measured: a real deck was built in this repo's own session with language never a
 record carried `delivery`, `builds` and `content.slides` (the three axes something downstream
 demanded) and no answer for language, density, length or goal. Send **two calls**. Then RECORD the
 four: `interview.language / .density / .length / .goal`, required by both gates from one shared list
-(`deck_gates.INTERVIEW_AXES`) and scaffolded by `deck_gates.py --init`. An axis with no artifact
+(`deck_gates.INTERVIEW_AXES`) and scaffolded by `deck_gates.py init`. An axis with no artifact
 demanding it is an axis that goes unasked — this file said exactly that about deck length, in prose,
 and the failure moved one axis over.
 
@@ -29,7 +29,8 @@ anything else (Kimi · Gemini · Cursor · Coze · an API caller) falls back to 
 `~/.slide-maker/slide-templates/`, which exists because a hardcoded two-host list left every
 other runtime with no root at all — and therefore, silently, with no saved templates to offer
 at Q1(a) and no taste profile. **Read `taste.md` at that
-same registry root in the same pass** — the user's portable taste profile (schema +
+same registry root in the same pass** (`python3 "$SKILL/scripts/memory.py" recall --step interview` prints it
+with the PROFILE, pending proposals and any brand/venue facts to research, in one block) — the user's portable taste profile (schema +
 read/write protocol: `references/user-taste.md`): its DIALS/NO-GOs seed *delegated* picks
 under an auto directive, and its LOOK HISTORY supplies the substance of the two-stage
 rolled-up history options below — never new option shapes, never an auto-lock. **Precedence
@@ -125,6 +126,15 @@ four template choices:
    *"generate a template with an image tool (needs `codex login` once — free on your subscription)"* —
    so the setup cost is visible **before** the choice, not after. Never silently substitute a paid
    path for the missing free one; see the billing gate in `references/image-generation.md`.
+   **Recommend (d) when the topic lives on atmosphere and the probe found a free path.** A launch or
+   keynote, an event or festival, a place / travel / culture deck, a brand deck or a story: list (d)
+   FIRST, marked *(Recommended)*, with a one-clause reason drawn from THIS topic (*"…a dark-stage hero
+   plate for the reveal"*), not a generic "it looks nicer". The plates of the gallery launch deck carried
+   its atmosphere, and AI reviewers under-weight atmosphere, so the user rarely asks for it unprompted.
+   Do NOT recommend it for a report, earnings or data review, an academic or teaching deck, or training —
+   there a generated plate adds no meaning and reads as stock. A recommendation is an offer only: the
+   user still picks, nothing is generated before the pick, and an auto-mode run without a pick does not
+   generate.
    **Past work rolls up; general choices always stay.** Never enumerate the saved templates in the
    first question — a returning user's registry (which can hold many) would crowd the general
    choices out of a bounded-option UI, and the generic paths must stay visible on every deck. If the
@@ -246,8 +256,7 @@ four template choices:
        - **This gate also fires on the lighter case-(b) offer** (unsure-on-style / brand-defining,
          2–3 directions) because it is the same machinery — which is the right default, since those
          are exactly the decks where an invented register pays most.
-       - **A curated visual language.** A direction may be one of the fifteen visual languages — four
-         image-led (`editorial`, `soft`, `collage`, `storybook`) and eleven drawn (below) —
+       - **A curated visual language.** A direction may be one of the <!-- vl:count-all -->thirty<!-- /vl --> visual languages — <!-- vl:count-image -->four<!-- /vl --> image-led (<!-- vl:list-image-comma -->`editorial`, `soft`, `collage`, `storybook`<!-- /vl -->) and <!-- vl:count-drawn -->twenty-six<!-- /vl --> drawn (below) —
          `visual_languages.direction("<name>")` returns its entry for
          `directions.json`, previewed by its bundled sample ("style sample — not your content"). It counts
          as a STYLED direction, never as the topic-invented bespoke one. Picking it records
@@ -261,13 +270,7 @@ four template choices:
          `image_sources` say `generated`/`sourced` (or whose `imagery` is `series`) is refused as a
          contradiction. The user's own figures (`provided`) do not count — a paper's plots are not a photo deck.
        - **A native visual language when the deck has no pictures.** When `direction_gate.images` is `none`, at
-         least one offered direction is a NATIVE language — `ink` (culture, history, craft), `poster` (launch,
-         manifesto, opinion), `cutpaper` (children, storytelling, community), `drafting` (engineering, architecture,
-         systems design), `starlit` (year in review, letter, thanks, commemoration), `broadsheet` (newsletter,
-         periodic report, community update), `journal` (research talk, lab meeting, paper, defence), `tally`
-         (metrics, quarterly review, operations, growth), `chalkboard` (lesson, class, training, explainer), `interface`
-         (product launch, app, SaaS, feature tour, internal tool) or `wayfinding` (roadmap, process, onboarding,
-         journey, strategy route, transport/city) — and
+         least one offered direction is a NATIVE language — <!-- vl:offer-paren -->`ink` (culture, history, craft), `poster` (launch, manifesto, opinion), `cutpaper` (children, storytelling, community), `drafting` (engineering, architecture, systems design), `starlit` (year in review, letter, thanks, commemoration), `broadsheet` (newsletter, periodic report, community update), `journal` (research talk, lab meeting, paper, defence), `tally` (metrics, quarterly review, operations, growth), `chalkboard` (lesson, class, training, explainer), `interface` (product launch, app, SaaS, feature tour, internal tool), `wayfinding` (roadmap, process, onboarding, journey, strategy route, transport/city), `herbarium` (nature, ecology, sustainability, field research, biology), `airmail` (travel, international, cross-border, logistics, global teams, exchange programme), `vinyl` (music, podcast, culture, creative work, anniversary), `receipt` (pricing, budget, cost breakdown, retail, e-commerce, expenses), `comic` (storytelling, user journey, explainer, product launch, team story), `pixel` (games, gamification, hackathon, youth event, onboarding challenge, game jam), `bricks` (children's education, modular product, system architecture, teamwork, building blocks, STEM workshop), `boardgame` (processes, onboarding, strategy, gamified training, step-by-step plans, game plan), `circuit` (hardware, IoT, embedded systems, AI infrastructure, engineering review, electronics), `topo` (geography, outdoors, climate, field work, strategy landscape), `scoreboard` (sports, competition, team results, sales push, leaderboard, tournament), `periodic` (science education, chemistry, building blocks of a topic, frameworks, taxonomies), `recipe` (food, cooking, recipes, how-to guide, step-by-step process, workshop), `stainedglass` (heritage, culture, celebrations, festivals, art and design history) or `calendar` (timeline, event, anniversary, schedule, countdown, daily habit)<!-- /vl --> — and
          the record states the pick and its reason:
          `direction_gate.native_fit: {"language": "<name>", "why": "<topic reason>"}`. The guidance is an offer,
          not a rule; the record is the rule. Both runtimes hold it; a named `waived` is the escape.
@@ -278,7 +281,8 @@ four template choices:
          direction fills one of the existing slots, never an extra one. Picking it records
          `design_plan.imagery: "series"` + `design_plan.image_series: "<deck>/series.json"` and runs
          the SERIES pipeline (`references/image-generation.md` → "Image-led decks — the SERIES
-         exception"); picking any other direction keeps `imagery: "selective"`, today's rule.
+         exception"); picking any other direction keeps `imagery: "selective"`, today's rule
+         (`"none"` is accepted too on a no-picture deck — the word `direction_gate.images` uses).
        - 🔴 **DIVERGENCE IS A PAIRWISE RULE, NOT AN EXHORTATION: any two directions must differ on
          ≥2 of four axes — {palette mood · type attitude · density/scale · COMPOSITION ENVELOPE}.**
          "Distinct light/dark, warm/cool, serif/sans" describes *knobs*; a dark version and a light
@@ -292,7 +296,9 @@ four template choices:
          corporate look", a Q4 mimic), that axis LEAVES the divergence set and the ≥2 rule re-applies
          to the ones that remain. A constraint relocates variance; it never licenses convergence.
        - 🔴 **Run the mechanical check before you post the link:**
-         `python3 "$SKILL/scripts/directions_diversity.py" directions.json`. It scores four axes — **palette
+         `python3 "$SKILL/scripts/directions_diversity.py" directions.json --images photos|illustrations|none`
+         (`--images` = what `direction_gate.images` will record; it checks the two picture rules above on the
+         candidate set). It scores four axes — **palette
          mood** (a light/dark flip counts as a palette divergence, so mode is folded in) · **type
          pairing** · **density** · **composition** — and flags any pair matching on ≥3 of the 4. It ALSO
          fails a set with no bespoke direction (above). **Exit 2 is not an auto-kill, and it now
@@ -379,8 +385,14 @@ four template choices:
    *research meeting with a supervisor* · *work status update to a manager/boss* ·
    *academic conference talk* · *academic job talk / faculty interview* ·
    *company/stakeholder readout* · *product description / pitch* · *thesis defense* ·
-   *teaching* · *webinar / online presentation*. Get the **time budget**. This selects
-   the critic's rubric (`references/review-rubrics.md`).
+   *teaching* · *webinar / online presentation* — and the other everyday genres:
+   *student class / group presentation* · *client proposal / bid* · *investor pitch* ·
+   *corporate training / onboarding* · *all-hands / town hall / keynote / 年会*. Get the **time budget**.
+   This selects the critic's rubric (`references/review-rubrics.md`) and the genre's playbook
+   (`python3 scripts/purposes.py --brief "<their words>"` — run it once the genre is known).
+   - **Teaching or training → also ask the AGE BAND / level** (K-12 — which grade · university ·
+     adult professionals). It sets vocabulary, type size, words per slide and how much story or
+     game framing the deck carries; never infer it from the topic.
    - **Also capture two axes that the purpose alone doesn't pin down — ASK, don't infer them**
      (both change foundational design decisions *before* you build):
      - **Delivery context — presented live to a room · shared/screen-shared in a meeting · sent
@@ -444,7 +456,12 @@ four template choices:
        chosen slide is staged **FULLY** — every content element reveals in a deliberate reading order,
        nothing pre-shown but the title/frame (Step 4 / `references/animation.md`). If they opt **OUT**,
        the deck is static: no builds, and no `NO BUILDS` pressure (run lint with `--static`). Carry the
-       choice into the design plan's motion manifest.
+       choice into the design plan's motion manifest. 🔴 **One carve, and it is not decoration: on a teaching
+       or training deck the ANSWER REVEAL on a check / activity slide stays** — discuss, then one click shows
+       the answer (or the answer goes on the next slide if the user refused animation outright). Say so in
+       the option text ("静态，但提问页讨论后点击揭晓答案"). Measured 2026-11-27: a grade-8 lesson built
+       "static" left two answers in the speaker notes, and the teacher's verdict was that a question page
+       always discusses first and then shows the answer.
      - **Primary goal / intent — inform & educate · support a decision · inspire / motivate action.**
        This sets the **rhetorical arc**: *inform* builds to the evidence; *decide* leads with the
        recommendation and the ask; *inspire* opens on stakes and closes on a call to action. Purpose
@@ -567,15 +584,17 @@ four template choices:
      level has *both* text and visuals; what changes is how much each *point* says and how much the
      diagram carries. Offer three concrete levels (this is the "text-heavy vs diagram-heavy" question):
      - **Diagram-heavy** — *a phrase per point* (~3–7 words); a diagram / figure / chart carries the
-       idea, the text is a terse label or takeaway. Lets an audience follow a *speaker*. (Presented default.)
-     - **Balanced** — *one short sentence per point* + a supporting visual; scannable live, still mostly
-       clear when skimmed.
+       idea, the text is a terse label or takeaway. Lets an audience follow a *speaker*.
+     - **Balanced (图文均衡) — the DEFAULT, and the pick when the user delegates** — *one short sentence per
+       point* + a supporting visual; scannable live, still mostly clear when skimmed. Measured 2026-11-08:
+       the decks that won a blind design comparison sat at ~54–66 words a slide; the ones that lost, at
+       83–168.
      - **Text-heavy** — *2–3 self-contained sentences per point* (a short paragraph); the slide reads on
        its own without a speaker, visuals support the prose. For a **read-without-a-speaker** artifact —
        leave-behind, emailed/reference/appendix deck, board pre-read, **poster**, single-slide
        **infographic** — that fuller text is the deliverable, not a flaw.
      **Surface it explicitly (like deck length) and scale the options to delivery (Q2):** a **presented**
-     deck → *diagram-heavy (recommended) ↔ balanced* (a text-heavy presented deck is a wall of text —
+     deck → *balanced (recommended) ↔ diagram-heavy* (a text-heavy presented deck is a wall of text —
      steer away); a **self-read / poster** deck → *balanced ↔ text-heavy*. Don't silently decide it from
      the purpose. (This sets the deck's **delivery mode** — see `references/design-principles.md`.)
    - **"Mimic an example I'll provide"** — the user hands over a **whole deck, a few slides, or even ONE
@@ -613,3 +632,13 @@ four template choices:
      branch), **or a Mode-A mimic example** (Q4 "reproduce the look")
      means the look is already decided — **don't offer the gate** in those cases. (A Mode-B mimic
      stays eligible for the lighter case-(b) offer — its palette/mood is re-chosen for the topic.)
+
+
+## Why the length question is on the fallback list
+
+🔴 **The length question is on this list because it was MISSING from it**, while
+`references/interview-protocol.md` had carried "deck length is ALWAYS the user's choice — surface
+it, never silently derive it" the whole time. A runtime with a choice UI reads that file and asks;
+a plain-chat runtime copies THIS block, and this block never mentioned length. That is the
+layering failure this skill keeps re-learning: a rule in layer 2 with no trigger in layer 1 is a
+rule that only fires on the hosts that were already going to follow it.

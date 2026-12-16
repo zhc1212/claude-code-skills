@@ -32,7 +32,7 @@ real baseline-shifted ASCII in a full-coverage font, so it is crisp anywhere.
 # out with SLIDE_MAKER_NO_ENV_CHECK=1. Keep the list in lockstep with check_env.REQUIRED_PIP.
 # (import-name, pip-name) — kept in lockstep with check_env.REQUIRED_PIP; test_env_bootstrap.py
 # asserts the two are identical so they can never drift.
-_RUNTIME_DEPS = [("pptx", "python-pptx"), ("fitz", "pymupdf"), ("PIL", "Pillow"),
+_RUNTIME_DEPS = [("pptx", "python-pptx"), ("pymupdf", "pymupdf"), ("PIL", "Pillow"),
                  ("matplotlib", "matplotlib"), ("numpy", "numpy")]
 
 
@@ -90,6 +90,7 @@ import sys as _sys_rg
 
 _sys_rg.path.insert(0, _os_rg.path.dirname(_os_rg.path.abspath(__file__)))
 import rotgeom  # noqa: E402 — where a rotated shape PAINTS; the one definition lint_deck shares
+from pil_compat import pixels  # noqa: E402 — Image.getdata() leaves in Pillow 14
 
 # ---- default professional palette (a neutral blue scheme). NOT tied to any brand —
 # when building on a template, override these with the template's real theme colours.
@@ -324,6 +325,51 @@ def palette(n, accents=None):
     return fills
 
 
+_SERIES_TURNS = (1 / 2, 1 / 3, 2 / 3, 1 / 6, 5 / 6, 1 / 12, 7 / 12, 5 / 12, 11 / 12, 1 / 4, 3 / 4)
+
+
+def theme_series(n):
+    """``n`` series colours (hex 'RRGGBB') for a chart or a categorical set inside the active visual language.
+
+    The language's own series come first. When it designs fewer than ``n`` (ink, drafting, starlit … carry ONE), the
+    rest are its own hues turned round the colour wheel — each at least 3:1 on the ground, none grey, every pair
+    apart by palette()'s own bar (_rgb_dist >= 60, relaxed only when the wheel runs out). Cycling the language's
+    colours instead drew every series of a chart on a one-colour language in the same hue. No language active: the
+    deck's ACCENTS, cycled, as before."""
+    if not THEME or not THEME.get("series"):
+        pool = [str(_as_rgbc(c)) for c in ACCENTS]
+        return [pool[i % len(pool)] for i in range(n)]
+    import colorsys
+    ground = THEME.get("ground")
+    base = [str(_as_rgbc(c)) for c in THEME["series"]]
+    out = base[:n]
+    if len(out) >= n:
+        return out
+    cands = []
+    for b in base:
+        r, g, bl = _as_rgb(b)
+        h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, bl / 255)
+        s = max(s, 0.45)                                   # a near-grey series still turns into real hues
+        for turn in _SERIES_TURNS:
+            rr, gg, bb = colorsys.hls_to_rgb((h + turn) % 1.0, l, s)
+            c = "%02X%02X%02X" % (round(rr * 255), round(gg * 255), round(bb * 255))
+            if ground and contrast_ratio(c, ground) < 3.0:
+                c = str(_ink_reaching(c, ground, 3.0))
+            cands.append(c)
+    for floor in (60, 40, 25):
+        for c in cands:
+            if len(out) >= n:
+                break
+            rgb = _as_rgb(c)
+            if max(rgb) - min(rgb) >= 30 and all(_rgb_dist(c, o) >= floor for o in out):
+                out.append(c)
+        if len(out) >= n:
+            break
+    while len(out) < n:                                    # more categories than the wheel keeps apart
+        out.append(out[len(out) % len(base)])
+    return out
+
+
 def palette_from_image(path, n=5, *, keep_neutrals=False):
     """Extract ``n`` representative ACCENT colours from a generated template image, as
     ``RGBColor``, most-frequent first.
@@ -344,7 +390,7 @@ def palette_from_image(path, n=5, *, keep_neutrals=False):
     im.thumbnail((220, 220))
     q = im.quantize(colors=64, method=Image.FASTOCTREE).convert("RGB")
     out = []
-    for (r, g, b), _ in Counter(q.getdata()).most_common():
+    for (r, g, b), _ in Counter(pixels(q)).most_common():
         mx, mn = max(r, g, b), min(r, g, b)
         if not keep_neutrals:
             if mx > 236 and mn > 226:        # near-white background
@@ -372,6 +418,13 @@ EAFONT  = None            # East-Asian font for CJK text (e.g. "Hiragino Sans GB
                           # Chinese/Japanese/Korean glyphs with THIS font (not an
                           # uncontrolled default) while Latin/numbers stay on FONT. Leave
                           # None for Latin decks. See references/multilingual.md.
+LANG    = None            # the deck's language tag ("fr-FR", "ja-JP", "pt-BR" …), written on every run at save so
+                          # PowerPoint spell-checks in it. None: read from the slides' own text (Chinese, Japanese,
+                          # Korean, French, Spanish, Portuguese; anything else stays en-US — set LANG for it).
+CSFONT  = None            # complex-script font for Arabic / Hebrew / Hindi (Devanagari) / Thai text (e.g. "Geeza Pro"):
+                          # every run then carries an <a:cs> typeface, so PowerPoint and LibreOffice draw those scripts
+                          # in THIS face instead of a per-machine fallback. A face that cannot draw the run's script
+                          # yields to that script's face (CS_FACES). See references/multilingual.md.
 DISPLAY = None            # optional DISPLAY/title font (Latin) — when set, title_bar uses it for
                           # the title so headings get their own face vs the FONT body. Falls back
 
@@ -428,7 +481,7 @@ def has_oldstyle_figures(face):
     if path:
         try:
             from PIL import ImageFont
-            f = ImageFont.truetype(path, 100)
+            f = ImageFont.truetype(path, 100, layout_engine=ImageFont.Layout.BASIC)
             boxes = [f.getbbox(d) for d in "0123456789"]
             spread = max(max(b[1] for b in boxes) - min(b[1] for b in boxes),
                          max(b[3] for b in boxes) - min(b[3] for b in boxes))
@@ -513,6 +566,214 @@ RULE_W_SCALE = 1.0        # multiplies rule / divider / border weights. brutalis
 GROUND = None             # the deck's background colour; add_slide() paints it. None = paint
                           # nothing (unchanged behaviour). Set via set_ground()/presets.apply().
 
+# The active visual language's colour ROLES, read at call time by every component (spec §5.1). Empty for an ordinary
+# deck: _th() then returns the call site's old literal, so an ordinary deck draws byte-for-byte what it drew before.
+THEME = {}
+_THEME_KEYS = {"ground", "ink", "mute", "card", "card_ink", "rule", "axis", "track", "on_accent", "highlight",
+               "series", "dark", "skin", "floor"}
+
+
+def set_theme(theme):
+    """Replace the active theme (None or {} clears it). Only the known role keys are accepted."""
+    global THEME
+    theme = dict(theme or {})
+    unknown = set(theme) - _THEME_KEYS
+    if unknown:
+        raise ValueError("set_theme(): unknown role(s) {} — known: {}".format(sorted(unknown), sorted(_THEME_KEYS)))
+    sk = theme.get("skin")
+    if sk is not None:
+        import vl_contract as _ct
+        bad_v = {r: v for r, v in sk.items() if r not in _ct.SKIN_VOCAB or v not in _ct.SKIN_VOCAB[r]}
+        if bad_v:
+            raise ValueError("set_theme(): skin value(s) outside the vocabulary: {}".format(bad_v))
+    THEME = theme          # designed_charts reads it when a chart is drawn (designed_charts.theme_defaults)
+
+
+def _on_surface(color, fill, target=4.5):
+    """Text colour on a surface a component drew. An ordinary deck: unchanged. With a visual language: kept when it
+    reads on that surface, else moved the least distance that does (hue kept) — a dark card never carries dark text,
+    a green delta stays green (the 2026-10-15 language matrix: card inks on cards were the readable-text failures)."""
+    if not THEME:
+        return color
+    c = _as_rgbc(color)
+    return c if contrast_ratio(c, fill) >= target else _ink_reaching(c, fill, target)
+
+
+def _th(role, legacy):
+    """The theme's colour for `role` when a visual language set one, else this call site's `legacy` colour."""
+    v = THEME.get(role)
+    return _as_rgbc(v if v else legacy)
+
+
+SKIN_TAG = "deckkit-skin:"   # names the shapes a skin value drew: `deckkit-skin:<role>:<value>` (tests and lint read it)
+
+
+def _skin(role):
+    """The active language's skin value for `role` ('card' | 'rule' | 'marker' | 'number'); the default without one."""
+    import vl_contract as _ct
+    return (THEME.get("skin") or {}).get(role) or _ct.SKIN_DEFAULT[role]
+
+
+def _tag_new(slide, n0, role, value):
+    """Name every shape added since `n0` by the skin. A primitive's own deckkit-* name (an overlap declaration, a
+    decoration tag) keeps its prefix — the lint reads the tag before the first colon — and gains the skin record at
+    the end."""
+    tag = "{}{}:{}".format(SKIN_TAG, role, value)
+    for sh in list(slide.shapes)[n0:]:
+        nm = str(sh.name)
+        sh.name = (nm + " " + tag) if nm.startswith("deckkit-") else tag
+
+
+def _fl(pt):
+    """A component's type size, never below the active language's floor (spec §5.2). An ordinary deck: unchanged."""
+    f = THEME.get("floor")
+    return max(pt, f) if f else pt
+
+
+def _skin_card(slide, x, y, w, h, *, fill, legacy, emphasis=False):
+    """A component's container in the language's CARD skin. `legacy()` draws the call site's own box: an ordinary
+    deck and a 'filled' language get exactly that. Returns the colour text inside sits on, so the caller picks its
+    ink against what the skin really left there (an outlined card leaves the ground, not the fill). `emphasis` marks a
+    container whose fill IS the message (an org chart's root, a funnel band): line-only skins draw it in that colour."""
+    import native_art as na
+    v = _skin("card")
+    ground = _th("ground", WHITE)
+    fill_c = _as_rgbc(fill) if fill is not None else None
+    if v == "filled":
+        legacy()
+        return fill_c if fill_c is not None else ground
+    n0 = len(slide.shapes)
+    card = _th("card", WHITE)
+    rule = _th("rule", RGBColor(0xD9, 0xDD, 0xE4))
+    accent = fill_c if (emphasis and fill_c is not None) else None
+    # a data-coloured container (a funnel band, an org root) keeps a light tint of its colour under the line work: its
+    # AREA is the data, and line-only it shrank to two hairlines (measured on ink's funnel, 2026-10-15); at an 82%
+    # wash a thin band all but vanished on the approval sheet, so 62%
+    wash = _blend(accent, ground, 0.62) if accent is not None else None
+    if v == "outlined":
+        box(slide, x, y, w, h, fill=wash, line=accent or _on_surface(rule, ground, 3.0),
+            line_w=(1.8 if accent else 1.2) * RULE_W_SCALE, round=True, r=0.06)
+        surf = wash if wash is not None else ground
+    elif v == "hairline":
+        if wash is not None:
+            box(slide, x, y, w, h, fill=wash)
+        c = accent or _on_surface(rule, ground, 3.0)
+        connector(slide, (x, y), (x + w, y), color=c, width=(1.6 if accent else 0.75), arrow=False)
+        connector(slide, (x, y + h), (x + w, y + h), color=c, width=0.75, arrow=False)
+        surf = wash if wash is not None else ground
+    elif v == "window":
+        f = accent or card
+        if accent is not None:                  # a data-coloured container (a funnel band, an org root): the panel and
+            box(slide, x, y, w, h, fill=f, line=_on_surface(rule, ground, 1.5), line_w=0.75,   # its keyline, no
+                round=True, r=0.12)                                                                # UI drop edge
+        else:
+            na.ui_window(slide, x, y, w, h, fill=str(f), line=str(_on_surface(rule, ground, 1.5)),
+                         drop=str(_blend(ground, _th("ink", DEEP), 0.10)), r=0.12)
+            # the drop edge falls under whatever sits below the card
+            overlap_intent(list(slide.shapes)[n0], "a window's drop edge falls under whatever sits below it")
+        surf = f
+    elif v == "sign":
+        f = accent or card
+        na.sign_panel(slide, x, y, w, h, fill=str(f), keyline=str(_on_surface(rule, f, 3.0)), r=0.10)
+        surf = f
+    elif v == "chalk":
+        na.chalk_box(slide, x, y, w, h, str(accent or _th("ink", WHITE)), seed=int(x * 7 + y * 13) % 97)
+        surf = ground
+    else:                                                   # paper
+        f = accent or card
+        na.paper_card(slide, x, y, w, h, fill=str(f), r=0.10)
+        surf = f
+    _tag_new(slide, n0, "card", v)
+    return surf
+
+
+def skin_card(slide, x, y, w, h, *, fill=None, emphasis=False):
+    """A card in the active visual language's skin (paper, chalk, sign, window, hairline …) — for the cells
+    `bento()` returns and any container you draw yourself. An ordinary deck draws `box(..., fill=fill)`. Returns the
+    colour the card leaves under its text: pick ink with `dk.on(surface)`."""
+    return _skin_card(slide, x, y, w, h, fill=fill, emphasis=emphasis,
+                      legacy=lambda: box(slide, x, y, w, h, fill=fill))
+
+
+def _skin_rule(slide, p0, p1, *, color, width, legacy, arrow=False):
+    """A component's rule / connector / divider in the language's RULE skin. `legacy()` draws the call site's own
+    line (a thin box, a connector, an hrule): an ordinary deck and a 'solid' language get exactly that. `arrow` keeps
+    a directional line directional (step_list's connectors are the process order)."""
+    import native_art as na
+    v = _skin("rule")
+    if v == "solid":
+        legacy()
+        return
+    n0 = len(slide.shapes)
+    if v == "hairline":
+        connector(slide, p0, p1, color=color, width=max(0.5, width * 0.5), arrow=arrow)
+    elif v == "dashed":
+        connector(slide, p0, p1, color=color, width=max(0.75, width), arrow=arrow, style="dashed")
+    elif arrow:                                             # chalk, with its head
+        na.chalk_arrow(slide, p0[0], p0[1], p1[0], p1[1], str(_as_rgbc(color)), seed=int(p0[0] * 11 + p0[1] * 5) % 97)
+    else:                                                   # chalk
+        na.chalk_path(slide, [p0, p1], str(_as_rgbc(color)), w=max(1.4, width * 1.4),
+                      seed=int(p0[0] * 11 + p0[1] * 5) % 97)
+    _tag_new(slide, n0, "rule", v)
+
+
+def _skin_marker(slide, cx, cy, d, label, *, fill, ink, size, face=None, legacy, active=True):
+    """A component's marker (a step's numbered disc, an event dot) in the language's MARKER skin. `legacy()` draws
+    the call site's own disc. `label` None = a bare marker. `active` = the emphasised step / event: every value draws
+    it in a different FORM from the rest, not only another hue (the legacy disc is solid for it, a ring for the rest).
+    The label's ink is chosen against what it sits on."""
+    import native_art as na
+    v = _skin("marker")
+    if v == "disc-number":
+        legacy()
+        return
+    n0 = len(slide.shapes)
+    ground = _th("ground", WHITE)
+    f = _as_rgbc(fill)
+    ring_c = _on_surface(f, ground, 3.0)
+    def _label(x, y, w, h, color, sz=size):
+        text(slide, x, y, w, h, [[(str(label), sz, color, True, False, face)]],
+             align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
+    if v == "dot":
+        if label is None:                                   # active: a full dot; the rest: a small one
+            r = d * (0.42 if active else 0.24)
+            box(slide, cx - r, cy - r, 2 * r, 2 * r, fill=f, round=True, r=r)
+        else:                                               # the numeral itself, larger; the active one underlined
+            _label(cx - d, cy - d / 2, d * 2, d, _on_surface(f, ground), sz=size * 1.3)
+            if active:
+                box(slide, cx - d * 0.35, cy + d * 0.52, d * 0.7, 0.035, fill=ring_c)
+    elif v in ("circled", "roundel") and not active:        # the rest: a ring, the numeral in its colour
+        box(slide, cx - d / 2, cy - d / 2, d, d, fill=None, line=ring_c, line_w=1.4, round=True, r=d / 2)
+        if label is not None:
+            _label(cx - d / 2, cy - d / 2, d, d, _on_surface(f, ground))
+    elif v == "roundel":
+        na.roundel(slide, cx, cy, d, str(label) if label is not None else "", fill=str(f),
+                   ink=str(_legible_ink(f)), size=size, face=face or FONT)
+    elif v == "circled":                                    # active: the filled disc
+        box(slide, cx - d / 2, cy - d / 2, d, d, fill=f, round=True, r=d / 2)
+        if label is not None:
+            _label(cx - d / 2, cy - d / 2, d, d, _legible_ink(f))
+    else:                                                   # badge: filled when active, outlined otherwise
+        bw = d if label is None else max(d, _natural_width_in([(str(label), True)], size, face) + 0.18)
+        box(slide, cx - bw / 2, cy - d * 0.4, bw, d * 0.8, fill=f if active else None,
+            line=None if active else ring_c, line_w=1.4, round=True, r=0.06)
+        if label is not None:
+            _label(cx - bw / 2, cy - d * 0.4, bw, d * 0.8, _legible_ink(f) if active else _on_surface(f, ground))
+    _tag_new(slide, n0, "marker", v)
+
+
+def _skin_number_face(value, face):
+    """The face for a numeral in the language's NUMBER skin: 'body' keeps the caller's `face`; 'display' / 'mono' take
+    the deck's display / mono face, always with lining figures. A run that is not digits (一二三, 'Q3 plan') keeps
+    `face` — a Latin numeral face has no CJK glyphs."""
+    v = _skin("number")
+    if v == "body":
+        return face
+    pref = DISPLAY if v == "display" else MONO
+    if _digit_share(str(value)) < _OLDSTYLE_NUMERAL_SHARE:
+        return face
+    return numeral_face(pref, fallback=face)
+
 
 def set_geometry(*, radius=None, rule_w=None):
     """Set the deck's STRUCTURAL tokens once, after import and before building.
@@ -563,9 +824,9 @@ def set_palette(*, deep=None, blue=None, teal=None, magenta=None, slate=None, mu
     def _c(old, new):
         if new is None:
             return old
-        nv = _as_rgbc(new)
-        if nv is not old:
-            remap[id(old)] = nv
+        c = _as_rgbc(new)
+        nv = RGBColor(c[0], c[1], c[2])     # a FRESH object per role: a preset that passed one accent to three
+        remap[id(old)] = nv                 # roles made them one object, and the next remap collapsed them
         return nv
     DEEP = _c(DEEP, deep); BLUE = _c(BLUE, blue); TEAL = _c(TEAL, teal)
     MAGENTA = _c(MAGENTA, magenta); SLATE = _c(SLATE, slate); MUTE = _c(MUTE, mute)
@@ -750,6 +1011,107 @@ def script_of(text):
     if any("一" <= ch <= "鿿" for ch in t):
         return "han"
     return None
+
+
+# Complex-script faces per script and platform. The "win" faces are Microsoft's documented defaults (unverified here).
+CS_FACES = {"arab": {"mac": "Geeza Pro", "win": "Arial"}, "hebr": {"mac": "Arial Hebrew", "win": "Arial"},
+            "deva": {"mac": "Kohinoor Devanagari", "win": "Nirmala UI"},
+            "thai": {"mac": "Thonburi", "win": "Leelawadee UI"}}
+CS_LINUX = {"arab": "Noto Sans Arabic", "hebr": "Noto Sans Hebrew", "deva": "Noto Sans Devanagari",
+            "thai": "Noto Sans Thai"}
+_CS_RANGES = (("arab", "\u0600", "\u06ff"), ("arab", "\u0750", "\u077f"), ("arab", "\ufb50", "\ufdff"),
+              ("arab", "\ufe70", "\ufeff"), ("hebr", "\u0590", "\u05ff"), ("deva", "\u0900", "\u097f"),
+              ("thai", "\u0e00", "\u0e7f"))
+_CS_NAMES = {"arab": "Arabic", "hebr": "Hebrew", "deva": "Devanagari", "thai": "Thai"}
+
+
+def cs_script_of(text):
+    """'arab' / 'hebr' / 'deva' / 'thai' — the complex script most of `text`'s characters are in, else None."""
+    n = {}
+    for c in text or "":
+        for scr, a, b in _CS_RANGES:
+            if a <= c <= b:
+                n[scr] = n.get(scr, 0) + 1
+                break
+    return max(n, key=n.get) if n else None
+
+
+def _is_rtl(text):
+    """True when a paragraph reads right to left: more Arabic/Hebrew letters than Latin ones."""
+    rtl = sum(1 for c in text or "" if "\u0590" <= c <= "\u08ff" or "\ufb1d" <= c <= "\ufeff")
+    lat = sum(1 for c in text or "" if c.isalpha() and c < "\u0250")
+    return rtl >= 2 and rtl > lat
+
+
+def _cs_face_for(scr, serif=False):
+    plat = "mac" if _sys_rg.platform == "darwin" else ("win" if _sys_rg.platform.startswith("win") else "linux")
+    return CS_LINUX[scr] if plat == "linux" else CS_FACES[scr][plat]
+
+
+def _cs_for_text(face, text):
+    """The complex-script face to set on a run: `face`, unless it is installed here and cannot draw the run's
+    script — then that script's face for this platform."""
+    scr = cs_script_of(text)
+    if not face or scr is None:
+        return face
+    chars = "".join(c for c in text if cs_script_of(c) == scr)
+    if _face_covers(face, chars) is not False:
+        return face
+    alt = _cs_face_for(scr)
+    return alt if _face_covers(alt, chars) is not False else face
+
+
+def _apply_cs(run, typeface):
+    """Set the run's `<a:cs>` typeface, in its schema position (after latin/ea, before sym/hlink/rtl/extLst)."""
+    rPr = run._r.get_or_add_rPr()
+    cs = rPr.find(qn("a:cs"))
+    if cs is None:
+        cs = rPr.makeelement(qn("a:cs"), {})
+        nxt = next((rPr.find(qn(t)) for t in ("a:sym", "a:hlinkClick", "a:hlinkMouseOver", "a:rtl", "a:extLst")
+                    if rPr.find(qn(t)) is not None), None)
+        if nxt is not None:
+            nxt.addprevious(cs)
+        else:
+            rPr.append(cs)
+    cs.set("typeface", typeface)
+
+
+def _inherited_cs(r_el):
+    """The complex-script typeface this `<a:r>` renders with: its own, its paragraph's, its shape's level style."""
+    def face(rpr):
+        cs = rpr.find(qn("a:cs")) if rpr is not None else None
+        return (cs.get("typeface") or None) if cs is not None else None
+    f = face(r_el.find(qn("a:rPr")))
+    para = r_el.getparent()
+    if f or para is None:
+        return f
+    pPr = para.find(qn("a:pPr"))
+    f = face(pPr.find(qn("a:defRPr")) if pPr is not None else None)
+    if f:
+        return f
+    lvl = int(pPr.get("lvl") or 0) if pPr is not None else 0
+    body = para.getparent()
+    lst = body.find(qn("a:lstStyle")) if body is not None else None
+    lp = lst.find(qn("a:lvl%dpPr" % (lvl + 1))) if lst is not None else None
+    return face(lp.find(qn("a:defRPr")) if lp is not None else None)
+
+
+def _deck_rtl(prs):
+    """Give every paragraph that reads right to left (Arabic, Hebrew) its direction at save: `rtl="1"`, and right
+    alignment where it was left (the default). MEASURED 2026-12-04: an Arabic deck saved every paragraph left to
+    right — left-aligned, its sentence-final full stop drawn at the START of the line. A left-to-right deck is not
+    touched; the layout itself (marker side aside — bullet() mirrors its own) is not mirrored."""
+    for sl in prs.slides:
+        for para in sl.shapes._spTree.iter(qn("a:p")):
+            if not _is_rtl("".join(t.text or "" for t in para.iter(qn("a:t")))):
+                continue
+            pPr = para.find(qn("a:pPr"))
+            if pPr is None:
+                pPr = para.makeelement(qn("a:pPr"), {})
+                para.insert(0, pPr)
+            pPr.set("rtl", "1")
+            if pPr.get("algn") in (None, "l"):
+                pPr.set("algn", "r")
 
 
 _CMAP_CACHE = {}
@@ -981,10 +1343,16 @@ def set_font(run, size, color, bold=False, italic=False, font=None, ea=None):
     run.font.size = Pt(size)
     run.font.bold = bold
     run.font.italic = italic
-    run.font.color.rgb = color
+    rgb = _as_rgb(color)                  # RGBColor, 'RRGGBB' or (r, g, b)
+    if not isinstance(rgb, RGBColor):
+        raise ValueError("text colour {!r}: pass an RGBColor, 'RRGGBB' hex or an (r, g, b) tuple of 0-255 "
+                         "ints".format(color))
+    run.font.color.rgb = rgb
     eaf = ea or EAFONT                     # also tag CJK font when set (mixed CN/EN stays correct)
     if eaf:
         _apply_ea(run, _ea_for_text(eaf, getattr(run, "text", "")))   # a face that cannot draw the script yields
+    if CSFONT:
+        _apply_cs(run, _cs_for_text(CSFONT, getattr(run, "text", "")))
 
 
 CJK_LS = 1.12             # default line_spacing (OOXML spcPct — a multiple of SINGLE spacing,
@@ -1009,16 +1377,17 @@ def _has_cjk(s):
     return any(a <= ord(ch) <= b for ch in s for a, b in _CJK_ORD)
 
 
-CJK_SPACING = None        # opt-in 盘古之白 normalizer: None (default — byte-for-byte current
-                          # behaviour, nothing is touched) | 'spaced' (insert ONE ASCII space at
+CJK_SPACING = None        # 盘古之白 convention: None (default) | 'spaced' (insert ONE ASCII space at
                           # every CJK↔Latin boundary — 全年 ARR 增长 51%) | 'unspaced' (strip such
-                          # boundary spaces). Set beside EAFONT before building a CJK/bilingual
-                          # deck so the deck-wide convention holds BY CONSTRUCTION instead of by
-                          # per-string discipline (lint's CJK-LATIN SPACING warn stays as the net).
-                          # text() applies it per paragraph (runs AND the seams between adjacent
-                          # runs — the accent-coloured number lockup is its own run) and table()
-                          # applies it per cell; MONO / EQ_MATHFONT runs and URL/path/code strings
-                          # are exempt. See references/multilingual.md.
+                          # boundary spaces). None on a CJK deck (EAFONT set) means 'unspaced' for
+                          # every Chinese-led paragraph: the renderer already opens ~0.27 em at each
+                          # CJK↔Latin boundary (measured 2026-12-08 in LibreOffice at 48pt: 36 px
+                          # unspaced vs 68 px with a typed space — the typed space doubles it, past
+                          # the 1/8–1/4 em W3C clreq discusses). Set 'spaced' only when the user asks
+                          # for typed spaces. text() applies it per paragraph (runs AND the seams
+                          # between adjacent runs — the accent-coloured number lockup is its own
+                          # run) and table() per cell; MONO / EQ_MATHFONT runs and URL/path/code
+                          # strings are exempt. See references/multilingual.md.
 
 # ---- shared CJK↔Latin boundary classes — the ONE source of truth for the 盘古之白 convention.
 # lint_deck.py imports BOTH constants for its _SPACED/_UNSPACED counters, so the normalizer and
@@ -1073,26 +1442,102 @@ def pangu(s, mode=None):
     return s
 
 
+# ---- half-width punctuation inside a Chinese clause → full-width (always on, not opt-in).
+# Measured 2026-11-19 on two bench decks: "Hailo-10H, 40 TOPS (INT4), 自带 8 GB 内存" and
+# "17.6% 降到 13.4%; 第六根柱" — a half-width , ; : ! ? touching a CJK character is the commonest
+# machine tell in a Chinese deck, and the opt-in CJK_SPACING was never set by any run. Only the
+# unambiguous case is changed: the mark FOLLOWS a CJK character or CJK punctuation (spaces between
+# them are dropped). After a Latin letter or digit it is left half-width on purpose: a full-width
+# mark there makes the renderer's CJK/Latin auto-spacer open a gap before it ("11.7% ；" — seen on
+# the bench render), the defect preflight_check's Latin→full-width check fails a deck for. Reword
+# so a Chinese word precedes the mark instead. Commas between Latin words, decimals, ratios (16:9),
+# a sentence-final "." and URL/path/code strings are left as written. Chinese only: a string with
+# kana or hangul is Japanese / Korean (Korean uses half-width marks; Japanese 、。), and text() /
+# table() apply it only on a deck with an East-Asian face set (EAFONT) — an English deck that
+# quotes one Chinese name ("Visited 北京, then Shanghai") keeps its comma.
+_CJK_CTX = PANGU_CJK_CLASS + "\u3000-\u303f\uff00-\uffef"
+_HW_FW = {",": "\uff0c", ";": "\uff1b", ":": "\uff1a", "!": "\uff01", "?": "\uff1f"}
+_CJKP_L = re.compile("([%s]) *([,;:!?]) *" % _CJK_CTX)
+_HAN = re.compile("[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
+# narrower than _PANGU_EXEMPT: units and ratios ("Gb/s", "I/O", "1/2") are ordinary text here
+_CJKP_EXEMPT = re.compile(r"://|www\.|`|[A-Za-z]:\\|\\[A-Za-z]|(?:^|\s)/[\w.-]+/")
+_KANA_HANGUL = re.compile("[\u3040-\u30ff\u31f0-\u31ff\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]")
+
+
+def cjk_punct(s):
+    """Half-width , ; : ! ? that follow a Chinese character → their full-width forms (，；：！？).
+
+    Idempotent. Returned untouched: a string with no Han character, one with kana or hangul
+    (Japanese / Korean), and a URL/path/code-looking one."""
+    if not s or _CJKP_EXEMPT.search(s) or not _HAN.search(s) or _KANA_HANGUL.search(s):
+        return s
+    return _CJKP_L.sub(lambda m: m.group(1) + _HW_FW[m.group(2)], s)
+
+
+def _cjk_punct_para(para):
+    """`cjk_punct` over one text() paragraph: each run, and the seam where a run ending on CJK is
+    followed by a run that starts with a half-width mark. MONO / math runs are exempt."""
+    joined = "".join(str(r[0]) for r in para)
+    if not _HAN.search(joined) or _KANA_HANGUL.search(joined):    # the PARAGRAPH's language decides
+        return para
+    out = [list(r) for r in para]
+    live = [not _pangu_exempt_run(r[5] if len(r) > 5 else None) for r in out]
+    for r, ok in zip(out, live):
+        if ok:
+            r[0] = cjk_punct(r[0])
+    for k in range(len(out) - 1):
+        a, b = out[k], out[k + 1]
+        if not (live[k] and live[k + 1]) or not a[0].strip() or not b[0].strip():
+            continue
+        sa, sb = a[0].rstrip(" "), b[0].lstrip(" ")
+        if sb[0] in _HW_FW and re.match("[%s]" % _CJK_CTX, sa[-1]) and not _CJKP_EXEMPT.search(b[0]):
+            a[0], b[0] = sa, _HW_FW[sb[0]] + sb[1:].lstrip(" ")   # CJK | ", 同比" → CJK | "，同比"
+    if all(tuple(o) == tuple(r) for o, r in zip(out, para)):
+        return para
+    rebuilt = [tuple(r) for r in out]
+    for i, orig in enumerate(para):                   # a mark()ed run keeps its highlight
+        hl = getattr(orig, "highlight", None)
+        if hl is not None:
+            rebuilt[i] = _Marked(rebuilt[i])
+            rebuilt[i].highlight = hl
+    return rebuilt
+
+
 def _pangu_exempt_run(font_name):
     """Runs typeset in the code/math faces keep their spacing verbatim."""
     return font_name is not None and font_name in (MONO, EQ_MATHFONT)
 
 
-def _pangu_para(para):
+def _spacing_mode(text=None):
+    """The CJK↔Latin spacing that applies: the explicit CJK_SPACING, else 'unspaced' on a CJK deck
+    for a Chinese-led string (more Han than Latin letters, no kana/hangul) — an English line that
+    quotes a Chinese name keeps its spaces."""
+    if CJK_SPACING:
+        return CJK_SPACING
+    if not EAFONT or text is None:
+        return None
+    han = len(_HAN.findall(text))
+    if not han or _KANA_HANGUL.search(text) or len(re.findall("[A-Za-z]", text)) > han:
+        return None
+    return "unspaced"
+
+
+def _pangu_para(para, mode=None):
     """Apply the CJK_SPACING convention to ONE text() paragraph: each run's string AND each
     seam between adjacent (non-exempt) runs — the accent-coloured number lockup ('速度' + '3倍'
     as two runs) is the dominant bilingual pattern, and a per-run pass alone would miss its
     boundary. The seam space is appended to / stripped from the LEFT run's tail."""
+    mode = mode or CJK_SPACING
     out = [list(r) for r in para]
     for r in out:
         if not _pangu_exempt_run(r[5] if len(r) > 5 else None):
-            r[0] = pangu(r[0])
+            r[0] = pangu(r[0], mode)
     ins = _PANGU_SEAM
     for k, (a, b) in enumerate(zip(out, out[1:])):
         if (_pangu_exempt_run(a[5] if len(a) > 5 else None)
                 or _pangu_exempt_run(b[5] if len(b) > 5 else None) or not a[0] or not b[0]):
             continue
-        if CJK_SPACING == "spaced":
+        if mode == "spaced":
             if ins.fullmatch(a[0][-1] + b[0][0]):
                 if (getattr(para[k], "highlight", None) is not None
                         and getattr(para[k + 1], "highlight", None) is None):
@@ -1233,8 +1678,11 @@ def text(slide, x, y, w, h, runs, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP,
     tf.margin_left = tf.margin_right = Pt(2)
     tf.margin_top = tf.margin_bottom = Pt(2)
     for i, para in enumerate(runs):
-        if CJK_SPACING:                     # opt-in 盘古之白 normalizer (default None = untouched)
-            para = _pangu_para(para)
+        if EAFONT:                          # a CJK deck: half-width , ; : ! ? in a Chinese clause → full-width
+            para = _cjk_punct_para(para)
+        _sm = _spacing_mode("".join(str(r[0]) for r in para))
+        if _sm:                             # 盘古之白: explicit CJK_SPACING, or 'unspaced' on a CJK deck
+            para = _pangu_para(para, _sm)
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         p.alignment = align
         p.space_after = Pt(space_after)
@@ -1277,7 +1725,7 @@ def _png_dominant_ink(path):
         im = Image.open(path).convert("RGBA")
         im.thumbnail((64, 64))
         rs = gs = bs = ws = 0.0
-        for r, g, b, a in im.getdata():
+        for r, g, b, a in pixels(im):
             if a > 40:
                 w = a / 255.0
                 rs += r * w; gs += g * w; bs += b * w; ws += w
@@ -1604,7 +2052,7 @@ def frosted_panel(slide, backdrop, x, y, w, h, *, tint="FFFFFF", alpha=None, blu
 
     def _judge(a_):
         comp = Image.blend(frosted, Image.new("RGB", frosted.size, t_rgb), a_).convert("L")
-        lum = sorted(comp.getdata())
+        lum = sorted(pixels(comp))
         lo_, hi_ = lum[int(0.10 * (len(lum) - 1))], lum[int(0.90 * (len(lum) - 1))]
         ends = (RGBColor(lo_, lo_, lo_), RGBColor(hi_, hi_, hi_))
         ink_ = max((WHITE, _BLACK), key=lambda c: min(contrast_ratio(c, e) for e in ends))
@@ -1624,7 +2072,7 @@ def frosted_panel(slide, backdrop, x, y, w, h, *, tint="FFFFFF", alpha=None, blu
     probe = frosted.convert("RGBA")
     if max(probe.size) > 64:
         probe = probe.resize((64, 64), Image.NEAREST)          # sampled as ASSET NOT USABLE does
-    probe_px = list(probe.getdata())
+    probe_px = list(pixels(probe))
     if _flat_bucket(probe_px, len(probe_px)):
         # A blur of a calm region can come out ONE colour — then it is a plate, not a picture,
         # and ASSET NOT USABLE (rightly) says so. Draw it as the box it is; it looks identical.
@@ -1682,10 +2130,13 @@ def scorecard(slide, x, y, w, h, label, value, *, delta=None, caption=None, good
         glass_card(slide, x, y, w, h, glass_tint); lab_c, val_c, cap_c = WHITE, WHITE, RGBColor(0xCF, 0xD7, 0xE6)
         good_c, bad_c = _GOOD, _BAD                                        # bright reads on the dark tint
     else:
-        box(slide, x, y, w, h, fill=WHITE, line=RGBColor(0xE3, 0xE8, 0xEE), line_w=1.0, round=True, r=0.1)
+        box(slide, x, y, w, h, fill=_th("card", WHITE), line=_th("rule", RGBColor(0xE3, 0xE8, 0xEE)), line_w=1.0, round=True, r=0.1)
         box(slide, x, y, 0.1, h, fill=accent, round=True, r=0.05)          # accent spine
         lab_c, val_c, cap_c = MUTE, ink, MUTE
         good_c, bad_c = _GOOD_D, _BAD_D                                    # darker so it clears 4.5:1 on white
+        if THEME:                                  # a language's card: every text reads on IT, not on white
+            _tile = _th("card", WHITE)
+            lab_c, val_c, cap_c, good_c, bad_c = (_on_surface(c, _tile) for c in (lab_c, val_c, cap_c, good_c, bad_c))
     px = x + 0.28
     text(slide, px, y + 0.22, w - 0.5, 0.3, [[(str(label).upper(), 11, lab_c, True, False)]], space_after=0)
     # value auto-fits: fit_text_size handles multi-word values, and a WIDTH check via _natural_width_in
@@ -1742,14 +2193,14 @@ def leaderboard(slide, x, y, w, rows, *, row_h=0.5, gap=0.1, ink=DEEP):
         if sub:                                              # name + sub both stay INSIDE this row
             text(slide, x + 0.28, cy + 0.02, w - 2.0, row_h * 0.58, [[(name, 13, ink, True, False)]],
                  anchor=MSO_ANCHOR.BOTTOM, space_after=0)
-            text(slide, x + 0.28, cy + row_h * 0.56, w - 2.0, row_h * 0.42, [[(sub, 9, MUTE, False, False)]], space_after=0)
+            text(slide, x + 0.28, cy + row_h * 0.56, w - 2.0, row_h * 0.42, [[(sub, _fl(9), MUTE, False, False)]], space_after=0)
         else:
             text(slide, x + 0.28, cy, w - 2.0, row_h, [[(name, 13, ink, True, False)]],
                  anchor=MSO_ANCHOR.MIDDLE, space_after=0)
         text(slide, x + w - 1.9, cy, 1.9, row_h, [[(value, 14, ink, True, False)]],
              align=PP_ALIGN.RIGHT, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
         cy += row_h + gap
-        hrule(slide, x, cy - gap / 2, w, color=RGBColor(0xE6, 0xE9, 0xEE), weight=0.01)
+        hrule(slide, x, cy - gap / 2, w, color=_th("rule", RGBColor(0xE6, 0xE9, 0xEE)), weight=0.01)
     return cy
 
 
@@ -1771,6 +2222,32 @@ def takeaway_rail(slide, x, y, w, label, hero, body, *, accent=MAGENTA, ink=DEEP
 
 
 # ============================================ layout patterns (editorial / diagram / wayfinding)
+# Line pitch of a CJK title as rendered, × em, when no East-Asian face is named: LibreOffice then picks
+# its own CJK fallback, measured at ~1.38 (macOS, from the rendered pixels) and ~1.45 (Noto Sans CJK on
+# Linux). Placing a rule at the Latin 1.2 struck a 2-line CJK title through on two real runs; the higher
+# of the two keeps it clear on both platforms (a hair more gap on macOS, never a strike).
+_CJK_LINE_H = 1.45
+
+
+def _title_line_h(title, size_pt, base):
+    """Inches per line for a title the caller places a rule under. Latin text keeps `base` (so every
+    existing Latin title is byte-identical). A title carrying CJK uses at least _CJK_LINE_H, raised —
+    never lowered — by a named East-Asian face's own ascent + descent. A face's metrics alone are NOT
+    trusted downward: Hiragino Sans GB reads ~1.0 × em from its metrics yet renders at the same pitch
+    as the fallback (measured from the pixels), and the rule struck its second line."""
+    if not _has_cjk(title):
+        return size_pt / 72.0 * base
+    factor = _CJK_LINE_H
+    face = EADISPLAY or EAFONT
+    if face:
+        try:
+            asc, desc = _pil_font(face, size_pt, True).getmetrics()
+            factor = max(factor, (asc + desc) / float(max(1, int(round(size_pt * _MEAS_PREC)))))
+        except Exception:                                                # noqa: BLE001
+            pass
+    return size_pt / 72.0 * max(base, factor)
+
+
 def editorial_header(slide, eyebrow, title, *, x=0.6, y=0.55, w=None, accent=MAGENTA, ink=DEEP,
                      serif=None, size=28, rule_w=1.2, rule=True):
     """Editorial header lockup: a caps eyebrow, a large title, and a short accent hairline beneath.
@@ -1786,7 +2263,7 @@ def editorial_header(slide, eyebrow, title, *, x=0.6, y=0.55, w=None, accent=MAG
     # MEASURE the wrapped title so the hairline sits below the LAST line — a hardcoded
     # one-line rule y strikes a 2-line title through.
     nlines = measure_lines([(title, True)], size, w, font=disp)
-    lh = size / 72.0 * 1.18
+    lh = _title_line_h(title, size, 1.18)
     tb = text(slide, x, y + 0.34, w, max(0.8, nlines * lh), [[(title, size, ink, True, False, disp)]],
               space_after=0, line_spacing=1.0)
     if EADISPLAY:
@@ -1837,6 +2314,8 @@ def stat_row(slide, x, y, w, items, *, ink=DEEP, accent=MAGENTA, serif=None, div
     `divider_c` colours the hairlines (default #DDDDDD). The old hardcoded value is 1.13:1 on a
     cream ground and fails WCAG 1.4.11 there, which left `dividers=False` as the only way out.
     """
+    # the caption holds the detail floor (14pt on a 13.33in slide): 12pt on the 10in canvas, 14pt on 13.33in
+    cap_pt = max(12.0, round(14.0 * _slide_size(slide)[0] / 13.333 * 2) / 2)
     if not items:
         return y
     n = len(items); gap = 0.4; cw = (w - (n - 1) * gap) / n
@@ -1846,7 +2325,7 @@ def stat_row(slide, x, y, w, items, *, ink=DEEP, accent=MAGENTA, serif=None, div
         cx = x + i * (cw + gap)
         fsz = fig_size
         mruns = [(str(fig), True)] + ([(" " + str(unit), True)] if unit else [])
-        _nface = numeral_run_face(fig, serif, fallback=FONT)   # only when the figure IS a number
+        _nface = numeral_run_face(fig, _skin_number_face(fig, serif) or serif, fallback=FONT)   # only when the figure IS a number
         nat = _natural_width_in(mruns, fsz, _nface)
         if nat > cw:                              # the "-0.9 million" mid-number split bug
             fsz = max(15.0, fig_size * cw / nat * 0.98)
@@ -1866,12 +2345,14 @@ def stat_row(slide, x, y, w, items, *, ink=DEEP, accent=MAGENTA, serif=None, div
         box_h = max(0.7, fig_h + 0.02)
         cap_y = max(0.66, fig_h + 0.02)
         tb.height = Inches(box_h)
-        cap_h = max(0.4, measure_text([(str(label), False)], cw, 12, pad=0.04))
-        text(slide, cx, y + cap_y, cw, cap_h, [[(str(label), 12, label_c, False, False)]], space_after=0)
+        cap_h = max(0.4, measure_text([(str(label), False)], cw, cap_pt, pad=0.04))
+        text(slide, cx, y + cap_y, cw, cap_h, [[(str(label), cap_pt, label_c, False, False)]], space_after=0)
         bottom = max(bottom, y + cap_y + cap_h + 0.04)
         if dividers and i > 0:
-            box(slide, cx - gap / 2, y + 0.06, 0.014, max(0.9, cap_y + 0.24),
-                fill=divider_c if divider_c is not None else RGBColor(0xDD, 0xDD, 0xDD))
+            dcol = divider_c if divider_c is not None else _th("rule", RGBColor(0xDD, 0xDD, 0xDD))
+            _skin_rule(slide, (cx - gap / 2, y + 0.06), (cx - gap / 2, y + 0.06 + max(0.9, cap_y + 0.24)), color=dcol,
+                       width=1.0, legacy=lambda cx=cx, cap_y=cap_y, dcol=dcol: box(
+                           slide, cx - gap / 2, y + 0.06, 0.014, max(0.9, cap_y + 0.24), fill=dcol))
     return bottom
 def _set_baseline(run, pct):
     """Raise (or lower, if negative) a run by `pct` percent of its font size via the OOXML baseline
@@ -2083,7 +2564,7 @@ def axis_scale(x, w, lo, hi):
         return x + (float(v) - lo) / span * w
     def draw_axis(slide, y, *, color=None, weight=0.024):
         box(slide, x, y - weight / 2.0, w, weight,
-            fill=color if color is not None else RGBColor(0x9A, 0xA0, 0xAE))
+            fill=color if color is not None else _th("axis", RGBColor(0x9A, 0xA0, 0xAE)))
     return X, draw_axis
 
 
@@ -2108,7 +2589,7 @@ def span_center(boxes, size):
 
 
 def timeline(slide, x, y, w, events, *, orientation="h", highlight=None, accent=MAGENTA,
-             ink=DEEP, axis_c=RGBColor(0x9A, 0xA0, 0xAE), h=1.4, polarity="below",
+             ink=DEEP, axis_c=None, h=1.4, polarity="below",
              spacing="even", label_w=2.0):
     """Native timeline. events = [(when, title[, caption]), ...]. orientation='h' (axis L→R, 3-6
     evenly-weighted events) or 'v' (top→bottom spine, when each event needs 2+ lines). One node is
@@ -2128,6 +2609,7 @@ def timeline(slide, x, y, w, events, *, orientation="h", highlight=None, accent=
     ``vstack`` errors-at-build-time precedent) — switch to ``polarity='alternate'``, widen
     ``w``, cut events, lower ``label_w``, or use ``dot_strip`` (whose label engine nudges
     with leader ticks and cannot collide)."""
+    axis_c = axis_c if axis_c is not None else _th("axis", RGBColor(0x9A, 0xA0, 0xAE))
     n = len(events)
     if orientation == "h":
         if polarity not in ("below", "alternate"):
@@ -2165,36 +2647,42 @@ def timeline(slide, x, y, w, events, *, orientation="h", highlight=None, accent=
                        "or lower label_w." if polarity == "below" else
                        "Widen w, cut events, lower label_w, or switch to dot_strip() — its label "
                        "engine nudges labels with leader ticks and cannot collide."))
-        box(slide, ax0, ay - 0.012, axw, 0.024, fill=axis_c)
+        _skin_rule(slide, (ax0, ay), (ax0 + axw, ay), color=axis_c, width=1.7,
+                   legacy=lambda: box(slide, ax0, ay - 0.012, axw, 0.024, fill=axis_c))
         for i, ev in enumerate(events):
             ex = centers[i] if n > 1 else (x + w / 2)
             when, title = ev[0], ev[1]; cap = ev[2] if len(ev) > 2 else ""
             em = (highlight is None or i == highlight)
             dc = accent if em else axis_c            # DOT/graphic colour — may de-emphasise to grey
             tc = accent if em else MUTE              # DATE TEXT colour — floors at MUTE (6:1) so a
-            box(slide, ex - 0.09, ay - 0.09, 0.18, 0.18, fill=dc, round=True, r=0.09)  # dimmed date stays legible
+            _skin_marker(slide, ex, ay, 0.18, None, fill=dc, ink=dc, size=10, active=em,   # dimmed date stays legible
+                         legacy=lambda ex=ex, dc=dc: box(slide, ex - 0.09, ay - 0.09, 0.18, 0.18, fill=dc, round=True, r=0.09))
+            wf = _skin_number_face(when, None); wrun = (str(when), 13, tc, True, False) + ((wf,) if wf else ())
             above = (polarity == "alternate" and i % 2 == 1)
             if above:                                     # mirrored stack: when nearest the dot
-                text(slide, _lx(ex, label_w), ay - 0.48, label_w, 0.3, [[(str(when), 13, tc, True, False)]], align=PP_ALIGN.CENTER, space_after=0)
+                text(slide, _lx(ex, label_w), ay - 0.48, label_w, 0.3, [[wrun]], align=PP_ALIGN.CENTER, space_after=0)
                 text(slide, _lx(ex, label_w), ay - 0.80, label_w, 0.3, [[(title, 12, ink, True, False)]], align=PP_ALIGN.CENTER, space_after=0)
                 if cap:
                     text(slide, _lx(ex, label_w + 0.2), ay - 1.30, label_w + 0.2, 0.5, [[(cap, 10.5, MUTE, False, False)]], align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.BOTTOM, space_after=0)
             else:
-                text(slide, _lx(ex, label_w), ay + 0.18, label_w, 0.3, [[(str(when), 13, tc, True, False)]], align=PP_ALIGN.CENTER, space_after=0)
+                text(slide, _lx(ex, label_w), ay + 0.18, label_w, 0.3, [[wrun]], align=PP_ALIGN.CENTER, space_after=0)
                 text(slide, _lx(ex, label_w), ay + 0.5, label_w, 0.3, [[(title, 12, ink, True, False)]], align=PP_ALIGN.CENTER, space_after=0)
                 if cap:
                     text(slide, _lx(ex, label_w + 0.2), ay + 0.78, label_w + 0.2, 0.5, [[(cap, 10.5, MUTE, False, False)]], align=PP_ALIGN.CENTER, space_after=0)
     else:
         ax = x + 0.12
-        box(slide, ax - 0.012, y, 0.024, h, fill=axis_c)
+        _skin_rule(slide, (ax, y), (ax, y + h), color=axis_c, width=1.7,
+                   legacy=lambda: box(slide, ax - 0.012, y, 0.024, h, fill=axis_c))
         step = h / max(1, n)
         for i, ev in enumerate(events):
             ey = y + i * step + 0.1
             when, title = ev[0], ev[1]; cap = ev[2] if len(ev) > 2 else ""
             em = (highlight is None or i == highlight)
             dc = accent if em else axis_c; tc = accent if em else MUTE   # dot may grey; date text floors at MUTE
-            box(slide, ax - 0.09, ey - 0.09, 0.18, 0.18, fill=dc, round=True, r=0.09)
-            text(slide, ax + 0.35, ey - 0.16, w - 0.5, 0.3, [[(str(when) + "  ", 13, tc, True, False), (title, 13, ink, True, False)]], space_after=0)
+            _skin_marker(slide, ax, ey, 0.18, None, fill=dc, ink=dc, size=10, active=em,
+                         legacy=lambda ey=ey, dc=dc: box(slide, ax - 0.09, ey - 0.09, 0.18, 0.18, fill=dc, round=True, r=0.09))
+            wf = _skin_number_face(when, None)
+            text(slide, ax + 0.35, ey - 0.16, w - 0.5, 0.3, [[(str(when) + "  ", 13, tc, True, False) + ((wf,) if wf else ()), (title, 13, ink, True, False)]], space_after=0)
             if cap:
                 text(slide, ax + 0.35, ey + 0.16, w - 0.5, 0.4, [[(cap, 10.5, MUTE, False, False)]], space_after=0)
     if orientation == "h" and polarity == "alternate":
@@ -2203,7 +2691,7 @@ def timeline(slide, x, y, w, events, *, orientation="h", highlight=None, accent=
 
 
 def dot_strip(slide, x, y, w, points, lo, hi, *, label_w=None, stagger="auto",
-              accent=MAGENTA, ink=DEEP, axis_c=RGBColor(0x9A, 0xA0, 0xAE),
+              accent=MAGENTA, ink=DEEP, axis_c=None,
               highlight=None, unit="", size=11, dot_r=0.07, font=None):
     """N labelled points on ONE shared value axis — "where everyone sits on one scale"
     (benchmark scores, cost/latency positions, maturity ratings) with **anti-collision labels
@@ -2229,6 +2717,7 @@ def dot_strip(slide, x, y, w, points, lo, hi, *, label_w=None, stagger="auto",
     End labels are CLAMPED on-canvas (the ``spaced_centers`` end-inset guarantee, applied to
     measured widths), and if the labels physically cannot fit on the canvas at all the call
     raises ``ValueError`` — fail loudly, never silent overlap."""
+    axis_c = axis_c if axis_c is not None else _th("axis", RGBColor(0x9A, 0xA0, 0xAE))
     if stagger not in ("auto", "none", "alternate"):
         raise ValueError("dot_strip(): stagger must be 'auto', 'none', or 'alternate'")
     if not points:
@@ -2480,7 +2969,7 @@ def agenda(slide, x, y, w, items, *, active=None, targets=None, numeral_style="p
     accent = _as_rgb(accent) if accent is not None else MAGENTA
     ink = _as_rgb(ink) if ink is not None else DEEP
     page = GROUND if GROUND is not None else WHITE      # GROUND is None until set_ground()
-    muted = _as_rgb(muted) if muted is not None else _blend(ink, page, 0.45)
+    muted = _as_rgb(muted) if muted is not None else _on_surface(_blend(ink, page, 0.45), page)   # dimmed, still read
     face = font or FONT
     chrome_face = chrome or MONO
     if targets is not None and len(targets) != len(items):
@@ -2494,11 +2983,12 @@ def agenda(slide, x, y, w, items, *, active=None, targets=None, numeral_style="p
             cjk_numeral(i + 1) if numeral_style == "cjk" else str(i + 1))
         row = box(slide, x, cur, w, row_h, fill=None, line=None)
         text(slide, x, cur + 0.04, 0.6, row_h - 0.08,
-             [[(num, 11, accent if on else muted, True, False, chrome_face)]], space_after=0)
+             [[(num, 11, accent if on else muted, True, False, _skin_number_face(num, chrome_face))]], space_after=0)
         text(slide, x + 0.72, cur + 0.02, w - 0.82, row_h - 0.04,
              [[(str(item), 16 if on else 15, ink if on else muted, on, False, face)]], space_after=0)
         if on and rule:
-            hrule(slide, x, cur + row_h - 0.02, min(w, 1.2), color=accent, weight=0.022)
+            _skin_rule(slide, (x, cur + row_h - 0.01), (x + min(w, 1.2), cur + row_h - 0.01), color=accent, width=1.6,
+                       legacy=lambda cur=cur: hrule(slide, x, cur + row_h - 0.02, min(w, 1.2), color=accent, weight=0.022))
         if targets is not None:
             link(row, targets[i])
         cur += row_h + gap
@@ -2659,6 +3149,9 @@ def sources_page(slide, sources, *, title="Sources", cols=2, x=0.7, y=1.4, accen
             cy += 0.46
 
 
+SOURCE_TAG = "deckkit-source"
+
+
 def source_note(slide, sources, *, as_of=None, label="Source", x=None, y=None, w=None,
                 size=8.5, ink=None, font=None, sep="  ·  ", align=None):
     """The PROVENANCE LINE for one slide — where THIS slide's numbers came from, on the slide.
@@ -2677,7 +3170,12 @@ def source_note(slide, sources, *, as_of=None, label="Source", x=None, y=None, w
     tag, a caption), so it can be called last without geometry bookkeeping. Returns the y used.
 
     Set `label=""` for a bare line, or `label="来源"` on a Chinese deck.
+
+    On a PRESENTED deck keep it to ONE line — the source and its date. Method notes, caveats and
+    "this page does not estimate X" go in the speaker notes (the lint counts notes as provenance)
+    or on the sources page; a two-line grey footer on every page is clutter the room cannot read.
     """
+    size = _fl(size)                                # never below the active language's type floor
     sw, sh = _slide_size(slide)
     fnt = font or FONT
     ink_c = ink if ink is not None else MUTE
@@ -2711,8 +3209,15 @@ def source_note(slide, sources, *, as_of=None, label="Source", x=None, y=None, w
             yy -= h + 0.06
     else:
         yy = y
-    text(slide, lx, yy, lw, h, [runs], space_after=0,
-         align=align if align is not None else PP_ALIGN.LEFT)
+    tb = text(slide, lx, yy, lw, h, [runs], space_after=0,
+              align=align if align is not None else PP_ALIGN.LEFT)
+    # Tag it with its measured line count: on a PRESENTED deck the lint asks for ONE line (source + date) and
+    # sends method notes and caveats to the speaker notes, which it already counts as provenance.
+    try:
+        nl = measure_lines([(r[0], r[3]) for r in runs], size, lw, font=fnt)
+        tb.name = "%s:%d" % (SOURCE_TAG, nl)
+    except Exception:
+        pass
     return yy
 
 
@@ -2779,9 +3284,22 @@ def venn(slide, x, y, w, h, sets, *, zones=None, accents=None, ink=None, mute=No
         o = _flat(slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(cx - rr), Inches(cy - rr),
                                          Inches(2 * rr), Inches(2 * rr)))
         _grad_fill(o, [(0.0, col, alpha), (1.0, col, alpha)])
-        if outline:
+        rv = _skin("rule")
+        if outline and rv == "chalk":                   # the language's rule skin draws the outline
+            o.line.fill.background()
+            _n0 = len(slide.shapes)
+            import native_art as _na
+            _na.chalk_ellipse(slide, cx, cy, rr, rr, str(_as_rgbc(col)))
+            _tag_new(slide, _n0, "rule", rv)
+            overlap_intent(o, "a chalk outline is traced round this circle")
+        elif outline:
             o.line.color.rgb = _as_rgb(col)
-            o.line.width = Pt(1.25)
+            o.line.width = Pt(0.75 if rv == "hairline" else 1.25)
+            if rv == "dashed":
+                from pptx.enum.dml import MSO_LINE_DASH_STYLE
+                o.line.dash_style = MSO_LINE_DASH_STYLE.DASH
+            if rv != "solid":
+                o.name = "{}rule:{}".format(SKIN_TAG, rv)
         else:
             o.line.fill.background()
 
@@ -2867,14 +3385,14 @@ def venn(slide, x, y, w, h, sets, *, zones=None, accents=None, ink=None, mute=No
         # no floors here: a floor would let the box exceed the region again, which is the whole bug
         zw = min(ew, r * 1.7)
         zh = min(eh, 1.05)
-        sz = fit_text_size([(str(lab), len(key) > 1)], zw, zh, zone_size, font=fnt, min_size=7.5)
+        sz = fit_text_size([(str(lab), len(key) > 1)], zw, zh, zone_size, font=fnt, min_size=_fl(7.5))
         # fit_text_size returns the FLOOR when nothing fits, so re-measure AT the size actually used
         _lh = max(_LINT_LINE_H, 1.2 * CJK_LS) if _has_cjk(str(lab)) else _LINT_LINE_H
         need = _measure_lines([(str(lab), len(key) > 1)], sz, zw - TEXT_INSET_LR, font=fnt) * (sz / 72.0 * _lh)
         if need > zh + 0.004:
             raise ValueError(
                 f"venn(): zone {kk!r} label {str(lab)[:24]!r} cannot fit its region "
-                f"({zw:.2f}x{zh:.2f}in available) even at 7.5pt. A Venn region is a lens, not a "
+                f"({zw:.2f}x{zh:.2f}in available) even at {_fl(7.5):g}pt. A Venn region is a lens, not a "
                 f"card — shorten it to a word or two, lower `overlap` to widen the lenses, or move "
                 f"the explanation to a takeaway_rail beside the diagram.")
         text(slide, ax_ - zw / 2, ay_ - zh / 2, zw, zh,
@@ -3396,6 +3914,8 @@ def register_mark(slide, kind="arcs", *, corner="tr", color=None, size=1.55, wei
 
 MOTIF_LEGEND = MOTIF_TAG + "-legend"
 BLEED_TAG = "deckkit-bleed"
+BLEED_MAX_IN = 2.5        # how far a DECLARED bleed may hang past the trim (measured 2026-12-08: the gallery's
+                          # and the bench's deliberate bleeds reach 1.9in at most; a cropped world reached 54in)
 
 
 def bleed_intent(shape, reason):
@@ -3422,6 +3942,15 @@ def bleed_intent(shape, reason):
     except Exception:
         pass
     return shape
+
+
+def _max_font_pt(sh):
+    """The largest explicit run size (pt) in a text shape, or None when no run states one.
+    HEADLINE_CROWDED asked for this by name for months while it did not exist (`… in dir()` was always
+    False), so the 'headline' was the TALLEST top-third block: a six-line reference entry at 11pt beat
+    a 13pt heading and every row gap on the page was judged as a headline gap (test build, 2026-11-27)."""
+    sizes = [int(v) / 100.0 for v in re.findall(r'<a:rPr[^>]*\ssz="(\d+)"', sh._element.xml)] if _is_text(sh) else []
+    return max(sizes) if sizes else None
 
 
 def _declared_bleed(sh):
@@ -3518,6 +4047,91 @@ _MOTIF_PAGE_KINDS = {
     "aperture": "frames narrowing to an opening — focus, filtering, a funnel",
     "terrace":  "ascending steps — progression, escalation, staged advance",
 }
+
+
+def _clip_segment(p, q, W, H):
+    """Liang–Barsky: the part of segment p→q inside [0,W]×[0,H], or None."""
+    (x0, y0), (x1, y1) = p, q
+    dx, dy = x1 - x0, y1 - y0
+    t0, t1 = 0.0, 1.0
+    for pk, qk in ((-dx, x0), (dx, W - x0), (-dy, y0), (dy, H - y0)):
+        if pk == 0:
+            if qk < 0:
+                return None
+            continue
+        t = qk / pk
+        if pk < 0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+        if t0 > t1:
+            return None
+    return (x0 + t0 * dx, y0 + t0 * dy), (x0 + t1 * dx, y0 + t1 * dy)
+
+
+def _clip_polyline(pts, W, H):
+    """The polyline cut to the page, as a list of runs (a curve that leaves and re-enters is two runs)."""
+    runs, cur = [], []
+    for p, q in zip(pts, pts[1:]):
+        seg = _clip_segment(p, q, W, H)
+        if seg is None:
+            if len(cur) > 1:
+                runs.append(cur)
+            cur = []
+            continue
+        a, b = seg
+        if cur and abs(cur[-1][0] - a[0]) < 1e-9 and abs(cur[-1][1] - a[1]) < 1e-9:
+            cur.append(b)
+        else:
+            if len(cur) > 1:
+                runs.append(cur)
+            cur = [a, b]
+    if len(cur) > 1:
+        runs.append(cur)
+    return runs
+
+
+def _clipped_member(slide, a, b, lw, fill):
+    """A straight member (ray, lattice strut) from a to b, CLIPPED to the page, drawn as the rotated bar
+    `_device_segments` reads; None when it misses the page. A device whose origin sits off the canvas keeps
+    its geometry, but only the part on the page is drawn, so the file does not open in PowerPoint as a
+    drawing several times the page's size (user, 2026-12-08)."""
+    sw, sh_h = _slide_size(slide)
+    seg = _clip_segment(a, b, sw, sh_h)
+    if seg is None:
+        return None
+    (x1, y1), (x2, y2) = seg
+    L = math.hypot(x2 - x1, y2 - y1)
+    if L < 0.05:
+        return None
+    mx, my = (x1 + x2) / 2.0, (y1 + y2) / 2.0
+    bar = box(slide, mx - L / 2.0, my - lw / 2.0, L, lw, fill=fill)
+    try:
+        bar.rotation = math.degrees(math.atan2(y2 - y1, x2 - x1))
+    except Exception:
+        pass
+    return bar
+
+
+def _clipped_ring(slide, cx, cy, r, color, width_pt):
+    """A circle of radius r about (cx, cy), CLIPPED to the page, as an open outline (None if it misses)."""
+    sw, sh_h = _slide_size(slide)
+    pts = [(cx + r * math.cos(2 * math.pi * k / 240.0), cy + r * math.sin(2 * math.pi * k / 240.0))
+           for k in range(241)]
+    runs = _clip_polyline(pts, sw, sh_h)
+    if not runs:
+        return None
+    E = lambda v: int(Inches(v))                                   # noqa: E731
+    fb = slide.shapes.build_freeform(E(runs[0][0][0]), E(runs[0][0][1]), scale=1.0)
+    for k, run in enumerate(runs):
+        if k:
+            fb.move_to(E(run[0][0]), E(run[0][1]))
+        fb.add_line_segments([(E(x), E(y)) for x, y in run[1:]], close=False)
+    shp = _flat(fb.convert_to_shape(0, 0))
+    shp.fill.background()
+    shp.line.color.rgb = color
+    shp.line.width = Pt(width_pt)
+    return shp
 
 
 def _device_segments(shapes):
@@ -3697,14 +4311,10 @@ def motif_page(slide, kind, *, color=None, second=None, accent=None, faint=False
         for i in range(n + 2):
             ang = -78.0 + (70.0 * (i / float(n + 1)))
             rad = math.radians(ang)
-            mx = ox + (reach / 2.0) * math.cos(rad)
-            my = oy + (reach / 2.0) * math.sin(rad)
-            sh_r = box(slide, mx - reach / 2.0, my - lw / 2, reach, lw,
-                       fill=acc if i == (n + 2) // 2 else base)
-            try:
-                sh_r.rotation = ang
-            except Exception:
-                pass
+            sh_r = _clipped_member(slide, (ox, oy), (ox + reach * math.cos(rad), oy + reach * math.sin(rad)),
+                                   lw, acc if i == (n + 2) // 2 else base)
+            if sh_r is None:
+                continue
             out.append(sh_r)
             bleeders.append(sh_r)
     elif kind == "lattice":
@@ -3712,12 +4322,12 @@ def motif_page(slide, kind, *, color=None, second=None, accent=None, faint=False
         k = int((W + H) / step) + 2
         for i in range(k):
             for ang in (45.0, -45.0):
-                m = box(slide, x0 - H + i * step, y0 + H / 2 - lw / 2, H * 1.5, lw * 0.8,
-                        fill=_blend(base, WHITE, 0.35))
-                try:
-                    m.rotation = ang
-                except Exception:
-                    pass
+                mcx, mcy, half = x0 - H + i * step + H * 0.75, y0 + H / 2, H * 0.75
+                dx_, dy_ = half * math.cos(math.radians(ang)), half * math.sin(math.radians(ang))
+                m = _clipped_member(slide, (mcx - dx_, mcy - dy_), (mcx + dx_, mcy + dy_), lw * 0.8,
+                                    _blend(base, WHITE, 0.35))
+                if m is None:
+                    continue
                 out.append(m)
                 bleeders.append(m)
         for i in range(n):
@@ -3728,9 +4338,9 @@ def motif_page(slide, kind, *, color=None, second=None, accent=None, faint=False
         cx, cy = x0 + W * 1.02, y0 + H * 0.5
         for i in range(max(2, min(n, 5))):
             r = (W * 0.34) * (1.0 + 0.42 * i)
-            ring = box(slide, cx - r, cy - r, r * 2, r * 2, fill=None,
-                       line=base if i else acc, line_w=weight * (1.4 if i == 0 else 0.8),
-                       round=True, r=r)
+            ring = _clipped_ring(slide, cx, cy, r, base if i else acc, weight * (1.4 if i == 0 else 0.8))
+            if ring is None:
+                continue
             out.append(ring)
             bleeders.append(ring)
         rr = (W * 0.34) * 1.42
@@ -3953,8 +4563,61 @@ def _pic_geom(pic, shape, w_in, h_in, seed=0):
             spPr.insert(0, g)
 
 
+PICTURE_MAX_PPI = 300   # pixels per SHOWN inch kept in the file: ~2x a 1080p projector, past print
+SVG_ICONS = True        # embed icons.icon_png()'s vector beside its PNG (svgBlip); False = PNG only
+
+
+def _attach_svg(pic, png_path):
+    """Give a picture placed from an icon_png() raster its vector twin as an `asvg:svgBlip` — the
+    PNG stays as the fallback. python-pptx cannot add SVG (issue #1112), so the part, relationship
+    and extension are written here. No sibling vector (any non-icon image) = untouched."""
+    from icons import svg_sibling
+    from pptx.opc.package import Part
+    svg_path = svg_sibling(png_path)
+    if not (SVG_ICONS and _os_rg.path.exists(svg_path)
+            and _os_rg.path.getmtime(svg_path) >= _os_rg.path.getmtime(png_path) - 1):
+        return
+    with open(svg_path, "rb") as fh:
+        blob = fh.read()
+    slide_part = pic.part
+    part = Part(slide_part.package.next_partname("/ppt/media/image%d.svg"), "image/svg+xml",
+                slide_part.package, blob)
+    rid = slide_part.relate_to(part, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image")
+    pic._element.blipFill.blip.append(parse_xml(
+        '<a:extLst %s><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip '
+        'xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="%s"/>'
+        '</a:ext></a:extLst>' % (nsdecls("a", "r"), rid)))
+
+
+def _cap_ppi(path, in_per_px, max_ppi):
+    """A photo far denser than it is shown (a 6000 px camera JPEG in a 4 in frame) is resampled to
+    `max_ppi` at its shown size into a temp file; anything else comes back as `path` untouched.
+    JPEG/PNG only (a GIF keeps its frames); the ICC profile is kept so colours do not shift."""
+    if not max_ppi:
+        return path
+    import tempfile
+    from PIL import Image
+    with Image.open(path) as im:
+        ppi = 1.0 / in_per_px
+        if im.format not in ("JPEG", "PNG") or ppi <= 1.25 * max_ppi or im.width * im.height <= 1e6:
+            return path                  # icons and small figures weigh nothing: left as they are
+        k = max_ppi / ppi
+        size = (max(1, round(im.width * k)), max(1, round(im.height * k)))
+        out = im.resize(size, Image.LANCZOS)
+        icc = im.info.get("icc_profile")
+        fd, tmp = tempfile.mkstemp(suffix=".jpg" if im.format == "JPEG" else ".png",
+                                   prefix="pic_capped_")
+        _os_rg.close(fd)
+        kw = {"icc_profile": icc} if icc else {}
+        if im.format == "JPEG":
+            out.save(tmp, "JPEG", quality=90, subsampling=0 if im.mode == "L" else 2, **kw)
+        else:
+            out.save(tmp, "PNG", optimize=True, **kw)
+    return tmp
+
+
 def picture(slide, path, x, y, w, h, fit="contain", alt=None, round=False, r=None, *,
-            shape=None, rotation=0.0, focus=(0.5, 0.5), seed=0):
+            shape=None, rotation=0.0, focus=(0.5, 0.5), seed=0, max_ppi=PICTURE_MAX_PPI):
     """Place an image in a frame without distorting it.
 
     `fit="contain"` shows the whole image inside the frame, letterboxed by whitespace.
@@ -3975,7 +4638,9 @@ def picture(slide, path, x, y, w, h, fit="contain", alt=None, round=False, r=Non
     cut off. `shape` and `round`/`r` are mutually exclusive. `rotation=` tilts the picture
     clockwise in degrees (a pinned print, a tilted polaroid); both gates measure it where it paints.
 
-    Pass `alt` for informative images; pass `alt=""` for decorative plates. Returns the
+    Pass `alt` for informative images; pass `alt=""` for decorative plates. A JPEG/PNG denser than
+    `max_ppi` pixels per shown inch (default 300) goes into the file resampled to that density —
+    camera photos otherwise make a deck tens of MB; `max_ppi=None` keeps the original. Returns the
     picture shape. Requires Pillow for reliable aspect-ratio reads, matching the rest of
     deckkit's image/equation helpers.
     """
@@ -4003,6 +4668,9 @@ def picture(slide, path, x, y, w, h, fit="contain", alt=None, round=False, r=Non
     img_ar = iw / ih
     frame_ar = w / h
     fit = fit.lower()
+    if fit in ("contain", "cover"):
+        in_per_px = min(w / iw, h / ih) if fit == "contain" else max(w / iw, h / ih)
+        src, path = path, _cap_ppi(path, in_per_px, max_ppi)
     if fit == "contain":
         if frame_ar > img_ar:
             ph = h
@@ -4025,6 +4693,9 @@ def picture(slide, path, x, y, w, h, fit="contain", alt=None, round=False, r=Non
             pic.crop_top, pic.crop_bottom = crop * fy, crop * (1.0 - fy)
     else:
         raise ValueError("fit must be 'contain' or 'cover'")
+    if path != src:                           # the resampled copy now lives in the package
+        os.remove(path)
+    _attach_svg(pic, src)
 
     if round or r is not None:
         pwp, php = (pw, ph) if fit == "contain" else (w, h)
@@ -4422,7 +5093,7 @@ def gif_poster(path, out_png=None, frame="first"):
         # most visual content = largest per-channel variance (skips blank/loading frames)
         def score(fr):
             stat = fr.resize((64, 64))
-            px = list(stat.getdata())
+            px = list(pixels(stat))
             n = len(px)
             mean = [sum(c) / n for c in zip(*px)]
             return sum((c - mean[i]) ** 2 for p in px for i, c in enumerate(p))
@@ -5029,12 +5700,7 @@ def _choose_face(faces, bold):
     up = [f for f in faces if not f["italic"]] or list(faces)
     if not up:
         return None
-    by_os2 = {f["weight"] for f in up}
-    by_name = {_weight_from_name(f["style"], f["full"], f["ps"]) for f in up}
-    if len(by_os2) == 1 and len(by_name) > 1:
-        ew = lambda f: _weight_from_name(f["style"], f["full"], f["ps"])
-    else:
-        ew = lambda f: f["weight"] or _weight_from_name(f["style"], f["full"], f["ps"])
+    ew = _effective_weight(up)
     deco = lambda f: any(t in (f["style"] + f["full"] + f["ps"]).lower() for t in _DECORATIVE)
     named = lambda f: next((k for k, nm in enumerate(_REGULAR_NAMES)
                             if nm == f["style"].strip().lower()), len(_REGULAR_NAMES))
@@ -5058,35 +5724,115 @@ def _choose_face(faces, bold):
     return min(pool, key=lambda f: (css(ew(f), 700), not f["bold_flag"], f["i"]))
 
 
-def _name_lookup(name, bold=False):
-    """(path, face_index) for a family found only through the name tables, or None.
+def _effective_weight(up):
+    """The weight `_choose_face` ranks the upright faces `up` of one family by: the OS/2 weight class, or — where every
+    face declares the same one (Lantinghei declares 400 for ExtraLight, DemiBold and Heavy alike) — the style name's."""
+    by_os2 = {f["weight"] for f in up}
+    by_name = {_weight_from_name(f["style"], f["full"], f["ps"]) for f in up}
+    if len(by_os2) == 1 and len(by_name) > 1:
+        return lambda f: _weight_from_name(f["style"], f["full"], f["ps"])
+    return lambda f: f["weight"] or _weight_from_name(f["style"], f["full"], f["ps"])
+
+
+# ---- where LibreOffice draws a DIFFERENT face: a regular run of a family with nothing under Medium ----------------
+# Read from the PDFs LibreOffice 26.2 (macOS) writes for b=0/1, i=0/1 runs of every installed family it resolves (311;
+# 51 have no face styled Regular). Its rule (vcl PhysicalFontFace::IsBetterMatch, on the weight CoreText reports) scores a
+# face's weight against the request in vcl's weight CLASSES — CoreText reports OS/2 500 as 0.23 and 600 as 0.3, both
+# SEMIBOLD to vcl — and gives a REGULAR request nothing at all for a face of SEMIBOLD or heavier; a tie goes to the face
+# that sorts LAST (by width, weight class, then style name). So a family with no face under Medium is drawn, for a
+# regular run, in its HEAVIEST normal-width face: Futura in Futura-Bold, YuGothic, YuKyokasho and YuKyokasho Yoko in
+# Bold, YuMincho and YuMincho +36p Kana in Extrabold; Klee's Medium and Demibold are one class, and Medium sorts later.
+# PowerPoint and Keynote draw those runs in the Medium — CoreText's own match for the family (NSFontManager and a
+# CTFontDescriptor both return Futura-Medium, YuGo-Medium, YuMin-Medium), which is `_choose_face`'s — so such a run is
+# MEASURED IN BOTH, the wider per string (`_choose_faces`): measured in the Medium, airmail's Futura section titles
+# (fonts="mac") planned for two lines set three, below their box, on all five canvases.
+# A face STYLED Regular (Roman, Book …) is CoreText's normal weight whatever its OS/2 class: Cochin, Snell Roundhand,
+# Lucida Grande and Yuppy declare 500 and LibreOffice drew each in that face, never in its Bold — so it stays the regular.
+# Elsewhere LibreOffice drew `_choose_face`'s face (301 of 311 regular runs, 303 of 311 bold ones) or one CoreText
+# weighs differently from the font's own OS/2 table (Hiragino Sans W3 for W4, Avenir Heavy for Black, Bodoni 72
+# Oldstyle's Book emboldened for its Bold) — which no metadata here predicts; see the commit for the measurements.
+# The 0.23 is CoreText's, and only macOS was measured: a platform that weighs a 500 face as vcl's MEDIUM would have
+# LibreOffice draw the Medium there, and the second face then only reads a run wider than it renders, never narrower.
+_LO_CLASS = ((150, 1), (250, 2), (350, 3), (450, 5), (650, 7), (750, 8), (850, 9))   # vcl FontWeight per CSS weight
+
+
+def _lo_weight_class(w):
+    """vcl's FontWeight class (1..10) for a CSS weight: CoreText's weight trait for the class (100 -0.8, 200 -0.6,
+    300 -0.4, 400 0, 500 0.23, 600 0.3, 700 0.4, 800 0.56, 900 0.62) mapped as vcl maps it (5 + t*5/0.68 above 0,
+    5 + 5t below) — 500 and 600 are both 7 (SEMIBOLD)."""
+    return next((c for lim, c in _LO_CLASS if w < lim), 10)
+
+
+def _regular_styled(style):
+    """True for a style NAMED as its family's regular: Regular, Roman, Book … — or, in an italic, nothing but the slant
+    ("Italic", "Book Oblique"; Cochin's "Italic" declares OS/2 500 and is CoreText's normal weight, as its Regular is)."""
+    import re as _re
+    s = _re.sub(r"\b(italic|oblique|inclined|slanted)\b", " ", str(style or "").lower())
+    s = " ".join(s.split())
+    return s == "" or s in _REGULAR_NAMES
+
+
+def _lo_face(faces, bold):
+    """The face LibreOffice DRAWS for a run of the family `faces` where it is not `_choose_face`'s, else None: for a
+    REGULAR run of a family none of whose normal-width upright faces is under Medium or styled as a regular, the one
+    vcl ranks last — the heaviest by weight class, then by style name (see the note above). Applied to an italic pool
+    (display_type) it is the same rule over the italic faces."""
+    if bold:
+        return None
+    up = [f for f in faces if not f["italic"]] or list(faces)
+    pool = [f for f in up if f["width"] == 5] or up
+    if len(pool) < 2:
+        return None
+    ew = _effective_weight(up)
+    if any(ew(f) < 450 or _regular_styled(f["style"]) for f in pool):
+        return None
+    return max(pool, key=lambda f: (_lo_weight_class(ew(f)), f["style"]))
+
+
+def _choose_faces(faces, bold):
+    """Every face a renderer draws a run of this family in: `_choose_face`'s (PowerPoint, Keynote — and LibreOffice,
+    almost always) first, then LibreOffice's where it differs (`_lo_face`). A run is measured in each and the WIDER
+    reading is taken, per string — Futura Medium's "C" is wider than its Bold's, so neither face is wider everywhere."""
+    nat = _choose_face(faces, bold)
+    lo = _lo_face(faces, bold)
+    return [f for f in (nat, lo if lo is not nat else None) if f is not None]
+
+
+def _name_lookups(name, bold=False):
+    """[(path, face_index), ...] for a family found only through the name tables (`_choose_faces`), or [].
 
     Chooses across EVERY file that registers the family — Heiti SC's Light and Medium live in two
     different .ttc files."""
     fam = _norm_family(name)
     paths = sorted({p for p, _i, _st in _name_table_index().get(fam, ())})
     cands = [dict(f, path=p) for p in paths for f in _face_meta(p) if fam in f["families"]]
-    pick = _choose_face(cands, bold) if cands else None
-    return (pick["path"], pick["i"]) if pick else None
+    return [(f["path"], f["i"]) for f in _choose_faces(cands, bold)] if cands else []
+
+
+def _name_lookup(name, bold=False):
+    """(path, face_index) for a family found only through the name tables, or None (the first of `_name_lookups`)."""
+    got = _name_lookups(name, bold)
+    return got[0] if got else None
 
 
 _FONT_FACE_CACHE = {}
 
 
-def _font_face(name, bold=False):
-    """(path, face_index) that draws `name` at this weight — the ONE resolution measuring uses.
+def _font_faces(name, bold=False):
+    """[(path, face_index), ...]: the faces that draw `name` at this weight — the ONE resolution measuring uses. The
+    first is the face a run is drawn with here (`_font_face`); a second is the face LibreOffice draws instead, where
+    it differs (`_choose_faces`), and a measure takes the wider of them.
 
-    matplotlib first; the family's faces are then chosen by `_choose_face` across EVERY file
-    matplotlib associates with that family, because a family's weights can sit in different files
-    (Heiti TC's Light and Medium; Hoefler Text's Regular and its Ornaments), and choosing inside the
-    one file matplotlib happened to return measured Hoefler Text in Ornaments. On a miss, the font
-    files' own name tables (`_name_lookup`); only then matplotlib's default face — a STAND-IN, which
-    `_font_substituted` reports as such.
+    matplotlib first; the family's faces are then chosen across EVERY file matplotlib associates with that family,
+    because a family's weights can sit in different files (Heiti TC's Light and Medium; Hoefler Text's Regular and its
+    Ornaments), and choosing inside the one file matplotlib happened to return measured Hoefler Text in Ornaments. On a
+    miss, the font files' own name tables (`_name_lookups`); only then matplotlib's default face — a STAND-IN, which
+    `_font_substituted` reports as such. [] only when nothing loads.
     """
     key = (name, bold)
     if key in _FONT_FACE_CACHE:
         return _FONT_FACE_CACHE[key]
-    res = None
+    res = []
     try:
         from matplotlib import font_manager as _fm
         props = _fm.FontProperties(family=name, weight=("bold" if bold else "normal"))
@@ -5100,17 +5846,24 @@ def _font_face(name, bold=False):
                                    if _norm_family(e.name) == fam}
             cands = [dict(f, path=fp) for fp in sorted(files) for f in _face_meta(fp)
                      if fam and fam in f["families"]]
-            pick = _choose_face(cands, bold) if cands else None
-            res = (pick["path"], pick["i"]) if pick else (str(path), _face_index(path, bold, name))
+            res = ([(f["path"], f["i"]) for f in _choose_faces(cands, bold)] if cands
+                   else [(str(path), _face_index(path, bold, name))])
         else:
-            res = _name_lookup(name, bold) if name else None
-            if res is None:
+            res = _name_lookups(name, bold) if name else []
+            if not res:
                 stand_in = _fm.findfont(props)
-                res = (stand_in, _face_index(stand_in, bold, None))
+                res = [(stand_in, _face_index(stand_in, bold, None))]
     except Exception:
-        res = None
+        res = []
     _FONT_FACE_CACHE[key] = res
     return res
+
+
+def _font_face(name, bold=False):
+    """(path, face_index) a run of `name` at this weight is DRAWN with here (wordmarks, ink boxes) — the first of
+    `_font_faces`; None only when nothing loads. A width is measured in all of `_font_faces`."""
+    got = _font_faces(name, bold)
+    return got[0] if got else None
 
 
 def _font_file(name, bold=False):
@@ -5228,17 +5981,30 @@ def _face_index(path, bold, family=None):
 def _pil_font(name, size_pt, bold=False):
     """A cached Pillow font for `name` at `size_pt` (loaded at size*PREC px).
 
-    Picks the right FACE inside a collection — see :func:`_face_index`."""
+    Picks the right FACE inside a collection — see :func:`_face_index`. Where LibreOffice draws the run in another
+    face than PowerPoint does (`_font_faces`: a regular Futura run is Futura-Bold there, Futura-Medium here), its
+    getlength() is the WIDER of the faces' readings of the string; drawing, bboxes and its name are the first face's."""
     key = (name, bold, round(size_pt, 2))
     f = _PIL_FONT_CACHE.get(key)
     if f is None:
         from PIL import ImageFont
-        path, idx = _font_face(name, bold) or (None, 0)
+        faces = _font_faces(name, bold) or [(None, 0)]
         px = max(1, int(round(size_pt * _MEAS_PREC)))
-        try:
-            f = ImageFont.truetype(path, px, index=idx)
-        except Exception:
-            f = ImageFont.truetype(path, px)
+
+        def load(path, idx):
+            # BASIC, always: RAQM (used whenever libraqm loads — Pillow 13's Linux wheels) shapes differently from the
+            # macOS wheels every width here was tuned on, and raised `raqm_layout() failed` on CI (tests/test_font_layout_engine.py).
+            try:
+                return ImageFont.truetype(path, px, index=idx, layout_engine=ImageFont.Layout.BASIC)
+            except Exception:
+                return ImageFont.truetype(path, px, layout_engine=ImageFont.Layout.BASIC)
+        f = load(*faces[0])
+        if len(faces) > 1:
+            others, own = [load(*pi) for pi in faces[1:]], f.getlength
+
+            def widest(text, *a, **kw):
+                return max([own(text, *a, **kw)] + [o.getlength(text, *a, **kw) for o in others])
+            f.getlength = widest
         _PIL_FONT_CACHE[key] = f
     return f
 
@@ -5264,6 +6030,373 @@ HANG_PUNCT = True
 _CJK_CLOSE = "）」』》】〉〕"
 # ... and an opening bracket never ENDS a line: it moves down to the text it opens ("意度很高 / （详见附")
 _CJK_OPEN = "（「『《【〈〔"
+
+# ── CJK LINE ENDS, as LibreOffice sets them: the ONE rule set every line model breaks by ─────────────────────────────
+# This measure (_measure_lines — the height every box is planned at), the layout's line model
+# (visual_languages._break_lines) and the delivery lint's (lint_deck._wrap_para) each carried a copy of these rules, and
+# the copies disagreed with each other and with the render: the lint refused a hang on any line with Latin in it and
+# split a Latin word before a mark ("Claud / e。"); this measure refused every hang in mixed text (ink's 16:9 quote page
+# planned three lines for the two it renders) and left a mark after a Latin word on a line of its own (two lines
+# counted, three rendered). Now the rules live here, and the other two import them. Measured on renders (2026-10-22/23:
+# ~7,000 boxes — Songti SC, PingFang SC, Hiragino Sans GB, Hiragino Mincho ProN, Hiragino Sans, Apple SD Gothic Neo with
+# Arial, Times New Roman and Georgia; 12-60pt; measures of 1-11 em; hangingPunct on and off; lines read from the PDF):
+#   * ONE of these marks hangs past a full line — the half-width ones too, after an ideograph ("螺丝刀握在,") — in every
+#     measure down to one ideograph ("螺。"), with Latin anywhere else on the line ("AB螺丝刀，"), but never right after
+#     Latin text ("握在 / A。", "螺丝刀握 / GPT，在来访": a space after a word is Latin too), never a second one, and not
+#     before a character that may not start a line ("始 / 。 / 」");
+CJK_HANG_MARKS = frozenset(_CJK_HANG + ",.;:!?")
+#   * none of these starts a line — the break moves back to the last place it may fall, taking the WHOLE word or
+#     character before it down ("螺丝刀握 / WikiGPT-5，在来访", "螺丝刀握 / 在”来访者") …
+CJK_NO_LINE_START = CJK_HANG_MARKS | frozenset(_CJK_CLOSE + "〗｝］”’～々)]}")
+#   * … and none of these ends one: an opening quote or bracket goes down with what it opens, even with a space after
+#     it ("螺丝刀握 / (在来访)", "螺丝刀握 / （ 在来访者", "{" and "[" as well);
+CJK_NO_LINE_END = frozenset(_CJK_OPEN + "〖｛［“‘([{")
+#   * an ellipsis pair never splits, and a break moved back passes it, before the character it follows ("在来 / 访……",
+#     "西修 / 好……」"); where the line simply ends before one, it starts the next ("在来访者 / ……"). The em-dash pair
+#     does split ("在来访— / —"). After an ideograph each of these is a unit of its own (cjk_units); after a Latin
+#     word, where LibreOffice breaks by its Western rules, an ellipsis rides the word ("螺丝刀 / GPT……在") and the
+#     dashes go together, the break before them ("螺丝刀GPT / ——在来访");
+CJK_PAIRED = frozenset("…‥")
+_CJK_OWN_UNIT = frozenset("…‥—")
+#   * a SPACE: when the space itself is what overflows, the line breaks there, whatever follows ("螺丝刀握 / ，在来访",
+#     "螺丝刀握在（ / 握在来"); when it fits, a mark after it hangs where it may ("螺丝刀握 ，"), a closing bracket after an
+#     ideograph and a space starts the next line ("螺丝刀握 / 」在来访"), and after a Latin word and a space the word
+#     goes down with the mark ("螺丝刀握 / GPT，在来访");
+#   * with nowhere on the line to move the break back to, it falls at the measure ("螺丝刀握 / 「Claude / 」在来访").
+# A Latin word inside CJK is one unit. LibreOffice also breaks one after "-" or "/" before a letter ("Wiki- / GPT，",
+# "A/ / B，"), which these rules do not: they move the whole word down (one line more, never fewer).
+#
+# THE SPACES AT A BREAK, in every script (renders 2026-10-23: 4,029 boxes — Songti SC, PingFang SC, Hiragino Sans GB,
+# Hiragino Mincho ProN, Apple SD Gothic Neo with Times New Roman, Arial, Georgia; 24-40pt; hangingPunct on and off; lines
+# read back from the PDF with the spaces kept). All three line models dropped a separator at a break, and LibreOffice
+# does not:
+#   * a run of spaces keeps on the line the ones that fit and ONE more (that one takes no room); the rest START THE NEXT
+#     line ("修好带走␣ / ␣␣能用了", "Bring it␣ / ␣home", "고쳐서␣ / ␣ / 가져간") …
+#   * … but after a mark that HANGS past the measure none stays: the whole run starts the next line ("修好带走、 /
+#     ␣1,250␣ / 能用了今", where "1,250 能" fits without it; after ","  "，" "。" "！" alike);
+#   * spaces at the start of a line take their room there, and the autospace too where the script changes after them
+#     (they keep the script of the text before them: "、␣" then "1,250" is a change, display_type.AUTOSPACE_EM) — a
+#     paragraph's own leading spaces as well (" Bring it / home");
+#   * and they are a line of their own when what follows does not fit after them: the first unit, the first part of a
+#     word wider than the line, or what may not be parted from it ("修好、 / ␣ / report", "/ ␣ / （能 / 用）",
+#     " / Donaudamp / …"); spaces a paragraph ends in, carried so, are a last line of spaces ("修好带、 / ␣").
+# With hangingPunct="0" no mark hangs, and the first rule alone applies ("修 / 好、␣ / ␣能"). cjk_break carries them
+# (its `carry` and `lead`); each model brings the room they take.
+
+
+_CJK_CHAR = re.compile("[%s]" % "".join("%s-%s" % (re.escape(chr(a)), re.escape(chr(b))) for a, b in _CJK_ORD))
+_BY_CHAR, _UNITS = {}, {}                          # memoised per text: the flows measure the same lines again and again
+
+
+def cjk_by_char(text):
+    """True when `text` breaks between characters — Chinese or Japanese. Korean wraps at spaces, like Latin
+    (LibreOffice renders "옥상에서도 / 채소가 자란다"), and so does text with no CJK at all."""
+    got = _BY_CHAR.get(text)
+    if got is None:
+        got = bool(_CJK_CHAR.search(text)) and not any(map(_is_hangul, map(ord, text)))
+        if len(_BY_CHAR) > 50000:
+            _BY_CHAR.clear()
+        _BY_CHAR[text] = got
+    return got
+
+
+def cjk_units(text):
+    """The (separator, unit) pairs a line of `text` may break between — the units all three line models break by.
+    Chinese and Japanese: each CJK character is a unit (and each … ‥ —, see CJK_PAIRED); a run of anything else — a
+    Latin word, a figure, "WikiGPT-5" — is ONE unit, even inside Chinese ("…进展report v2" never breaks "re / port");
+    a run of spaces is the separator before the next unit, and the spaces the text ends in are the separator of a last,
+    EMPTY unit. Korean, and text with no CJK, break at spaces only: one unit per word, one space before each (str.split;
+    an empty unit — from two spaces running, or the spaces the text ends in — never starts a line). In order, the
+    separators and units spell `text`. A tuple."""
+    got = _UNITS.get(text)
+    if got is None:
+        got = tuple(_cjk_units(text))
+        if len(_UNITS) > 50000:
+            _UNITS.clear()
+        _UNITS[text] = got
+    return got
+
+
+def _cjk_units(text):
+    if not cjk_by_char(text):
+        return [(" " if i else "", u) for i, u in enumerate(text.split(" "))]
+    is_cjk = _CJK_CHAR.match
+    out, cur, sep, dash = [], "", "", False             # dash: `cur` is a run of em dashes after a Latin word
+    for ch in text:
+        if ch == " ":
+            if cur:
+                out.append((sep, cur)); cur, sep = "", ""
+            sep += " "; dash = False
+        elif ch in CJK_PAIRED and cur and not dash:
+            cur += ch                                   # after Latin an ellipsis rides the word ("螺丝刀 / GPT……在")
+        elif ch == "—" and cur:                         # after Latin the dashes go together, the break before them
+            if not dash:                                # ("螺丝刀GPT / ——在来访"; after an ideograph "在来访— / —")
+                out.append((sep, cur)); cur, sep, dash = "", "", True
+            cur += ch
+        elif ch in _CJK_OWN_UNIT or is_cjk(ch):
+            if cur:
+                out.append((sep, cur)); cur, sep = "", ""
+            out.append((sep, ch)); sep = ""; dash = False
+        else:
+            if dash:
+                out.append((sep, cur)); cur, sep, dash = "", "", False
+            cur += ch
+    if cur:
+        out.append((sep, cur))
+    elif sep and out:
+        out.append((sep, ""))                           # the spaces it ends in (see THE SPACES AT A BREAK)
+    return out or [("", "")]
+
+
+def cjk_split_overwide(units, span_width, limit, breaks=None, latin=True):
+    """`units` with every word wider than the whole line `limit` cut where LibreOffice breaks it, after moving it to a
+    line of its own (as it does: "물건 / 을 / 고장 / 난", rendered 2026-10-23 — "을 고" would have fitted): a Korean word
+    between its syllables, a run of closing marks staying with the syllable before it ("인공지능기반의 / 료영상재구성",
+    rendered 2026-10-04); and with `latin`, a Latin token after / . _ - ? & = where it can, mid-word where it must (40
+    rendered cases, 2026-10-04: "99.9%" 40pt in 1.2in, an identifier, a URL — counted as ONE line, they rendered 2-3).
+    `span_width(k, i, j)`: the width a model gives units[k]'s unit[i:j]. `breaks`: a set that receives the index (in the
+    returned list) of each cut word's first part — cjk_break starts a line there. Other units are returned as they
+    are."""
+    out = []
+    for k, (sep, u) in enumerate(units):
+        parts = None
+        if len(u) > 1 and span_width(k, 0, len(u)) > limit:
+            if any(_is_hangul(ord(c)) for c in u):
+                parts, buf = [], ""
+                for c in u:
+                    if _is_hangul(ord(c)):
+                        if buf:
+                            parts.append(buf); buf = ""
+                        parts.append(c)
+                    elif buf or not parts or c not in CJK_NO_LINE_START:
+                        buf += c
+                    else:
+                        parts[-1] += c                 # a closing mark rides the syllable before it
+                if buf:
+                    parts.append(buf)
+            elif latin and not _has_cjk(u):
+                parts, i = [], 0
+                for seg in _OVERWIDE_SPLIT.findall(u):
+                    if seg:
+                        parts += [seg] if span_width(k, i, i + len(seg)) <= limit else list(seg)
+                        i += len(seg)
+        if parts and len(parts) > 1:
+            if breaks is not None:
+                breaks.add(len(out))
+            out += [(sep if i == 0 else "", p) for i, p in enumerate(parts)]
+        else:
+            out.append((sep, u))
+    return out
+
+
+_SCRIPT_CLASS = {}
+
+
+def _script_class(ch):
+    """display_type.script_class — the script LibreOffice gives a character — memoised: the line models ask it of the
+    same characters again and again."""
+    try:
+        return _SCRIPT_CLASS[ch]
+    except KeyError:
+        import display_type as dt                  # lazily: display_type imports deckkit
+        c = _SCRIPT_CLASS[ch] = dt.script_class(ch)
+        return c
+
+
+_CHANGES = {}
+
+
+def cjk_script_changes(units):
+    """count(a, b): how many times the script changes between East-Asian and other text within the line made of
+    units[a:b] — where LibreOffice sets its AUTOSPACE (display_type.AUTOSPACE_EM, measured 0.24 em; a space or a mark
+    of no script takes the script before it). A line model that adds widths unit by unit adds this too: without it a
+    mixed line read up to an em short ("读取 CSV、" fitted a line it overflows in the render, "读取 / CSV、清洗").
+    count.carried(a): 1 when spaces carried to the start of a line before units[a] (cjk_break's `carry`) meet a change
+    there — they keep the script of the text before them, units[a:] starts in another — else 0."""
+    key = tuple(units)
+    got = _CHANGES.get(key)
+    if got is None:
+        got = _script_changes(key)
+        if len(_CHANGES) > 20000:
+            _CHANGES.clear()
+        _CHANGES[key] = got
+    return got
+
+
+def _script_changes(units):
+    n = len(units)
+    first, inner, chg = [None] * n, [0] * (n + 1), [0] * (n + 1)
+    prev = None
+    for i, (_sep, u) in enumerate(units):
+        cls = [c for c in map(_script_class, u) if c]
+        if cls:
+            first[i] = cls[0]
+            chg[i + 1] = int(prev is not None and cls[0] != prev)
+            inner[i + 1] = sum(1 for x, y in zip(cls, cls[1:]) if x != y)
+            prev = cls[-1]
+    nxt = [n] * (n + 1)                            # nxt[a]: the first unit at or after a that has a script
+    for i in range(n - 1, -1, -1):
+        nxt[i] = i if first[i] else nxt[i + 1]
+    for i in range(n):                             # prefix sums
+        inner[i + 1] += inner[i]
+        chg[i + 1] += chg[i]
+    def count(a, b):
+        if b <= a:
+            return 0
+        c = inner[b] - inner[a] + chg[b] - chg[a + 1]
+        k = nxt[a]                                 # its change is against a script from an earlier line
+        if a < k < b:
+            c -= chg[k + 1] - chg[k]
+        return c
+
+    def carried(a):
+        k = nxt[a] if 0 <= a < n else n            # the first unit from a on that has a script, against the one before
+        return chg[k + 1] - chg[k] if k < n else 0
+    count.carried = carried
+    return count
+
+
+def cjk_latin_end(line):
+    """True when `line` does not end in East-Asian text — its last character that has a script is Latin (a letter, a
+    digit, "87%", "v2)"; a space or a mark of no script takes the script before it, display_type.script_class), or
+    none has one: no mark hangs after it ("握在 / A。", "来访 / 5。"); after an ideograph one hangs even when the line
+    starts in Latin ("AB螺丝刀，")."""
+    for ch in reversed(line):
+        c = _script_class(ch)
+        if c:
+            return c != "a"
+    return True
+
+
+def cjk_may_break(before, sep, unit, moved=False):
+    """True when LibreOffice may break between the text `before` and `unit` (`sep`: the spaces between them, or "")
+    INSIDE a line — not where the space itself overflows (cjk_break settles that first). `moved`: the break is being
+    moved back from a later point it may not take — it passes an ellipsis too (see CJK_PAIRED)."""
+    if before[-1:] in CJK_NO_LINE_END:
+        return False
+    c = unit[:1]
+    if c in CJK_PAIRED and (moved or (not sep and before[-1:] == c)):
+        return False
+    return c not in CJK_NO_LINE_START or (bool(sep) and not cjk_latin_end(before))
+
+
+def cjk_break(units, width, limit, space=None, hang=None, rules=True, breaks=(), carry=None, lead=0):
+    """Greedy line breaks by LibreOffice's CJK line rules (above) — the one breaker deckkit's measure, the layout's line
+    model and the delivery lint's share; each brings its own widths.
+
+    `units`: cjk_units' (separator, unit) pairs. `width(a, b)`: the width of ONE line made of units[a:b] (units[a]'s
+    separator dropped). `space(a, b, n=None)`: that line's width WITH the separator before units[b] — or its first n
+    spaces — as LibreOffice draws it: whether a space overflows, and how many of a run fit (None: a space never
+    overflows). `hang`: the deck's hangingPunct (None: HANG_PUNCT). `rules=False`: a plain greedy break at every
+    separator (Korean, Latin — cjk_by_char). `breaks`: unit indices a line must start at (a hard break).
+
+    The spaces at a break go where LibreOffice puts them (THE SPACES AT A BREAK, above): the ones a run cannot keep on
+    its line — all of them after a hung mark — start the next. `carry(a, n)`: the room n spaces carried to the start of
+    a line take there, before units[a] — their width and the autospace where the script changes after them
+    (cjk_script_changes' count.carried). `lead`: the spaces the text starts with, in front of units[0] (a caller that
+    strips them names how many): carried into line 1 the same way. A model that brings no `carry` cannot place such
+    spaces and is refused (TypeError) the first time a break carries any — never a silent line short.
+
+    Returns the lines as unit ranges [(a, b), ...] — one at least; a line of spaces alone is an EMPTY range (a, a)
+    (before units[a], or after the last unit at a == len(units))."""
+    n = len(units)
+    if n == 0:
+        return [(0, 0)]
+    hang = HANG_PUNCT if hang is None else hang
+
+    def text(a, b):
+        return "".join((units[i][0] if i > a else "") + units[i][1] for i in range(a, b))
+
+    def room(a, k):
+        if carry is None:
+            raise TypeError("cjk_break: %d space(s) start the line at unit %d (%r) — LibreOffice carries the spaces a "
+                            "break cannot keep to the next line, where they take room; pass carry(a, n), the room n "
+                            "spaces take at the start of a line before units[a]" % (k, a, text(0, n)[:40]))
+        return carry(a, k)
+
+    lines = []
+    state = {"start": 0, "hung": -1, "k": 0, "cw": 0.0}   # hung: the mark hung past the measure; k: spaces carried
+
+    def begin(s, k):
+        """A line starting at units[s] with k spaces carried in front of it — a line of their own when what follows
+        does not fit after them (the first unit, or the first part of a word wider than the line)."""
+        if k and s < n and (s in breaks or width(s, s + 1) + room(s, k) > limit):
+            lines.append((s, s))
+            k = 0
+        state.update(start=s, hung=-1, k=k, cw=room(s, k) if k else 0.0)
+
+    def carried(b):
+        """How many spaces of the run in front of units[b] (b == n: the spaces the text ends in) the break before it
+        sends to the next line: the run is units[b]'s separator and those of the empty units right before it."""
+        start, cw = state["start"], state["cw"]
+        e = b
+        while e - 1 > start and not units[e - 1][1]:
+            e -= 1
+        seps = [units[m][0] for m in range(e, min(b + 1, n))]
+        total = sum(len(s_) for s_ in seps)
+        if not total:
+            return 0
+        if state["hung"] >= 0 and state["hung"] == e - 1:
+            return total                               # after a hung mark no space stays
+        if space is None:
+            return 0
+        fit = 0                                        # the spaces of the run that fit, in order
+        for m in range(e, min(b + 1, n)):
+            for q in range(1, len(units[m][0]) + 1):
+                if space(start, m, q) + cw > limit:
+                    return total - min(fit + 1, total)  # … and one more stays, taking no room
+                fit += 1
+        return 0
+
+    def cut(b):
+        """The line ends before units[b]; the next starts there, with what the run in front of it carries."""
+        k = carried(b)
+        lines.append((state["start"], b))
+        begin(b, k)
+
+    begin(0, lead)
+    i = 1
+    while i < n:
+        start, cw = state["start"], state["cw"]
+        sep, u = units[i]
+        if i in breaks and i > start:
+            cut(i)
+        elif not u or width(start, i + 1) + cw <= limit:  # (an empty unit — spaces only — never starts a line)
+            pass
+        elif sep and space is not None and space(start, i) + cw > limit:
+            cut(i)                                     # the space itself overflows: the line breaks there
+        elif not rules:
+            cut(i)
+        else:
+            before = text(start, i)
+            nxt = units[i + 1] if i + 1 < n else None
+            if (hang and u in CJK_HANG_MARKS and state["hung"] != i - 1 and not cjk_latin_end(before)
+                    and not (nxt and not nxt[0] and nxt[1][:1] in CJK_NO_LINE_START)):
+                state["hung"] = i                      # one mark hangs past a full line
+            elif not cjk_may_break(before, sep, u):
+                j = i - 1                              # the break goes before units[j] — moved back past every unit
+                while j > start and not cjk_may_break(text(start, j), units[j][0], units[j][1], moved=True):
+                    j -= 1                             # that may not start a line or follows one that may not end one
+                if j == start and state["k"]:          # … or after the spaces the line starts with ("/ ␣ / （能")
+                    lines.append((start, start))
+                    begin(start, 0)
+                    i = start + 1
+                    continue
+                if j == start:                         # nowhere on the line to move it: it breaks at the measure,
+                    j = i                              # taking down only what hangs past it
+                    if j - 1 > start and state["hung"] == j - 1:
+                        j -= 1
+                cut(j)
+                i = j + 1                              # what went down is set again on its own line: it may not fit
+                continue                               # there either ("又 / 「 / 1,250", not "「 1,250" past it)
+            else:
+                cut(i)
+        i += 1
+    tail = carried(n) if not units[-1][1] else 0      # the spaces the text ends in: a line of their own when carried
+    lines.append((state["start"], n))
+    if tail:
+        lines.append((n, n))
+    return lines
 
 
 def deck_hangs_punct(prs):
@@ -5301,166 +6434,191 @@ def _as_runs(runs):
     return out
 
 
-def _measure_lines(runs, size_pt, avail_in, font=None):
+def _measure_lines(runs, size_pt, avail_in, font=None, latin=None, figures=None):
     """How many lines styled text wraps to — MEASURED, not estimated.
 
     `runs` = [(text, bold), ...] set at `size_pt` within `avail_in` inches of usable width.
     Narrow runs are measured with the REAL Latin font's glyph advances (Pillow, the bold
-    parts measured bold); CJK / full-width glyphs are one em (= size_pt) by definition.
-    A greedy line-breaker then counts wraps, breaking at spaces, between CJK glyphs, and at
-    CJK↔Latin boundaries (Latin words — and Korean words that fit a line, see `_is_hangul` — stay
-    whole); a closing CJK mark hangs at the line end
-    (_CJK_HANG), a closing bracket takes the ideograph before it down (_CJK_CLOSE) and an opening
-    bracket never ends a line (_CJK_OPEN). Text that also carries Latin or digits never hangs: the
-    renderer puts autospace between the scripts, which this does not model, so mixed lines are fuller
-    than measured and the old extra line hid that — a hang there under-counted 11 of 12 rendered
-    cases (corpus vs LibreOffice, 2026-10-03). Hanging is the one rule that LOWERS a count, so it is
-    kept to pure CJK text, where it matched the render in 37 of 40 changed cases. Because it uses the same font metrics the
-    renderer does, the count matches the rendered layout far more closely than a chars-per-
-    line guess. Falls back to `_lines_heuristic` if Pillow or the font can't be loaded — so a
-    build never breaks over measurement. Lazy-imports Pillow/matplotlib."""
+    parts measured bold); CJK / full-width glyphs (and Hangul syllables) are one em (= size_pt)
+    by definition. The lines then break by the SHARED line rules (cjk_units / cjk_break — the
+    layout's and the delivery lint's line models break by the same ones): Latin words — and Korean
+    words that fit a line — stay whole and break at spaces; Chinese and Japanese break between
+    characters and whole Latin words, with LibreOffice's line ends (one closing mark hangs past a full
+    line, a mark that may not start a line takes the word or character before it down, an opening
+    bracket never ends a line — CJK_HANG_MARKS and the rules above it). A paragraph's LEADING spaces take
+    room on its first line, as LibreOffice draws them (" Bring it / home" where "Bring it home" fits — only a
+    wrapped line's spaces vanish), and a line of their own when the first word does not fit after them.
+    Because it uses the same font metrics the renderer does, the count matches the rendered layout far
+    more closely than a chars-per-line guess. Falls back to `_lines_heuristic` if Pillow or the font
+    can't be loaded — so a build never breaks over measurement. Lazy-imports Pillow/matplotlib.
+
+    `font` is the ONE face the text is read in — for a CJK run, its East-Asian face. LibreOffice does not draw
+    a CJK run in one face: each character goes in the face of its SCRIPT (display_type.script_class), a Latin
+    word or a figure in the run's Latin face (<a:latin>), and the figures of an old-style face in the lining face
+    Kit.runs cuts them out into (display_type.figure_runs). Read in Songti SC, whose figures are narrow,
+    "1,250,000" at 84pt fitted a 4in line it breaks in ("1,250,0 / 00", rendered 2026-10-23) and 22 field heights
+    were planned a line short. So a caller that knows them names them: `latin`, the face the run's Latin text is
+    drawn in, and `figures`, the lining face of its figure sequences. The count is then the LARGEST of the run
+    read as drawn (each character in its script's face, the figures in theirs) and as each lint reads it — in the
+    ONE face it reads a paragraph in: deckkit's lint its first run's (`font` for a run that carries CJK), the
+    delivery lint the face most characters name, in the box's outer width (`_face_readings`) — never under either
+    lint, never under the render. Hiragino's figures are wider than the Latin face draws them: one line rendered,
+    two read by deckkit's lint, two counted (the floor 794a43f / 89e1f3f keep)."""
     fontname = font or FONT
     runs = _as_runs(runs)
     flat = "".join(t for t, _ in runs)
     if not flat:
         return 1
     avail = max(1.0, avail_in * 72.0)                       # usable width, in points
+    latin = latin if latin and latin != fontname else None
+    figures = figures if figures and any(c.isdigit() for c in flat) else None
     try:
-        fonts = {b: _pil_font(fontname, size_pt, b) for b in (False, True)}
-        getlen = lambda s, b: fonts[b].getlength(s) / _MEAS_PREC
-        getlen("x", False)                                  # probe — raises if unusable
+        fonts = {(nm, b): _pil_font(nm, size_pt, b) for nm in dict.fromkeys((fontname, latin, figures)) if nm
+                 for b in (False, True)}
+        fonts[(fontname, False)].getlength("x")             # probe — raises if unusable
     except Exception:
         return _lines_heuristic(flat, size_pt, avail_in)
+    if not flat.lstrip(" "):
+        return 1
+    bolds = [b for t, b in runs for _ch in t]               # each character's weight
+    return max(_count_lines(flat, bolds, faces, fonts, size_pt, avail + slack)
+               for faces, slack in _face_readings(flat, fontname, latin, figures))
 
-    items = []                                              # (width_pt, kind): 'w'ord 's'pace 'c'jk
-    _chw = {}                                               # one glyph's width, per (char, bold): an over-wide
-    def chw(ch, b):                                         # word breaks per character, and characters repeat
-        k_ = (ch, b)
-        if k_ not in _chw:
-            _chw[k_] = getlen(ch, b)
-        return _chw[k_]
-    for text, bold in runs:
-        word = []                                           # the current word's characters, in order
-        hw = [0]                                            # how many of them are Hangul
 
-        def _flush():
-            # Korean wraps at spaces (a Hangul run is part of the word, one em a syllable) — but a word wider
-            # than the WHOLE line breaks between syllables ("인공지능기반의 / 료영상재구성"), so it goes in
-            # as syllables. A word with no Hangul is measured exactly as it always was (and as fast).
-            if not hw[0]:
-                if word:
-                    wtxt = "".join(word)
-                    ww = getlen(wtxt, bold)
-                    if ww > avail and len(wtxt) > 1:
-                        # wider than the whole line: the renderer breaks it — after / . _ - ? & = where it can,
-                        # mid-word where it must (40 rendered cases: 28 exact, 10 over, 2 a URL one line short;
-                        # the old ONE line was right once). Pieces join without a space, so they go in as "c";
-                        # the word first moves to a fresh line ("n"), as the renderer moves it before breaking it.
-                        items.append((0.0, "n"))
-                        for seg in _OVERWIDE_SPLIT.findall(wtxt):
-                            if not seg:
-                                continue
-                            sgw = getlen(seg, bold)
-                            if sgw <= avail:
-                                items.append((sgw, "c"))
-                            else:
-                                items.extend((chw(ch, bold), "c") for ch in seg)
-                    else:
-                        items.append((ww, "w"))
-                    word.clear()
-                return
-            hang_n, hw[0] = hw[0], 0
-            latin = "".join(c for c in word if not _is_hangul(ord(c)))
-            wd = (getlen(latin, bold) if latin else 0.0) + hang_n * float(size_pt)
-            if hang_n and wd > avail:
-                buf = ""
-                for c in word:
-                    if _is_hangul(ord(c)):
-                        if buf:
-                            items.append((getlen(buf, bold), "w")); buf = ""
-                        items.append((float(size_pt), "c"))
-                    else:
-                        buf += c
-                if buf:
-                    items.append((getlen(buf, bold), "w"))
-            elif word:
-                items.append((wd, "w"))
-            word.clear()
-        for ch in text:
-            if ch == " ":
-                _flush()
-                items.append((getlen(" ", bold), "s"))
-            elif ord(ch) < 0x1100:                          # nothing below U+1100 is Hangul or wide: the
-                word.append(ch)                             # common Latin case pays one compare
-            elif _is_hangul(ord(ch)):
-                word.append(ch)                             # Korean wraps at spaces: part of the word
-                hw[0] += 1
-            elif _is_wide(ord(ch)):
-                _flush()
-                items.append((float(size_pt), "h" if ch in _CJK_HANG else ("b" if ch in _CJK_CLOSE else
-                                                                     ("o" if ch in _CJK_OPEN else "c"))))
-            else:
-                word.append(ch)
-        _flush()
+def _face_readings(flat, font, latin, figures):
+    """The ways `flat` is read, as [(faces, slack)]: `faces` names every character's face, `slack` (pt) the room a
+    reading has beyond the caller's measure (see `_measure_lines`). In `font`, as given; and, when `latin` or `figures`
+    is given:
+      * as DRAWN — each character in its script's face, a weak one (a space, a mark of no script) taking the script
+        before it, at the start of the first that has one (display_type.script_runs); a figure sequence
+        (display_type.FIGURE_RUN, cut from the whole text as Kit.runs cuts it) in `figures`;
+      * as deckkit's lint reads it — the paragraph in its FIRST run's face (lint_layout: `_measuring_face`): `font`
+        when that run carries CJK, else its Latin face (`figures` when it is a figure cut out of the text);
+      * as the delivery lint reads it — every character but the CJK ones in the face most characters name (every
+        run's <a:latin>: `figures` when they are most of the text, else `latin`), wrapped in the box's OUTER width
+        (lint_deck._est_lines(t["w"])): `slack` TEXT_INSET_LR, for the caller's measure is its box less text()'s
+        insets, or narrower (read at the measure itself, 269 of 510 field heights the change moved planned a line
+        the lint does not read, rendered 2026-10-23).
+    A reading is dropped where another puts every character measured in a face (a CJK character is one em in any) in
+    the same faces with no more room."""
+    n = len(flat)
+    out = [((font,) * n, 0.0)]
+    if not latin and not figures:
+        return out
+    import display_type as dt                               # lazily: display_type imports deckkit
+    lat = latin or font
+    fig = [False] * n
+    if figures:
+        for m in dt.FIGURE_RUN.finditer(flat):
+            fig[m.start():m.end()] = [True] * (m.end() - m.start())
+    cls = [_script_class(c) for c in flat]
+    cur = next((c for c in cls if c), "l")
+    drawn = []
+    for i, c in enumerate(cls):
+        cur = c or cur
+        drawn.append(font if cur == "a" else (figures if fig[i] else lat))
+    cands = [(tuple(drawn), 0.0)]
+    first = next((p_ for p_ in dt.FIGURE_RUN.split(flat) if p_), flat) if figures else flat
+    if not _has_cjk(first):
+        cands.append((((figures if fig[0] else lat),) * n, 0.0))
+    nfig = sum(fig)
+    cands.append((((figures if nfig > n - nfig else lat),) * n, TEXT_INSET_LR * 72.0))
+    measured = [i for i, ch in enumerate(flat) if not (_is_wide(ord(ch)) or _is_hangul(ord(ch)))]
+    seen = {tuple(font for _i in measured): 0.0}
+    for faces, slack in cands:
+        key = tuple(faces[i] for i in measured)
+        if key not in seen or seen[key] > slack:
+            seen[key] = slack
+            out.append((faces, slack))
+    return out
 
-    # pure CJK only (see the docstring), and a line of at least two ideographs: in a one-ideograph
-    # column the renderer cannot hang (it would leave the line empty) — 3 under-counts in the corpus
-    may_hang = (HANG_PUNCT and not any(k_ == "w" for _w, k_ in items) and avail >= 2 * size_pt
-                and not any(c.isascii() and c.isalnum() for c in flat))   # an over-wide Latin word goes in as "c"
-    x = 0.0
-    lines = 1
-    line = []                                               # the current line's items, for a bracket's push
-    for w, kind in items:
-        if kind == "n":                                     # an over-wide word starts its own line
-            if x > 0:
-                lines += 1
-                x, line = 0.0, []
-            continue
-        if kind == "s":                                     # a space never forces a wrap
-            if x > 0:
-                x += w
-                line.append((w, kind))
-            continue
-        if kind == "h" and may_hang and x > 0 and x <= avail + 1e-9:   # ONE mark hangs past the measure
-            x += w
-            line.append((w, kind))
-            continue
-        if kind in ("b", "h") and x + w > avail and x > 0:
-            # a bracket — or a second mark — takes the hung mark before it and the ideograph before
-            # that down with it ("开 / 始。」", "五 / 六！？")
-            carry = []
-            while line and line[-1][1] == "h":
-                carry.insert(0, line.pop())
-            if line and line[-1][1] == "c" and len(line) > 1:
-                carry.insert(0, line.pop())
-            lines += 1
-            line = carry + [(w, kind)]
-            x = sum(c[0] for c in line)
-            continue
-        if w > avail:                                       # a token wider than the whole line BREAKS
-            if x > 0:                                        # mid-word in a wrap-on box (LibreOffice renders,
-                lines += 1                                   # 2026-10-04: "99.9%" 40pt in 1.2in, an identifier,
-            extra = int(-(-w // avail)) - 1                  # a URL, "Donaudampfschifffahrtsgesellschaft" —
-            lines += extra                                   # all counted 1 line, rendered 2-3). A wrap-OFF box
-            x = w - extra * avail                            # stays one line: that caller does not measure lines
-            line = [(x, kind)]                               # (lint_layout passes the box's own wrap; a value
-            continue                                         # box that sets word_wrap=False is never measured)
-        if x + w > avail and x > 0:
-            lines += 1
-            carry = [line.pop()] if line and line[-1][1] == "o" and len(line) > 1 else []
-            line = carry                                    # an opening bracket goes down with its text
-            x = sum(c[0] for c in line)
-        x += w
-        line.append((w, kind))
-    return max(1, lines)
+
+def _count_lines(flat, bolds, faces, fonts, size_pt, avail):
+    """`_measure_lines` for ONE reading: every character of `flat` in the face `faces` names, at the weight `bolds`
+    gives it; `fonts`: (face, bold) -> its loaded Pillow font; `avail` in points."""
+    em = float(size_pt)
+    keys = list(zip(faces, bolds))
+    one = keys[0] if len(set(keys)) == 1 else None          # one face, one weight throughout (the common case)
+
+    def getlen(s, key):
+        return fonts[key].getlength(s) / _MEAS_PREC
+
+    def tw(s, at):
+        """The width (pt) of `s`, which starts at character `at` of `flat`: a CJK / full-width glyph or a Hangul
+        syllable one em, a run of anything else measured in its face, each weight in its own."""
+        if not s:
+            return 0.0
+        if one is not None and max(s) < "\u1100":           # nothing wide, one face and weight: one measurement
+            return getlen(s, one)
+        w, seg, k0 = 0.0, "", None
+        for k_, ch in enumerate(s):
+            kk = keys[at + k_]
+            if _is_wide(ord(ch)) or _is_hangul(ord(ch)):
+                if seg:
+                    w += getlen(seg, k0); seg = ""
+                w += em
+                continue
+            if seg and kk != k0:
+                w += getlen(seg, k0); seg = ""
+            seg += ch; k0 = kk
+        return w + (getlen(seg, k0) if seg else 0.0)
+
+    body = flat.lstrip(" ")
+    q = lead = len(flat) - len(body)                        # a paragraph's leading spaces: carried into line 1, where
+    base, at = cjk_units(body), []                          # they take room (" Bring it / home"), a line of their own
+    for sep, u in base:                                     # when its first word does not fit after them
+        q += len(sep); at.append(q); q += len(u)            # (" / Bring / it / hom / e", " / 1:250 / 门口"; cjk_break)
+    bw = [tw(u, a_) for (_s, u), a_ in zip(base, at)]
+    breaks = set()
+    # a word wider than the WHOLE line breaks — Korean between syllables (one em a syllable is a deliberate
+    # over-estimate of SD Gothic's 0.865 em, rendered 2026-10-04), Latin at its punctuation or mid-word — on a line of
+    # its own (cjk_split_overwide)
+    units = cjk_split_overwide(base, lambda k, i, j: bw[k] if (i, j) == (0, len(base[k][1])) else
+                               tw(base[k][1][i:j], at[k] + i), avail, breaks)
+    if len(units) == len(base):
+        uw, ua = bw, at
+        sw = [tw(sep, a_ - len(sep)) if sep else 0.0 for (sep, _u), a_ in zip(base, at)]
+    else:
+        uw, sw, ua, q = [], [], [], lead
+        for sep, u in units:
+            sw.append(tw(sep, q) if sep else 0.0); q += len(sep)
+            ua.append(q); uw.append(tw(u, q)); q += len(u)
+    pre = [0.0]                                             # pre[i]: everything before units[i], separators too
+    for a_, b_ in zip(sw, uw):
+        pre.append(pre[-1] + a_ + b_)
+    if _has_cjk(body):                                      # LibreOffice's autospace at every change of script
+        import display_type as dt                           # (lazily: display_type imports deckkit)
+        changes, auto = cjk_script_changes(units), dt.AUTOSPACE_EM * em
+        width = lambda a, b: pre[b] - pre[a] - sw[a] + auto * changes(a, b)
+        turn = lambda a: auto * changes.carried(a)
+    else:
+        width = lambda a, b: pre[b] - pre[a] - sw[a]
+        turn = lambda a: 0.0
+
+    def space(a, b, n_=None):                               # the line and the separator before units[b] (n_ spaces)
+        sep = units[b][0]
+        return width(a, b) + (sw[b] if n_ is None or n_ >= len(sep) else tw(sep[:n_], ua[b] - len(sep)))
+
+    def carry(a, n_):                                       # n_ spaces carried to the start of a line, before units[a]
+        return tw(flat[ua[a] - n_:ua[a]], ua[a] - n_) + turn(a)
+    lines = cjk_break(units, width, avail + 1e-9, space, rules=cjk_by_char(body), breaks=breaks, carry=carry, lead=lead)
+    # a unit wider than the whole line even so (a glyph wider than the column) takes as many lines as it is wide:
+    # an under-count is the direction that hides a real overflow (LibreOffice renders, 2026-10-04: "99.9%" 40pt in
+    # 1.2in, an identifier, a URL — all counted 1 line, rendered 2-3). A wrap-OFF box stays one line: that caller
+    # does not measure lines (lint_layout passes the box's own wrap; a box that sets word_wrap=False is never measured)
+    extra = sum(int(-(-w_ // avail)) - 1 for w_ in uw if w_ > avail)
+    return max(1, len(lines) + extra)
 
 
 # ---- public "measure before you place" helpers (so a build knows a block's true height
 #      at a given width BEFORE choosing its y — measure-then-place, not place-and-pray) ----
-def measure_lines(runs, size_pt, avail_in, font=None):
+def measure_lines(runs, size_pt, avail_in, font=None, latin=None, figures=None):
     """Public wrapper: how many lines ``runs`` = [(text, bold), ...] wrap to at ``size_pt``
-    within ``avail_in`` inches. Same metric the renderer/`bullet`/`callout` use."""
-    return _measure_lines(runs, size_pt, avail_in, font=font)
+    within ``avail_in`` inches. Same metric the renderer/`bullet`/`callout` use. For a CJK run
+    measured in its East-Asian ``font``, name the faces its Latin text and figures are drawn in
+    (``latin``, ``figures`` — see `_measure_lines`)."""
+    drawn = {k_: v_ for k_, v_ in (("latin", latin), ("figures", figures)) if v_}
+    return _measure_lines(runs, size_pt, avail_in, font=font, **drawn)
 
 
 def measure_callout(label, body, w):
@@ -5603,7 +6761,7 @@ def measure_bullets(items, w, size=17, gap=0.26):
 
 
 def measure_text(runs, w, size, *, line_h_factor=1.12, pad=0.0, font=None,
-                 line_spacing=None):
+                 line_spacing=None, latin=None, figures=None):
     """Height (inches) a plain :func:`text` block of ``runs`` = [(text, bold), ...] needs at
     ``size`` within width ``w``. ``pad`` adds top+bottom slack. CJK-aware: when the runs carry
     CJK, the per-line factor rises to ``1.2 × CJK_LS`` (the pitch text()'s script-aware default
@@ -5626,11 +6784,17 @@ def measure_text(runs, w, size, *, line_h_factor=1.12, pad=0.0, font=None,
     because the geometry they check is computed from the same short number. Pass the SAME value
     to both — ``measure_text(runs, w, size, line_spacing=1.16)`` beside
     ``text(..., line_spacing=1.16)`` — and the pair cannot drift. The CJK floor still applies:
-    a CJK-bearing block never measures below the pitch its script-aware default renders."""
+    a CJK-bearing block never measures below the pitch its script-aware default renders.
+
+    🔴 A CJK run measured in its East-Asian ``font`` draws its Latin words and figures in ANOTHER face — name it
+    (``latin``, and ``figures`` for the lining face an old-style face's figures are cut out into): see
+    `_measure_lines`."""
     # text() sets the words in the box MINUS its 2pt left/right insets; measured at the full width, a title exactly
     # as wide as its box came back one line and rendered two (2026-10-04)
     runs = _as_runs(runs)
-    nlines = _measure_lines(runs, size, max(0.05, w - TEXT_INSET_LR), font=font)
+    # latin= / figures= go on only when named: a stand-in with the old signature (smoke_deckkit's spy) still works
+    drawn = {k_: v_ for k_, v_ in (("latin", latin), ("figures", figures)) if v_}
+    nlines = _measure_lines(runs, size, max(0.05, w - TEXT_INSET_LR), font=font, **drawn)
     # `line_spacing` is an OOXML spcPct MULTIPLIER on the face's natural line height, not the
     # em-per-line itself — so it COMPOSES with `line_h_factor`, it does not replace it. Getting
     # this wrong is optimistic in the direction the whole module forbids: replacing gave 1.16
@@ -5665,8 +6829,9 @@ def bullet(slide, x, y, w, items, size=17, gap=0.26, marker=BLUE, lead_c=DEEP, b
     cy = y
     line_h = size / 72.0 * 1.12              # line height in inches, scaled to font size
     for lead, rest in items:
-        box(slide, x, cy + 0.07, 0.09, 0.09, fill=marker)
-        text(slide, x + 0.22, cy - 0.02, w - 0.22, 0.6,
+        rtl = _is_rtl(str(lead) + str(rest))              # Arabic / Hebrew: the marker leads from the right
+        box(slide, x + w - 0.09 if rtl else x, cy + 0.07, 0.09, 0.09, fill=marker)
+        text(slide, x if rtl else x + 0.22, cy - 0.02, w - 0.22, 0.6,
              [[(lead, size, lead_c, True, False), (rest, size, body_c, False, False)]],
              space_after=0, line_spacing=1.02)
         # MEASURED line count (real glyph metrics; bold lead measured bold) so the marker
@@ -5915,7 +7080,7 @@ def series_from_csv(path, x_col, y_cols, *, delimiter=None, encoding="utf-8"):
 
 
 def native_chart(slide, x, y, w, h, categories, series, *, kind="line_markers",
-                 palette=None, dark=False, font=None, highlight=None, legend=True,
+                 palette=None, dark=None, font=None, highlight=None, legend=True,
                  value_fmt=None, smooth=True, zero_base=True, emphasize=None):
     """An **EDITABLE native PowerPoint chart** (a real chart object: click to edit data/labels in
     PowerPoint, and **any non-Latin labels — CJK · Cyrillic · Greek · …** — render via PowerPoint's own
@@ -5947,6 +7112,7 @@ def native_chart(slide, x, y, w, h, categories, series, *, kind="line_markers",
     **`emphasize=<category index>`** foregrounds ONE bar in a SINGLE-series column/bar chart (that
     bar keeps the accent, the rest drop to grey) — the per-category form of the single-highlight
     rule, since `highlight` selects a whole SERIES and so can't pick one bar on a one-series chart."""
+    dark = THEME.get("dark", False) if dark is None else dark   # the active language decides
     from pptx.chart.data import CategoryChartData
     from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION
     KIND = {"line": XL_CHART_TYPE.LINE, "line_markers": XL_CHART_TYPE.LINE_MARKERS,
@@ -5986,8 +7152,8 @@ def native_chart(slide, x, y, w, h, categories, series, *, kind="line_markers",
             pass
     # single-highlight for a ONE-series bar/column chart: colour points per-category so one bar pops
     if emphasize is not None and kind in ("column", "bar") and len(series) == 1:
-        pal = [_as_rgb(c) for c in (palette or ACCENTS)]
-        muted = RGBColor(0x8A, 0x93, 0xA6) if dark else RGBColor(0xB8, 0xBE, 0xCC)
+        pal = [_as_rgb(c) for c in (palette or (theme_series(1) if THEME else ACCENTS))]
+        muted = _th("axis", RGBColor(0x8A, 0x93, 0xA6) if dark else RGBColor(0xB8, 0xBE, 0xCC))
         try:
             pts = ch.series[0].points
             for i, pt in enumerate(pts):
@@ -6001,10 +7167,11 @@ def native_chart(slide, x, y, w, h, categories, series, *, kind="line_markers",
 def _theme_chart(ch, series, *, palette, dark, font, highlight, legend, value_fmt, smooth, kind,
                  categories=None):
     from pptx.enum.chart import XL_LEGEND_POSITION
-    ink = RGBColor(0xEA, 0xF2, 0xFF) if dark else RGBColor(0x22, 0x2A, 0x37)
-    grid = RGBColor(0x2A, 0x35, 0x55) if dark else RGBColor(0xE7, 0xE9, 0xF0)
-    muted = RGBColor(0x8A, 0x93, 0xA6) if dark else RGBColor(0xB8, 0xBE, 0xCC)
-    pal = [_as_rgb(c) for c in (palette or ACCENTS)]
+    ink = _th("ink", RGBColor(0xEA, 0xF2, 0xFF) if dark else RGBColor(0x22, 0x2A, 0x37))
+    grid = _th("rule", RGBColor(0x2A, 0x35, 0x55) if dark else RGBColor(0xE7, 0xE9, 0xF0))
+    muted = _th("axis", RGBColor(0x8A, 0x93, 0xA6) if dark else RGBColor(0xB8, 0xBE, 0xCC))
+    # a visual language's series (padded apart when it designs fewer than the chart has), not its text accents
+    pal = [_as_rgb(c) for c in (palette or (theme_series(max(1, len(series))) if THEME else ACCENTS))]
     fname = font or EAFONT or FONT          # the deck's script font → non-Latin labels render (no tofu)
     # Lining figures inside the chart. lint_deck's OLDSTYLE_FIGURES warn is structurally blind here
     # (a chart is a GraphicFrame — has_text_frame is False), so this is the "prevented at the source"
@@ -6012,7 +7179,7 @@ def _theme_chart(ch, series, *, palette, dark, font, highlight, legend, value_fm
     # slots SEPARATELY: the value axis and the data labels are always numbers, the category axis only
     # sometimes (years/quarters yes, month names no), and the legend/series names never. A deck on a
     # serif display face therefore keeps its register on the words and stops bobbing on the digits.
-    nfname = numeral_face(font, fallback=fname)
+    nfname = numeral_face(_skin_number_face("0", font) or font, fallback=fname)
     cfname = numeral_run_face("".join(str(c) for c in (categories or [])), font, fallback=fname)
     try:
         ch.font.name = fname; ch.font.size = Pt(11); ch.font.color.rgb = ink
@@ -6038,7 +7205,11 @@ def _theme_chart(ch, series, *, palette, dark, font, highlight, legend, value_fm
         pass
     try:
         ch.value_axis.major_gridlines.format.line.color.rgb = grid
-        ch.value_axis.major_gridlines.format.line.width = Pt(0.5)
+        _rv = _skin("rule")                       # the language's rule skin: a hairline (chalk cannot be drawn in
+        ch.value_axis.major_gridlines.format.line.width = Pt(0.25 if _rv in ("hairline", "chalk") else 0.5)
+        if _rv == "dashed":                       # chart XML) or a dash
+            from pptx.enum.dml import MSO_LINE_DASH_STYLE
+            ch.value_axis.major_gridlines.format.line.dash_style = MSO_LINE_DASH_STYLE.DASH
         ch.category_axis.has_major_gridlines = False
     except Exception:
         pass
@@ -6295,9 +7466,10 @@ def _clear_table_style(tbl):
 _FILLISH = {qn('a:noFill'), qn('a:solidFill'), qn('a:gradFill'), qn('a:blipFill'),
             qn('a:pattFill'), qn('a:grpFill'), qn('a:cell3D'), qn('a:headers')}
 
-def _cell_rules(cell, top=None, bottom=None):
+def _cell_rules(cell, top=None, bottom=None, dash=None):
     """Add booktabs horizontal rules to a table cell. top/bottom = (color, weight_pt) or
-    None. Inserts <a:lnT>/<a:lnB> in the correct schema position (before the fill)."""
+    None. Inserts <a:lnT>/<a:lnB> in the correct schema position (before the fill). `dash` = a preset
+    dash ('dash') for a visual language whose rule skin is dashed."""
     tcPr = cell._tc.get_or_add_tcPr()
     for tag in ('a:lnL', 'a:lnR', 'a:lnT', 'a:lnB'):
         for old in tcPr.findall(qn(tag)):
@@ -6310,6 +7482,8 @@ def _cell_rules(cell, top=None, bottom=None):
         sf = ln.makeelement(qn('a:solidFill'), {})
         sf.append(ln.makeelement(qn('a:srgbClr'), {'val': _hex(color)}))
         ln.append(sf)
+        if dash:                                               # after the fill: the schema's order
+            ln.append(ln.makeelement(qn('a:prstDash'), {'val': dash}))
         return ln
     for tag, spec in (('a:lnT', top), ('a:lnB', bottom)):   # lnT before lnB (schema order)
         if spec is None:
@@ -6372,7 +7546,7 @@ def table(slide, x, y, w, rows, col_w=None, header=True, highlight=None,
             raw = rows[i][j] if j < len(rows[i]) else ""
             # table cells count toward lint's 盘古之白 tally, so the opt-in CJK_SPACING
             # normalizer covers them too (pangu() is a no-op when the flag is unset)
-            cell.text = pangu(raw)
+            cell.text = pangu(cjk_punct(raw) if EAFONT else raw, _spacing_mode(str(raw)))
             cell.margin_left = cell.margin_right = Pt(7)
             cell.margin_top = cell.margin_bottom = Pt(2)
             cell.vertical_anchor = MSO_ANCHOR.MIDDLE
@@ -6387,7 +7561,7 @@ def table(slide, x, y, w, rows, col_w=None, header=True, highlight=None,
             # into a table (has_text_frame is False on a GraphicFrame), so the guard has to be here.
             # Per CELL, not per table: "0.9153" gets a lining face while the "method" column keeps
             # the deck's own font, so a serif deck stays a serif deck and only the numbers stop bobbing.
-            cfont = numeral_run_face(raw, font, fallback=font or FONT)
+            cfont = numeral_run_face(raw, _skin_number_face(raw, font) or font, fallback=font or FONT)
             for r in p.runs:
                 set_font(r, size, col, bold=is_head or is_hi, font=cfont)
     # booktabs rules: \toprule, \midrule (under header), \bottomrule — nothing else
@@ -6397,8 +7571,12 @@ def table(slide, x, y, w, rows, col_w=None, header=True, highlight=None,
         if header and nrow > 1:
             spec.setdefault((0, j), {})['bottom'] = (rule_c, 0.8)
         spec.setdefault((nrow - 1, j), {})['bottom'] = (head_c, 1.4)
+    rv = _skin("rule")
+    wk = 0.5 if rv in ("hairline", "chalk") else 1.0       # chalk cannot be drawn in a table border: a hairline
+    dash = "dash" if rv == "dashed" else None
+    _wk = lambda t: (t[0], t[1] * wk) if t else t
     for (i, j), s in spec.items():
-        _cell_rules(tbl.cell(i, j), top=s.get('top'), bottom=s.get('bottom'))
+        _cell_rules(tbl.cell(i, j), top=_wk(s.get('top')), bottom=_wk(s.get('bottom')), dash=dash)
     return y + h
 
 
@@ -6493,8 +7671,7 @@ def eq_par(tf, tokens, base, color, first=False, italic=False, font=None):
 # A LaTeX-subset → real TEXT RUNS renderer: italic variables, upright operators, true
 # sub/superscripts, math symbols, in a math font. The result is CLICK-EDITABLE native
 # text that renders identically in PowerPoint / Keynote / LibreOffice / PDF — unlike
-# equation_png (a flat raster) and unlike an OMML equation object (invisible in the
-# LibreOffice render/PDF). Use this for LINEAR formulas (sums, norms, sub/superscripts,
+# equation_png (a flat raster). Use this for LINEAR formulas (sums, norms, sub/superscripts,
 # Greek, operators); 2-D math (fractions, matrices, stacked limits) raises — use
 # equation_png there. See SKILL §4 "Equations".
 _EQ_GREEK = {'alpha':'α','beta':'β','gamma':'γ','delta':'δ','epsilon':'ε','varepsilon':'ε',
@@ -6618,6 +7795,7 @@ def latex_to_runs(latex):
         push(_eq_resolve(c), 0); i += 1
     return [(t, k) for t, k in out if t != '']   # drop any spurious empty runs (lone '\\', escaped delimiters)
 
+FORMULA_MAX_PT = 44             # a formula never goes past title size (lint_layout FORMULA_OVERSIZE)
 EQ_MATHFONT = "STIX Two Math"   # math font with ℒ Σ ‖ … ; 'Cambria Math' is the Office-portable alt
 
 def equation_native(slide, x, y, w, h, latex, *, size=20, color=DEEP, font=None,
@@ -6626,9 +7804,9 @@ def equation_native(slide, x, y, w, h, latex, *, size=20, color=DEEP, font=None,
     Renders a LaTeX-subset (or a pre-tokenised list) as real, click-editable PowerPoint TEXT
     RUNS (italic variables · upright operators · true sub/superscripts · math glyphs) in a math
     `font`, so it renders identically in PowerPoint / Keynote / LibreOffice / PDF AND stays
-    editable — unlike `equation_png` (a flat raster) and unlike an OMML equation object (which is
-    invisible in the LibreOffice render & PDF export). For LINEAR formulas; 2-D math (fractions,
-    matrices, stacked limits) raises NotImplementedError → use `equation_png` for those.
+    editable — unlike `equation_png` (a flat raster). For LINEAR formulas; 2-D math (fractions,
+    stacked limits) raises NotImplementedError → use `equation_omml` (editable in PowerPoint), or
+    `equation_png` for matrices.
 
     `latex` e.g. r"\\mathcal{L} = \\sum_i \\|A x_i - y_i\\|_2^2 + \\lambda R(x_i)" (or a list of
     (text, kind) tokens). `font` defaults to a math font (`EQ_MATHFONT` = 'STIX Two Math'; set it
@@ -6637,6 +7815,7 @@ def equation_native(slide, x, y, w, h, latex, *, size=20, color=DEEP, font=None,
     toks = latex if isinstance(latex, list) else latex_to_runs(latex)
     fnt = font or EQ_MATHFONT
     tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    tb.name = "Equation native · {:.0f}pt".format(size)       # read by lint_layout's FORMULA_OVERSIZE
     tf = tb.text_frame; tf.word_wrap = True
     try: tf.vertical_anchor = anchor
     except Exception: pass
@@ -6650,6 +7829,333 @@ def equation_native(slide, x, y, w, h, latex, *, size=20, color=DEEP, font=None,
         if k in ('sup','isup'): r._r.get_or_add_rPr().set('baseline', '30000')
         if k in ('sub','isub'): r._r.get_or_add_rPr().set('baseline', '-22000')
     return tb
+
+
+# ================================================================ editable 2-D math (OMML)
+# PowerPoint stores a typed equation as OMML inside `mc:AlternateContent`: the Choice (a14:m) is
+# the live, editable equation; the Fallback is a picture for any app that does not read a14. On
+# LibreOffice 26.2 that fallback IS what renders (measured 2026-11-27: the PDF shows the PNG, no
+# math text), and PowerPoint for Mac draws the Choice as real Cambria Math (fraction bar, radical,
+# superscript all laid out). So one object is editable where the user edits and pixel-identical to
+# equation_png wherever the deck is rendered or checked.
+_OM_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+_OM_NARY = {'sum': '∑', 'prod': '∏', 'coprod': '∐', 'int': '∫', 'iint': '∬', 'iiint': '∭',
+            'oint': '∮', 'bigcup': '⋃', 'bigcap': '⋂'}
+_OM_REL = set('=<>') | {'≤', '≥', '≠', '≈', '∼', '≃', '≡', '≅', '∝', '→', '⇒', '↦', '∈'}
+_OM_DELIM = {'(': '(', ')': ')', '[': '[', ']': ']', '|': '|', '.': '', '\\|': '‖', '\\{': '{',
+             '\\}': '}', '\\langle': '⟨', '\\rangle': '⟩', '\\lfloor': '⌊', '\\rfloor': '⌋',
+             '\\lceil': '⌈', '\\rceil': '⌉'}
+
+
+def _om_esc(t):
+    return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+class _OmmlParser:
+    """LaTeX subset → OMML element strings. Covers what equation_png's mathtext covers (fractions,
+    roots, scripts, big operators with limits, accents, \\left…\\right, fonts); an unknown command
+    raises NotImplementedError instead of being spelled out as letters."""
+
+    def __init__(self, s, rpr, raw=False):
+        if not raw:                      # raw: a slice of an already-normalised string (offsets kept)
+            for a, b in (('\\,', ' '), ('\\;', ' '), ('\\:', ' '), ('\\!', ''), ('~', ' '),
+                         ('\\ ', ' ')):
+                s = s.replace(a, b)
+            s = s.strip().strip('$')
+        self.s, self.i, self.rpr = s, 0, rpr
+
+    def run(self, text, sty=None):
+        if not text:
+            return ''
+        mrpr = f'<m:rPr><m:sty m:val="{sty}"/></m:rPr>' if sty else ''
+        return f'<m:r>{mrpr}{self.rpr}<m:t xml:space="preserve">{_om_esc(text)}</m:t></m:r>'
+
+    def peek(self):
+        return self.s[self.i] if self.i < len(self.s) else ''
+
+    def cmd(self):                       # at '\\': read the control word (or one escaped symbol)
+        j = self.i + 1
+        while j < len(self.s) and self.s[j].isalpha():
+            j += 1
+        if j == self.i + 1 and j < len(self.s):
+            j += 1
+        name, self.i = self.s[self.i + 1:j], j
+        return name
+
+    def group_text(self):                # raw text of the next {…} (or the next single char)
+        while self.peek() == ' ':
+            self.i += 1
+        if self.peek() == '{':
+            inner, self.i = _eq_read_group(self.s, self.i)
+            return inner
+        c = self.peek(); self.i += 1
+        return c
+
+    def arg(self):                       # the next atom as OMML (a group, a command, or one char)
+        while self.peek() == ' ':
+            self.i += 1
+        if self.peek() == '{':
+            return _OmmlParser(self.group_text(), self.rpr).parse()
+        return ''.join(self.atom() or [])
+
+    def delim(self):
+        while self.peek() == ' ':
+            self.i += 1
+        if self.peek() == '\\':
+            tok = '\\' + self.cmd()
+        else:
+            tok = self.peek(); self.i += 1
+        if tok not in _OM_DELIM:
+            raise NotImplementedError(f"delimiter {tok!r} not supported in OMML — use equation_png")
+        return _OM_DELIM[tok]
+
+    def atom(self):
+        """Parse one atom; returns a list of OMML strings (an atom may be several runs)."""
+        c = self.peek()
+        if c == '{':
+            return [self.arg()]
+        if c in '}':
+            self.i += 1; return []
+        if c == ' ':
+            self.i += 1; return []
+        if c == '|':
+            self.i += 1; return [self.run('|', 'p')]
+        if c != '\\':
+            self.i += 1
+            if c.isalpha():
+                return [self.run(c)]
+            return [self.run(c, 'p')]
+        start = self.i
+        name = self.cmd()
+        if name in ('frac', 'dfrac', 'tfrac'):
+            num, den = self.arg(), self.arg()
+            return [f'<m:f><m:num>{num}</m:num><m:den>{den}</m:den></m:f>']
+        if name == 'binom':
+            top, bot = self.arg(), self.arg()
+            return [f'<m:d><m:e><m:f><m:fPr><m:type m:val="noBar"/></m:fPr><m:num>{top}</m:num>'
+                    f'<m:den>{bot}</m:den></m:f></m:e></m:d>']
+        if name == 'sqrt':
+            deg = ''
+            if self.peek() == '[':
+                j = self.s.index(']', self.i)
+                deg = _OmmlParser(self.s[self.i + 1:j], self.rpr).parse(); self.i = j + 1
+            body = self.arg()
+            pr = '' if deg else '<m:radPr><m:degHide m:val="1"/></m:radPr>'
+            return [f'<m:rad>{pr}<m:deg>{deg}</m:deg><m:e>{body}</m:e></m:rad>']
+        if name in _EQ_ACC:
+            body = self.arg()
+            return [f'<m:acc><m:accPr><m:chr m:val="{_EQ_ACC[name]}"/></m:accPr><m:e>{body}</m:e></m:acc>']
+        if name in ('overline', 'underline'):
+            pos = 'top' if name == 'overline' else 'bot'
+            return [f'<m:bar><m:barPr><m:pos m:val="{pos}"/></m:barPr><m:e>{self.arg()}</m:e></m:bar>']
+        if name == 'left':
+            beg = self.delim()
+            depth, j = 0, self.i
+            while j < len(self.s):              # the matching \right at this nesting level
+                if self.s.startswith('\\left', j):
+                    depth += 1
+                elif self.s.startswith('\\right', j):
+                    if depth == 0:
+                        break
+                    depth -= 1
+                j += 1
+            else:
+                raise NotImplementedError("\\left without \\right")
+            body = _OmmlParser(self.s[self.i:j], self.rpr).parse()
+            self.i = j + len('\\right')
+            end = self.delim()
+            return [f'<m:d><m:dPr><m:begChr m:val="{_om_esc(beg)}"/><m:endChr m:val="{_om_esc(end)}"/>'
+                    f'</m:dPr><m:e>{body}</m:e></m:d>']
+        if name in _OM_NARY:
+            return [('NARY', _OM_NARY[name])]
+        if name in ('mathrm', 'text', 'operatorname', 'mathbf', 'mathit', 'boldsymbol', 'mathcal',
+                    'mathbb'):
+            inner = self.group_text()
+            if name == 'mathcal':
+                return [self.run(''.join(_EQ_MCAL.get(ch, ch) for ch in inner), 'p')]
+            if name == 'mathbb':
+                return [self.run(''.join(_EQ_BB.get(ch, ch) for ch in inner), 'p')]
+            sty = {'mathbf': 'b', 'boldsymbol': 'bi', 'mathit': 'i'}.get(name, 'p')
+            return [self.run(inner.replace('\\', ''), sty)]
+        if name in _EQ_OPNAMES:          # \\arg\\min: PowerPoint would set it "argmin" — thin space
+            prev = re.search(r"\\([A-Za-z]+)\s*$", self.s[:start])
+            return [self.run(('\u2009' if prev and prev.group(1) in _EQ_OPNAMES else '') + name, 'p')]
+        if name in _EQ_GREEK:
+            return [self.run(_EQ_GREEK[name], 'p' if name[0].isupper() else None)]
+        if name in _EQ_SYM:
+            return [self.run(_EQ_SYM[name], 'p')]
+        if name in ('quad', 'qquad'):
+            return [self.run(' ' * (1 if name == 'quad' else 2), 'p')]
+        if name in ('displaystyle', 'textstyle', 'limits', 'nolimits', 'bigl', 'bigr', 'Bigl', 'Bigr',
+                    'big', 'Big'):
+            return []
+        if len(name) == 1 and not name.isalpha():   # \| \{ \} \% \# \_
+            return [self.run('‖' if name == '|' else name, 'p')]
+        raise NotImplementedError(f"\\{name} not supported by equation_omml — use equation_png")
+
+    def script(self):
+        """Read any _ / ^ following a base; returns (sub, sup) OMML or None."""
+        sub = sup = None
+        while self.peek() in ('_', '^'):
+            c = self.peek(); self.i += 1
+            if c == '_':
+                sub = self.arg()
+            else:
+                sup = self.arg()
+        return sub, sup
+
+    def parse(self, stop_rel=False):
+        """Parse to the end — or, for a big operator's operand (`stop_rel`), up to the first
+        top-level relation (=, ≤, →, …), which LaTeX leaves implicit and OMML needs explicit."""
+        out = []
+        while self.i < len(self.s):
+            save = self.i
+            items = [''] if self.peek() in '_^' else self.atom()   # a script with no base
+            if not items:
+                continue
+            *head, base = items
+            if stop_rel and not head and isinstance(base, str) and base.startswith('<m:r>') and \
+                    any(f'>{_om_esc(r)}</m:t>' in base for r in _OM_REL):
+                self.i = save
+                break
+            out.extend(head)
+            sub, sup = self.script()
+            if isinstance(base, tuple):                    # big operator: limits, then its operand
+                operand = _OmmlParser(self.s[self.i:], self.rpr, raw=True)
+                body = operand.parse(stop_rel=True)
+                self.i += operand.i
+                out.append(self._nary(base[1], sub, sup, body))
+            else:
+                out.append(self._wrap(base, sub, sup))
+        return ''.join(out)
+
+    @staticmethod
+    def _wrap(base, sub, sup):
+        if sub is None and sup is None:
+            return base
+        if sub is not None and sup is not None:
+            return f'<m:sSubSup><m:e>{base}</m:e><m:sub>{sub}</m:sub><m:sup>{sup}</m:sup></m:sSubSup>'
+        if sup is not None:
+            return f'<m:sSup><m:e>{base}</m:e><m:sup>{sup}</m:sup></m:sSup>'
+        return f'<m:sSub><m:e>{base}</m:e><m:sub>{sub}</m:sub></m:sSub>'
+
+    @staticmethod
+    def _nary(ch, sub, sup, body):
+        pr = f'<m:chr m:val="{ch}"/>'
+        if sub is None:
+            pr += '<m:subHide m:val="1"/>'
+        if sup is None:
+            pr += '<m:supHide m:val="1"/>'
+        return (f'<m:nary><m:naryPr>{pr}</m:naryPr><m:sub>{sub or ""}</m:sub><m:sup>{sup or ""}</m:sup>'
+                f'<m:e>{body}</m:e></m:nary>')
+
+
+def latex_to_omml(latex, *, size=28, color=DEEP, font="Cambria Math"):
+    """LaTeX subset → one `<m:oMath>` string (OMML), runs styled for DrawingML (size in pt, colour).
+    Raises NotImplementedError on what it cannot lay out (matrices, unknown commands)."""
+    rpr = (f'<a:rPr lang="en-US" sz="{int(round(size * 100))}" b="0" i="0"><a:solidFill><a:srgbClr '
+           f'val="{_hex(_as_rgb(color))}"/></a:solidFill><a:latin typeface="{font}"/>'
+           f'<a:cs typeface="{font}"/></a:rPr>')
+    if any(k in latex for k in ('\\begin', '\\matrix', '\\substack', '\\over ', '&')):
+        raise NotImplementedError("matrices/arrays are not supported by equation_omml or equation_png")
+    return f'<m:oMath>{_OmmlParser(latex, rpr).parse()}</m:oMath>'
+
+
+_SERIF_HINTS = ("times", "georgia", "garamond", "palatino", "cambria", "baskerville", "bodoni", "didot", "caslon",
+                "minion", "book antiqua", "constantia", "hoefler", "charter", "iowan", "merriweather", "playfair",
+                "lora", "crimson", "songti", "stsong", "simsun", "mincho", "宋", "明朝")
+
+
+def _math_register(face=None):
+    """'cm' (serif math) when the deck's body face is a serif, else 'stixsans' — so a formula's fallback
+    picture matches the type around it. Measured 2026-11-27: Computer Modern formulas beside Trebuchet step
+    text on one slide read as two different hands ('公式字体还存在不统一')."""
+    f = str(face or FONT or "").lower()
+    serif = any(h in f for h in _SERIF_HINTS) or ("serif" in f and "sans" not in f)
+    return "cm" if serif else "stixsans"
+
+
+def equation_omml(slide, x, y, latex, *, size=28, color=DEEP, h=None, mathfont=None,
+                  png_path=None, font="Cambria Math"):
+    """EDITABLE 2-D math — fractions, roots, big operators with limits, \\left…\\right — as a real
+    PowerPoint equation (OMML) that the user can click and edit, with an `equation_png` picture as
+    its fallback. Use it wherever you would have used `equation_png` for a 2-D formula; 1-D math
+    stays `equation_native`.
+
+    Where it renders: PowerPoint draws the live equation in `font` (Cambria Math, ships with
+    Office); LibreOffice — so the render loop, every pixel gate and the PDF — shows the fallback
+    PNG, identical to what `equation_png` gives. The two faces differ slightly (Computer Modern vs
+    Cambria Math at the same point size); the box is sized from the PNG.
+
+    One face per slide: when a slide carries a formula, set EVERY formula on it this way (steps, substitutions,
+    results) rather than mixing typed "F = G = mg" text with equation objects. `mathfont=None` picks serif or
+    sans math to match the deck's body face (`_math_register`); pass 'cm' / 'stixsans' to override.
+
+    `latex` is one formula string (a list = one line each, stacked). `size` is the point size of
+    both renderings; `h` (inches) instead scales the formula to that height. `color` any colour
+    form. `png_path` keeps the fallback PNG at that path (default: a temp file). Returns the group
+    shape (it is what the geometry gates see; its alt text is the LaTeX source).
+    Raises NotImplementedError for matrices/unknown commands — use `equation_png` for those."""
+    import os
+    import tempfile
+    lines = [latex] if isinstance(latex, str) else list(latex)
+    mathfont = mathfont or _math_register()
+    omml = [latex_to_omml(ln, size=size, color=color, font=font) for ln in lines]   # raises first
+    if png_path is None:
+        fd, png_path = tempfile.mkstemp(suffix=".png", prefix="eq_omml_"); os.close(fd)
+    dpi = 300
+    # OMML lays a fraction out display-style; mathtext's \\frac is text-style (about half the
+    # height), so the fallback uses \\dfrac or the two renderings disagree on the box they fill
+    shown = [re.sub(r"\\frac(?![a-zA-Z])", r"\\dfrac", ln) for ln in lines]
+    equation_png(shown, png_path, color=_hex(_as_rgb(color)), fontsize=size, dpi=dpi,
+                 mathfont=mathfont)
+    from PIL import Image
+    im = Image.open(png_path)            # equation_png keeps its 8in-wide canvas: crop to the ink
+    box = im.getchannel("A").getbbox()
+    if box is None:
+        raise ValueError(f"equation_omml: the fallback render of {lines!r} came out empty")
+    pad = int(0.04 * dpi)
+    im.crop((max(box[0] - pad, 0), max(box[1] - pad, 0), min(box[2] + pad, im.width),
+             min(box[3] + pad, im.height))).save(png_path)
+    w_px, h_px = Image.open(png_path).size
+    w_in, h_in = w_px / dpi, h_px / dpi
+    if h:
+        k = h / h_in
+        w_in, h_in = w_in * k, h
+        omml = [latex_to_omml(ln, size=size * k, color=color, font=font) for ln in lines]
+    pic = slide.shapes.add_picture(png_path, Inches(x), Inches(y), Inches(w_in), Inches(h_in))
+    rid = pic._element.blipFill.blip.rEmbed
+    pic._element.getparent().remove(pic._element)
+    X, Y, W, H = (int(Inches(v)) for v in (x, y, w_in, h_in))
+    eff_pt = size * (h / (h_px / dpi) if h else 1.0)          # the type size the formula is actually set at
+    nid = slide.shapes._next_shape_id
+    alt = _om_esc(" ; ".join(lines)).replace('"', "&quot;")
+    paras = ''.join(f'<a:p><a:pPr algn="l"/><a14:m><m:oMathPara><m:oMathParaPr><m:jc m:val="left"/>'
+                    f'</m:oMathParaPr>{o}</m:oMathPara></a14:m></a:p>' for o in omml)
+    xfrm = f'<a:xfrm><a:off x="{X}" y="{Y}"/><a:ext cx="{W}" cy="{H}"/></a:xfrm>'
+    body = '<a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"/><a:lstStyle/>'
+    xml = (
+        f'<p:grpSp xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
+        f'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+        f'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
+        f'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" '
+        f'xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main" xmlns:m="{_OM_NS}">'
+        f'<p:nvGrpSpPr><p:cNvPr id="{nid}" name="Equation {nid} · {eff_pt:.0f}pt" descr="{alt}"/><p:cNvGrpSpPr/><p:nvPr/>'
+        f'</p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="{X}" y="{Y}"/><a:ext cx="{W}" cy="{H}"/>'
+        f'<a:chOff x="{X}" y="{Y}"/><a:chExt cx="{W}" cy="{H}"/></a:xfrm></p:grpSpPr>'
+        f'<mc:AlternateContent><mc:Choice Requires="a14">'
+        f'<p:sp><p:nvSpPr><p:cNvPr id="{nid + 1}" name="Equation text {nid}" descr="{alt}"/>'
+        f'<p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>{xfrm}<a:prstGeom prst="rect"><a:avLst/>'
+        f'</a:prstGeom><a:noFill/></p:spPr><p:txBody>{body}{paras}</p:txBody></p:sp></mc:Choice>'
+        f'<mc:Fallback><p:sp><p:nvSpPr><p:cNvPr id="{nid + 2}" name="Equation image {nid}" '
+        f'descr="{alt}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>{xfrm}<a:prstGeom '
+        f'prst="rect"><a:avLst/></a:prstGeom><a:blipFill><a:blip r:embed="{rid}"/><a:stretch>'
+        f'<a:fillRect/></a:stretch></a:blipFill></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p>'
+        f'<a:endParaRPr lang="en-US"/></a:p></p:txBody></p:sp></mc:Fallback></mc:AlternateContent>'
+        f'</p:grpSp>')
+    el = parse_xml(xml)                  # python-pptx's parser: the group gets its shape class
+    slide.shapes._spTree.append(el)
+    return next(s for s in slide.shapes if s._element is el)
 
 
 # ================================================================ template reuse
@@ -6703,11 +8209,19 @@ def open_template(path):
     relationships also prunes the old slides' heavy media (e.g. GIFs) on save.
 
     Accepts a .potx as well as a .pptx — see :func:`open_presentation`."""
+    set_theme(None)   # a template starts a new deck: the last deck's visual language must not follow it
     prs = open_presentation(path)
     sldIdLst = prs.slides._sldIdLst
     for sldId in list(sldIdLst):
         prs.part.drop_rel(sldId.get(qn('r:id')))
         sldIdLst.remove(sldId)
+    save = prs.save
+
+    def _save(file):
+        _deck_lang(prs)
+        _deck_rtl(prs)
+        return save(file)
+    prs.save = _save      # the slides' language tag and direction; the template keeps its own theme
     return prs
 
 
@@ -6754,9 +8268,353 @@ def blank_deck(w_in=10.0, h_in=5.625):
     """A fresh 16:9 deck when the user has NO template to match. Use add_slide() +
     title_bar()/footer() to give it simple, consistent branding you define from
     their brand colors (set the palette constants above) or a clean default."""
+    set_theme(None)   # a new deck starts with no visual language; vl.use() sets one (an earlier deck's must not leak)
     prs = Presentation()
     prs.slide_width = Inches(w_in); prs.slide_height = Inches(h_in)
+    save = prs.save
+
+    def _save(file):
+        _deck_theme(prs)
+        _deck_lang(prs)
+        _deck_rtl(prs)
+        return save(file)
+    prs.save = _save      # a build script's plain `prs.save(OUT)` writes the deck's own theme and language first
     return prs
+
+
+# Words that mark a Latin-script language — only ones the other three rarely use as words.
+_LANG_WORDS = {
+    "en-US": "the and of is with that this are from will our we you".split(),
+    "fr-FR": "le les des est une du dans avec sur nous vous aux au pas ce cette et".split(),
+    "es-ES": "el los las y una del con por al es como su sus muy".split(),
+    "pt-BR": "os um uma da dos das com em não na ao à é e".split(),
+}
+_LANG_WORDS["de-DE"] = "der die das und ist nicht mit für auf eine wir sie zu den dem auch".split()
+_SCRIPT_LANG = (("ru-RU", "\u0400", "\u04ff"), ("ar-SA", "\u0600", "\u06ff"), ("he-IL", "\u0590", "\u05ff"),
+                ("hi-IN", "\u0900", "\u097f"), ("th-TH", "\u0e00", "\u0e7f"), ("el-GR", "\u0370", "\u03ff"))
+_VI = set("ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ")
+_TRAD = set("這們個來為與國說時會對發現從經過還開關")
+_SIMP = set("这们个来为与国说时会对发现从经过还开关")
+
+
+def _detect_lang(text):
+    """The language tag a deck's text reads as, or None when it is not clearly one of those we know."""
+    kana = sum(1 for c in text if "\u3040" <= c <= "\u30ff")
+    hangul = sum(1 for c in text if "\uac00" <= c <= "\ud7af")
+    han = sum(1 for c in text if "\u4e00" <= c <= "\u9fff")
+    words = re.findall(r"[^\W\d_\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]+", text.lower())
+    if (kana + hangul + han) / 2 >= len(words):         # East-Asian text is the deck, not a quoted name
+        if hangul >= 10 and hangul >= kana:
+            return "ko-KR"
+        if kana >= 5:
+            return "ja-JP"
+        if han >= 20:
+            return "zh-TW" if sum(c in _TRAD for c in text) > sum(c in _SIMP for c in text) else "zh-CN"
+        return None
+    latin = sum(1 for c in text if c.isalpha() and (c < "\u0250" or "\u1e00" <= c <= "\u1eff"))
+    by = {tag: sum(1 for c in text if a <= c <= b) for tag, a, b in _SCRIPT_LANG}
+    tag = max(by, key=by.get)
+    if by[tag] >= 10 and by[tag] >= latin:
+        low = text.lower()
+        if tag == "ru-RU" and any(c in low for c in "іїєґ"):
+            return "uk-UA"
+        if tag == "ar-SA" and any(c in text for c in "ٹڈڑںےھ"):
+            return "ur-PK"
+        if tag == "ar-SA" and any(c in text for c in "پچژگ"):
+            return "fa-IR"
+        return tag
+    if sum(1 for c in text.lower() if c in _VI) >= 5:
+        return "vi-VN"
+    votes = sorted(((sum(w in set(v) for w in words), k) for k, v in _LANG_WORDS.items()), reverse=True)
+    (n1, best), (n2, _) = votes[0], votes[1]
+    return best if n1 >= 5 and n1 >= 2 * n2 else None
+
+
+def _deck_lang(prs):
+    """Tag the deck with its language at save, so PowerPoint proofs it in that language.
+
+    MEASURED (2026-12-04): every run inherited `en-US` from python-pptx's stock master, layouts and
+    presentation defaults, on French, Spanish, Japanese and Korean decks alike — so PowerPoint
+    spell-checked a French deck as English. The tag is `LANG`, else what the slides' text reads as.
+    An English deck (or one whose language is not recognised) is left byte-identical. Every run and
+    paragraph end on the slides that names no language gets this one (an explicit tag, e.g. a code
+    line's, stays); the master, layouts, presentation defaults and charts trade their `en-US` for it.
+    A French deck also gets the non-breaking space French puts before ; : ! ? » and after «, so the
+    mark never starts a line."""
+    texts = [t.text or "" for sl in prs.slides for t in sl.shapes._spTree.iter(qn("a:t"))]
+    lang = LANG or _detect_lang(" ".join(texts))
+    if not lang or lang == "en-US":
+        return None
+    for part in prs.part.package.iter_parts():
+        el = getattr(part, "_element", None)
+        if el is None:
+            continue
+        slide = str(part.partname).startswith("/ppt/slides/slide")
+        if slide:
+            for r in el.iter(qn("a:r"), qn("a:fld")):
+                rPr = r.find(qn("a:rPr"))
+                if rPr is None:
+                    rPr = r.makeelement(qn("a:rPr"), {})
+                    r.insert(0, rPr)
+                if not rPr.get("lang"):
+                    rPr.set("lang", lang)
+                if lang.startswith("fr"):
+                    lat = rPr.find(qn("a:latin"))
+                    t = r.find(qn("a:t"))
+                    if t is not None and t.text and not _pangu_exempt_run(lat.get("typeface") if lat is not None
+                                                                          else None):
+                        t.text = re.sub(r" ([;:!?\u00bb])", "\u00a0\\1", t.text).replace("\u00ab ", "\u00ab\u00a0")
+            for e in el.iter(qn("a:endParaRPr")):
+                if not e.get("lang"):
+                    e.set("lang", lang)
+        elif re.match(r"/ppt/(presentation\.xml|slideMasters/|slideLayouts/|charts/)", str(part.partname)):
+            for e in el.iter():
+                if e.get("lang") == "en-US":
+                    e.set("lang", lang)
+    return lang
+
+
+_STOCK_SLD = (9144000, 6858000)       # python-pptx's built-in master: 4:3, 10 x 7.5 in
+_DECK_THEME_NAME = "slide-maker deck"
+
+
+def _deck_theme(prs):
+    """Write the look the slides already have into the parts PowerPoint uses for anything NEW.
+
+    MEASURED (2026-12-01): a from-scratch deck shipped on python-pptx's stock Office theme — Calibri,
+    Office-blue accent1, a 4:3 master whose body placeholder ends 6.7 in down a 5.625 in page — while
+    every slide carried hard RGB and per-run faces. So in PowerPoint "New Slide" came out Calibri on
+    Office blue with the body running off the page, an inserted chart or shape took the Office
+    palette, and Design > Variants recoloured nothing. The user hand-edits the deck after delivery;
+    that is where it showed.
+
+    This reads the built slides and writes: the theme colours (dk1/lt1 = ink/ground, dk2/lt2,
+    accent1-6 = the deck's saturated colours by use), the heading and body faces (East Asian too),
+    the master's title/body sizes and title alignment, and — once, on the stock master — the master
+    and layout geometry stretched from 4:3 to this canvas. The slides themselves are not touched, and
+    a slide that inherits the master background keeps its colour: the theme's ground is then the
+    colour those slides show now, so the render does not change.
+    """
+    from collections import Counter
+    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+    from lxml import etree
+    master = prs.slide_masters[0]
+    tpart = master.part.part_related_by(RT.THEME)
+    theme = parse_xml(tpart.blob)
+    cs = theme.find(".//" + qn("a:clrScheme"))
+    mroot = master._element
+
+    def _slot_hex(name):
+        el = cs.find(qn("a:" + name))
+        c = el[0] if el is not None and len(el) else None
+        if c is None:
+            return None
+        return (c.get("val") if c.tag == qn("a:srgbClr") else c.get("lastClr"))
+
+    def _master_bg():                                   # the colour an inheriting slide shows now
+        bg = mroot.find(qn("p:cSld") + "/" + qn("p:bg"))
+        if bg is None:
+            return "FFFFFF"
+        c = bg.find(".//" + qn("a:srgbClr"))
+        if c is not None:
+            return c.get("val")
+        sc = bg.find(".//" + qn("a:schemeClr"))
+        if sc is None:
+            return "FFFFFF"
+        cm = mroot.find(qn("p:clrMap"))
+        slot = cm.get(sc.get("val"), sc.get("val")) if cm is not None else sc.get("val")
+        return _slot_hex(slot) or "FFFFFF"
+
+    W, H = int(prs.slide_width), int(prs.slide_height)
+    first = theme.get("name") != _DECK_THEME_NAME
+    if first:                                           # stock 4:3 master/layouts -> this canvas, once
+        sx, sy = W / _STOCK_SLD[0], H / _STOCK_SLD[1]
+        for part_el in [mroot] + [l._element for l in master.slide_layouts]:
+            for xf in part_el.iter(qn("a:xfrm")):
+                for tag, kx, ky in (("a:off", "x", "y"), ("a:ext", "cx", "cy")):
+                    e = xf.find(qn(tag))
+                    if e is not None:
+                        e.set(kx, str(int(round(int(e.get(kx)) * sx))))
+                        e.set(ky, str(int(round(int(e.get(ky)) * sy))))
+            if part_el is not mroot:                    # layouts inherit the master's (measured) sizes
+                for e in part_el.iter(qn("a:defRPr")):
+                    e.attrib.pop("sz", None)
+    inherited = _master_bg()
+
+    faces, eas, inks, sizes = Counter(), Counter(), Counter(), Counter()
+    css = {}                                            # complex script -> Counter of faces
+    head_faces, head_eas, head_algn, head_sz, head_bold = Counter(), Counter(), Counter(), [], 0
+    grounds, colour_w, n_inherit = Counter(), Counter(), 0
+    area_all = float(W) * H
+    for slide in prs.slides:
+        root = slide._element
+        bg = root.find(qn("p:cSld") + "/" + qn("p:bg"))
+        if bg is None:
+            # an opaque full-canvas rectangle at the bottom of the stack hides the master background
+            sp0 = next((k for k in root.find(qn("p:cSld") + "/" + qn("p:spTree"))
+                        if k.tag in (qn("p:sp"), qn("p:pic"), qn("p:grpSp"), qn("p:graphicFrame"),
+                                     qn("p:cxnSp"))), None)
+            off = sp0.find(qn("p:spPr") + "/" + qn("a:xfrm") + "/" + qn("a:off")) if sp0 is not None else None
+            ext = sp0.find(qn("p:spPr") + "/" + qn("a:xfrm") + "/" + qn("a:ext")) if sp0 is not None else None
+            f = sp0.find(qn("p:spPr") + "/" + qn("a:solidFill") + "/" + qn("a:srgbClr")) if sp0 is not None else None
+            geom = sp0.find(qn("p:spPr") + "/" + qn("a:prstGeom")) if sp0 is not None else None
+            if (f is not None and len(f) == 0 and off is not None and ext is not None
+                    and geom is not None and geom.get("prst") == "rect"
+                    and int(off.get("x")) <= 0 and int(off.get("y")) <= 0
+                    and int(off.get("x")) + int(ext.get("cx")) >= W and int(off.get("y")) + int(ext.get("cy")) >= H):
+                grounds[f.get("val")] += 1
+            else:
+                n_inherit += 1
+        else:
+            c = bg.find(".//" + qn("a:srgbClr"))
+            blip = bg.find(".//" + qn("a:blip"))
+            if c is not None:
+                grounds[c.get("val")] += 1
+            elif blip is not None:                      # a texture/photo ground: its mean colour
+                try:
+                    import io
+                    from PIL import Image
+                    im = Image.open(io.BytesIO(slide.part.related_part(blip.get(qn("r:embed"))).blob))
+                    px = im.convert("RGB").resize((1, 1), Image.BOX).getpixel((0, 0))
+                    grounds["%02X%02X%02X" % px] += 1
+                except Exception:               # noqa: BLE001 — an unreadable image leaves the ground unvoted
+                    pass
+        best = None
+        for r in root.iter(qn("a:r")):
+            if any(sp.find(qn("p:nvSpPr") + "/" + qn("p:cNvPr")).get("name") == A11Y_TITLE_TAG
+                   for sp in r.iterancestors(qn("p:sp"))):
+                continue
+            t = "".join(x.text or "" for x in r.iter(qn("a:t"))).strip()
+            rpr = r.find(qn("a:rPr"))
+            if not t or rpr is None:
+                continue
+            n, lat, ea = len(t), rpr.find(qn("a:latin")), rpr.find(qn("a:ea"))
+            fill = rpr.find(qn("a:solidFill") + "/" + qn("a:srgbClr"))
+            if lat is not None and not lat.get("typeface", "+").startswith("+"):
+                faces[lat.get("typeface")] += n
+            cjk = _has_cjk(t)
+            if cjk and ea is not None and not ea.get("typeface", "+").startswith("+"):
+                eas[ea.get("typeface")] += n
+            csf, scr = rpr.find(qn("a:cs")), cs_script_of(t)
+            if scr and csf is not None and not csf.get("typeface", "+").startswith("+"):
+                css.setdefault(scr, Counter())[csf.get("typeface")] += n
+            if fill is not None:
+                inks[fill.get("val")] += n
+                colour_w[fill.get("val")] += n
+            if rpr.get("sz"):
+                sz = int(rpr.get("sz"))
+                sizes[sz] += n
+                if best is None or sz > best[0]:
+                    ppr = r.getparent().find(qn("a:pPr"))
+                    best = (sz, lat, ea if cjk else None, (ppr.get("algn") if ppr is not None else None) or "l",
+                            rpr.get("b") in ("1", "true"))
+        if best is not None:
+            head_sz.append(best[0]); head_algn[best[3]] += 1; head_bold += best[4]
+            if best[1] is not None and not best[1].get("typeface", "+").startswith("+"):
+                head_faces[best[1].get("typeface")] += 1
+            if best[2] is not None and not best[2].get("typeface", "+").startswith("+"):
+                head_eas[best[2].get("typeface")] += 1
+        for sp in root.iter(qn("p:sp")):
+            f = sp.find(qn("p:spPr") + "/" + qn("a:solidFill") + "/" + qn("a:srgbClr"))
+            ext = sp.find(qn("p:spPr") + "/" + qn("a:xfrm") + "/" + qn("a:ext"))
+            if f is None or ext is None:
+                continue
+            a = int(ext.get("cx")) * int(ext.get("cy"))
+            if a < 0.95 * area_all:                     # a full-canvas backdrop is a ground, not an accent
+                colour_w[f.get("val")] += a / 914400.0 ** 2 * 40     # ~40 characters' weight per in²
+
+    if not sizes and not grounds:                       # nothing built yet: geometry only
+        theme.set("name", _DECK_THEME_NAME)
+        tpart._blob = _serialize_part(theme)
+        return
+
+    def top(cnt):
+        return sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0]))[0][0] if cnt else None
+
+    def rgb(h):
+        return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+    def mix(a, b, t):
+        return "%02X%02X%02X" % tuple(int(round(x + (y - x) * t)) for x, y in zip(rgb(a), rgb(b)))
+
+    ground = inherited if n_inherit else (top(grounds) or inherited)
+    ink = next((h for h, _ in sorted(inks.items(), key=lambda kv: (-kv[1], kv[0]))
+                if contrast_ratio(h, ground) >= 4.5), None)
+    dark = contrast_ratio(ground, "000000") < contrast_ratio(ground, "FFFFFF")
+    ink = ink or ("F2F2F2" if dark else "111111")
+
+    import colorsys
+    accents, neutrals = [], []
+    for h, _w in sorted(colour_w.items(), key=lambda kv: (-kv[1], kv[0])):
+        if h in (ground, ink):
+            continue
+        _hh, s, v = colorsys.rgb_to_hsv(*[x / 255.0 for x in rgb(h)])
+        pool = accents if (s >= 0.25 and v >= 0.25) else neutrals
+        if all(max(abs(x - y) for x, y in zip(rgb(h), rgb(k))) > 24 for k in accents + neutrals):
+            pool.append(h)
+    accents = (accents + neutrals + [mix(ink, ground, t) for t in (0.35, 0.55, 0.75, 0.2, 0.45, 0.65)])[:6]
+
+    bg1, tx1 = ground, ink
+    bg2, tx2 = mix(ground, ink, 0.08), mix(ink, ground, 0.3)
+    slots = ({"dk1": bg1, "lt1": tx1, "dk2": bg2, "lt2": tx2} if dark
+             else {"dk1": tx1, "lt1": bg1, "dk2": tx2, "lt2": bg2})
+    slots.update({"accent%d" % (i + 1): a for i, a in enumerate(accents)})
+    cs.set("name", _DECK_THEME_NAME)
+    for name, hx in slots.items():
+        el = cs.find(qn("a:" + name))
+        for ch in list(el):
+            el.remove(ch)
+        etree.SubElement(el, qn("a:srgbClr")).set("val", hx)
+
+    fs = theme.find(".//" + qn("a:fontScheme"))
+    fs.set("name", _DECK_THEME_NAME)
+    body_face, body_ea = top(faces), top(eas)
+    for tag, face, ea in (("a:majorFont", top(head_faces) or body_face, top(head_eas) or body_ea),
+                          ("a:minorFont", body_face, body_ea)):
+        fe = fs.find(qn(tag))
+        if face:
+            fe.find(qn("a:latin")).set("typeface", face)
+        if ea:
+            fe.find(qn("a:ea")).set("typeface", ea)
+            for sf in fe.findall(qn("a:font")):
+                if sf.get("script") in ("Hans", "Hant", "Jpan", "Hang"):
+                    sf.set("typeface", ea)
+        if css:
+            fe.find(qn("a:cs")).set("typeface", top(max(css.values(), key=lambda c: sum(c.values()))))
+            for sf in fe.findall(qn("a:font")):
+                scr = {"Arab": "arab", "Hebr": "hebr", "Deva": "deva", "Thai": "thai"}.get(sf.get("script"))
+                if scr in css:
+                    sf.set("typeface", top(css[scr]))
+    theme.set("name", _DECK_THEME_NAME)
+    tpart._blob = _serialize_part(theme)
+
+    cm = mroot.find(qn("p:clrMap"))
+    for k, v in ((("bg1", "dk1"), ("tx1", "lt1"), ("bg2", "dk2"), ("tx2", "lt2")) if dark
+                 else (("bg1", "lt1"), ("tx1", "dk1"), ("bg2", "lt2"), ("tx2", "dk2"))):
+        cm.set(k, v)
+    bg = mroot.find(qn("p:cSld") + "/" + qn("p:bg"))
+    if bg is None or bg.find(qn("p:bgPr")) is None:     # a background painted on the master stays
+        if bg is not None:
+            bg.getparent().remove(bg)
+        mroot.find(qn("p:cSld")).insert(0, parse_xml(
+            '<p:bg %s><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg>' % nsdecls("p", "a")))
+
+    tx = mroot.find(qn("p:txStyles"))
+    body_sz = top(sizes)
+    title_sz = sorted(head_sz)[len(head_sz) // 2] if head_sz else None
+    if title_sz and body_sz:            # a display numeral is no title: keep it 1.25-3x the body
+        title_sz = int(round(min(max(title_sz, body_sz * 1.25), body_sz * 3) / 100.0)) * 100
+    t1 = tx.find(qn("p:titleStyle") + "/" + qn("a:lvl1pPr"))
+    t1.set("algn", top(head_algn) or "l")
+    if title_sz:
+        t1.find(qn("a:defRPr")).set("sz", str(title_sz))
+    t1.find(qn("a:defRPr")).set("b", "1" if head_bold * 2 > len(head_sz) else "0")
+    if body_sz:
+        for i in range(1, 10):
+            lv = tx.find(qn("p:bodyStyle") + "/" + qn("a:lvl%dpPr" % i))
+            if lv is not None and lv.find(qn("a:defRPr")) is not None:
+                f = 1.0 if i == 1 else (0.9 if i == 2 else 0.8)
+                lv.find(qn("a:defRPr")).set("sz", str(int(round(body_sz * f / 100.0)) * 100))
 
 
 def slide_background(slide, color):
@@ -6859,7 +8717,7 @@ def title_bar(slide, title, kicker="", accent=BLUE, title_c=DEEP, w_in=None):
     tsz = fit_text_size([(title, True)], tw, 26 / 72.0 * _LINT_LINE_H * 2 + 0.02, 26,
                         font=disp, min_size=18)
     nlines = measure_lines([(title, True)], tsz, tw, font=disp)
-    lh = tsz / 72.0 * _LINT_LINE_H
+    lh = _title_line_h(title, tsz, _LINT_LINE_H)
     tb = text(slide, 0.55, ty, tw, max(0.7, nlines * lh),
               [[(title, tsz, title_c, True, False, disp)]], space_after=0)  # title gets the DISPLAY face
     if EADISPLAY:                                    # ...and a distinct CJK display face if set
@@ -6886,6 +8744,178 @@ def footer(slide, tag="", page=None, w_in=None, h_in=None):
     if page is not None:
         text(slide, w_in - 1.0, h_in - 0.35, 0.6, 0.3,
              [[(str(page), 9, MUTE, True, False)]], align=PP_ALIGN.RIGHT, space_after=0)
+
+
+HEADLINES = ("header", "hero", "lower_third", "rail", "none")
+
+
+def headline(slide, kind, title, *, kicker="", accent=BLUE, ink=None, image=None, alt=None,
+             size=None, rail_w=0.30, vertical=None, scrim="000000"):
+    """WHERE the page's headline sits — the chassis — drawn, and the body rect left for the content.
+
+        header       the kicker + title + rule of `title_bar()`; body = `content_band()`
+        hero         the headline IS the visual: a statement-sized title (54-96pt, ≤2 lines) set
+                     across the top of the page; body = the band under it
+        lower_third  cinematic: `image=` drawn full-bleed (cover) with a graduated scrim, the title
+                     anchored bottom-left in white; body = the stage above the title
+        rail         the title runs down a left rail (`rail_w` of the width; `vertical=True` sets a
+                     CJK title in vertical columns); body = the area right of the rail
+        none         no visible title — the number or the picture speaks; the title goes to
+                     `a11y_title()` for the outline and screen readers; body = the whole safe area
+
+    Returns the body rect `(x, y, w, h)` — pass it to `skeleton(slide, kind, band=...)`.
+
+    Why: every `skeleton()` divides the band UNDER the title bar, so a deck built only from them
+    varies below the title and nowhere else. Measured on the gallery decks: ~11-13 of every 14
+    interior pages put the same kicker + title in the same top-left spot — the PowerPoint
+    default, however good the content under it. A designer moves the headline itself: makes it
+    the picture, drops it into the photograph, turns it down the side, or leaves it out. Plan
+    which pages do (`plan_rhythm.py` proposes a `headlines:` line) and keep `header` as the
+    deck's home base; the gate measures the planned pages on the built file.
+    """
+    if kind not in HEADLINES:
+        raise ValueError("headline(): unknown kind {!r} — one of: {}".format(kind, ", ".join(HEADLINES)))
+    title = " ".join(str(title or "").split())
+    if not title:
+        raise ValueError("headline(): the title is empty")
+    W, H = _slide_size(slide)
+    ink_c = ink if ink is not None else DEEP
+    disp = DISPLAY or FONT
+    # measure a CJK title in the face it renders in (and lint measures it in): the Latin display
+    # face under-counts its lines, and the body under a wrapped title collides with it
+    mf = (EADISPLAY or EAFONT or disp) if _has_cjk(title) else disp
+    bottom = H - FOOTER_BAND - 0.15
+
+    def _ea(tb):
+        if EADISPLAY:
+            for p in tb.text_frame.paragraphs:
+                for r in p.runs:
+                    _apply_ea(r, EADISPLAY)
+
+    if kind == "header":
+        title_bar(slide, title, kicker, accent=accent, title_c=ink_c)
+        return content_band(slide)
+
+    if kind == "none":
+        a11y_title(slide, title)
+        top = 0.45
+        return (GUTTER, top, W - 2 * GUTTER, bottom - top)
+
+    if kind == "hero":
+        tw = W - 2 * 0.55
+        ty = 0.40
+        if kicker:
+            _tag_chrome(text(slide, 0.55, 0.30, tw, 0.3, [[(kicker.upper(), 11, accent, True, False)]],
+                             space_after=0))
+            ty = 0.62
+        box_h = max(1.2, (H - ty) * 0.42)
+        sz = size or fit_text_size([(title, True)], tw - TEXT_INSET_LR, box_h, 96, font=mf, min_size=54)
+        nl = measure_lines([(title, True)], sz, tw - TEXT_INSET_LR, font=mf)
+        th = nl * _title_line_h(title, sz, _LINT_LINE_H)
+        tb = text(slide, 0.55, ty, tw, th, [[(title, sz, ink_c, True, False, disp)]], space_after=0)
+        _ea(tb)
+        _tag_chrome(tb)
+        return content_band(slide, top=round(ty + th + 0.25, 4))   # the group gap under the title's MEASURED end
+
+    if kind == "lower_third":
+        if image is not None:
+            picture(slide, image, 0, 0, W, H, fit="cover", alt=alt or title)
+            scrim_overlay(slide, 0, H * 0.45, W, H * 0.55, color=scrim,
+                          stops=((0.0, 0.0), (1.0, 0.72)), angle=90.0)
+        tw = W * 0.62
+        sz = size or fit_text_size([(title, True)], tw - TEXT_INSET_LR, 1.6, 54, font=mf, min_size=30)
+        nl = measure_lines([(title, True)], sz, tw - TEXT_INSET_LR, font=mf)
+        th = nl * _title_line_h(title, sz, _LINT_LINE_H)
+        ty = bottom - th - 0.10
+        c = WHITE if image is not None else ink_c
+        if kicker:
+            text(slide, 0.62, ty - 0.36, tw, 0.3, [[(kicker.upper(), 11, c if image is not None else accent,
+                                                     True, False)]], space_after=0)
+        tb = text(slide, 0.62, ty, tw, th, [[(title, sz, c, True, False, disp)]], space_after=0)
+        _ea(tb)
+        top = 0.45
+        return (GUTTER, top, W - 2 * GUTTER, max(0.5, ty - (0.45 if kicker else 0.2) - top))
+
+    # rail
+    if not 0.15 <= rail_w <= 0.45:
+        raise ValueError("headline('rail'): rail_w must be 0.15-0.45 of the width, not {}".format(rail_w))
+    rw = W * rail_w
+    rx, ry, rh = 0.55, 0.45, bottom - 0.45
+    vert = _has_cjk(title) if vertical is None else bool(vertical)
+    if kicker and not vert:
+        text(slide, rx, ry, rw - 0.8, 0.3, [[(kicker.upper(), 11, accent, True, False)]], space_after=0)
+        ry += 0.36
+        rh -= 0.36
+    if vert:
+        vertical_title(slide, rx, ry, rw - 0.8, rh, title, color=ink_c, size=size)
+    else:
+        sz = size or fit_text_size([(title, True)], rw - 0.8 - TEXT_INSET_LR, rh * 0.7, 54, font=mf, min_size=28)
+        tb = text(slide, rx, ry, rw - 0.8, rh * 0.7, [[(title, sz, ink_c, True, False, disp)]], space_after=0)
+        _ea(tb)
+    box(slide, rw - 0.1, 0.45, 0.02, bottom - 0.45, fill=accent)
+    bx = rw + 0.25
+    return (bx, 0.45, W - bx - GUTTER, bottom - 0.45)
+
+
+def vertical_title(slide, x, y, w, h, title, *, color=None, size=None, font=None):
+    """A CJK title set in VERTICAL columns (top to bottom, columns right to left) — `bodyPr vert="eaVert"`.
+
+    The East-Asian display gesture a horizontal deck rarely makes: a spine of large characters down
+    a rail or the edge of a photograph. Latin text has no vertical form — pass a CJK title (Latin
+    words inside it turn on their side, as in print). `size` defaults to the largest that fits the
+    column height. Renders in PowerPoint, Keynote and LibreOffice alike, and `lint_deck` measures
+    it as vertical text."""
+    t = " ".join(str(title or "").split())
+    if not _has_cjk(t):
+        raise ValueError("vertical_title(): {!r} has no CJK — vertical setting is for CJK titles; use a "
+                         "rail headline set horizontally instead".format(t[:40]))
+    n = max(1, len(t))
+    sz = size or max(28.0, min(96.0, h * 72.0 / (n * 1.08), w * 72.0 * 0.9))
+    face = font or EADISPLAY or EAFONT or DISPLAY or FONT
+    tb = text(slide, x, y, w, h, [[(t, sz, color if color is not None else DEEP, True, False, face)]],
+              space_after=0, line_spacing=1.0)
+    tb.text_frame._txBody.bodyPr.set("vert", "eaVert")
+    for p in tb.text_frame.paragraphs:
+        for r in p.runs:
+            _apply_ea(r, face)
+    return tb
+
+
+def display_type(slide, x, y, text_str, *, size, color=None, font=None, bleed=None, align=None):
+    """Type AS IMAGE: one line of oversized display type (120-400pt), allowed to run off the canvas.
+
+    A word or a number set so large it becomes the page's shape — cropped by the trim, behind or
+    beside the content. Different from `big_numeral` (a figure with its label) and `ghost_numeral`
+    (a faint watermark): this is foreground ink at full strength, the poster move.
+
+    The box is sized to the MEASURED line, so lint sees the real extent. If that extent leaves the
+    canvas, `bleed="<why>"` is required and is recorded with `bleed_intent` — an undeclared overrun
+    is still the OFF_CANVAS accident it always was. Keep what must be read (the claim, the number's
+    meaning) fully on the page; only the display word may be cropped. Returns the shape."""
+    t = str(text_str or "").strip()
+    if not t or "\n" in t:
+        raise ValueError("display_type(): one non-empty line of text, please")
+    if size < 72:
+        raise ValueError("display_type(): {}pt is body type — display type starts at 72pt; use text()".format(size))
+    W, H = _slide_size(slide)
+    face = font or DISPLAY or FONT
+    mface = (EADISPLAY or EAFONT or face) if _has_cjk(t) else face
+    tw = _natural_width_in([(t, True)], size, mface) + 0.3
+    th = size / 72.0 * 1.15
+    tb = text(slide, x, y, tw, th, [[(t, size, color if color is not None else DEEP, True, False, face)]],
+              space_after=0, line_spacing=0.9, wrap=False, align=align if align is not None else PP_ALIGN.LEFT)
+    if _has_cjk(t):
+        for p in tb.text_frame.paragraphs:
+            for r in p.runs:
+                _apply_ea(r, EADISPLAY or EAFONT or face)
+    off = x < -0.01 or y < -0.01 or x + tw > W + 0.01 or y + th > H + 0.01
+    if off:
+        if not bleed or not str(bleed).strip():
+            raise ValueError("display_type(): {!r} at {:.0f}pt runs off the canvas ({:.2f}..{:.2f} x "
+                             "{:.2f}..{:.2f} in on a {:.2f}x{:.2f} page) — pass bleed=\"<why the crop is the "
+                             "design>\", or move/shrink it".format(t[:30], size, x, x + tw, y, y + th, W, H))
+        bleed_intent(tb, bleed)
+    return tb
 
 
 def wordmark(text, out_path, *, font=None, color=None, size=180, rule=False, monogram=False, pad=0.12):
@@ -6930,7 +8960,7 @@ def wordmark(text, out_path, *, font=None, color=None, size=180, rule=False, mon
         face = _font_face(chosen) if chosen else None
         if not face or face[0] != fp:                # fp came from a fallback — choose inside it
             face = (fp, _face_index(fp, False, chosen))
-        f = ImageFont.truetype(face[0], int(size), index=face[1])
+        f = ImageFont.truetype(face[0], int(size), index=face[1], layout_engine=ImageFont.Layout.BASIC)
     except Exception:
         f = ImageFont.load_default()
     s = str(text)
@@ -6964,7 +8994,7 @@ def wordmark(text, out_path, *, font=None, color=None, size=180, rule=False, mon
             except (AttributeError, TypeError):
                 dr.rectangle(rect, fill=ink_rgba)
         ch = (s.strip()[:1] or "•").upper()
-        cf = ImageFont.truetype(fp, max(1, int(mono_side * 0.60))) if fp else f
+        cf = ImageFont.truetype(fp, max(1, int(mono_side * 0.60)), layout_engine=ImageFont.Layout.BASIC) if fp else f
         cb = dr.textbbox((0, 0), ch, font=cf)
         dr.text((x + (mono_side - (cb[2] - cb[0])) / 2 - cb[0],
                  my + (mono_side - (cb[3] - cb[1])) / 2 - cb[1]), ch, font=cf, fill=(255, 255, 255, 255))
@@ -7060,22 +9090,33 @@ def org_tree(slide, x, y, w, h, root, *, accent=None, node_h=0.42, gap_y=0.42,
         sx, depth = pos[id(node)]
         nx = x + sx * pitch
         ny = y + depth * (node_h + gap_y)
-        b = box(slide, nx, ny, node_w, node_h, fill=(acc if depth == 0 else WHITE),
-                line=(None if depth == 0 else acc), line_w=1.1, round=True, r=0.08)
+        nfill = acc if depth == 0 else _th("card", WHITE)
+        surf = _skin_card(slide, nx, ny, node_w, node_h, fill=nfill, emphasis=(depth == 0),
+                          legacy=lambda: box(slide, nx, ny, node_w, node_h, fill=nfill,
+                                             line=(None if depth == 0 else acc), line_w=1.1, round=True, r=0.08))
+        # the label reads on what the card skin leaves under it (an outlined or hairline root leaves the ground)
+        if depth == 0 and _skin("card") == "filled":
+            lab_c = _as_rgb(_legible_ink(_as_rgbc(acc)))
+        elif depth == 0:
+            lab_c = _as_rgb(_legible_ink(surf) if surf == _as_rgbc(acc) else _on_surface(_th("ink", DEEP), surf))
+        else:
+            lab_c = _as_rgb(_on_surface(DEEP, surf))
         text(slide, nx, ny, node_w, node_h,
-             [[(label, label_size if depth == 0 else label_size - 1,
-                _as_rgb(_legible_ink(_as_rgbc(acc))) if depth == 0 else _as_rgb(DEEP), depth == 0, False,
-                font or FONT)]],
+             [[(label, _fl(label_size if depth == 0 else label_size - 1), lab_c, depth == 0, False, font or FONT)]],
              align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
         if kids:
             busy = ny + node_h + gap_y / 2
-            box(slide, nx + node_w / 2 - 0.008, ny + node_h, 0.016, gap_y / 2, fill=lc)
+            cx_ = nx + node_w / 2
+            _skin_rule(slide, (cx_, ny + node_h), (cx_, ny + node_h + gap_y / 2), color=lc, width=1.15,
+                       legacy=lambda: box(slide, nx + node_w / 2 - 0.008, ny + node_h, 0.016, gap_y / 2, fill=lc))
             kxs = [x + pos[id(k)][0] * pitch + node_w / 2 for k in kids]
-            box(slide, min(kxs) - 0.008, busy - 0.008, max(kxs) - min(kxs) + 0.016, 0.016, fill=lc)
+            _skin_rule(slide, (min(kxs), busy), (max(kxs), busy), color=lc, width=1.15,
+                       legacy=lambda: box(slide, min(kxs) - 0.008, busy - 0.008, max(kxs) - min(kxs) + 0.016, 0.016,
+                                          fill=lc))
             for k, kx in zip(kids, kxs):
-                box(slide, kx - 0.008, busy, 0.016, gap_y / 2, fill=lc)
+                _skin_rule(slide, (kx, busy), (kx, busy + gap_y / 2), color=lc, width=1.15,
+                           legacy=lambda kx=kx: box(slide, kx - 0.008, busy, 0.016, gap_y / 2, fill=lc))
                 draw(k)
-        return b
     draw(root)
     return y + (depth_max + 1) * (node_h + gap_y) - gap_y
 
@@ -7191,12 +9232,12 @@ def position_map(slide, x, y, w, h, points, *, x_labels=("low", "high"), y_label
     aw, ah = w - 0.1, h - 0.55
     box(slide, ax0, ay0, aw, 0.016, fill=MUTE)
     box(slide, ax0, ay0 - ah, 0.016, ah, fill=MUTE)
-    text(slide, ax0, ay0 + 0.06, 1.8, 0.2, [[(str(x_labels[0]), 9, _as_rgb(MUTE), False, False, font or FONT)]], space_after=0)
+    text(slide, ax0, ay0 + 0.06, 1.8, 0.2, [[(str(x_labels[0]), _fl(9), _as_rgb(MUTE), False, False, font or FONT)]], space_after=0)
     text(slide, ax0 + aw - 1.8, ay0 + 0.06, 1.8, 0.2,
-         [[(str(x_labels[1]), 9, _as_rgb(MUTE), False, False, font or FONT)]],
+         [[(str(x_labels[1]), _fl(9), _as_rgb(MUTE), False, False, font or FONT)]],
          align=PP_ALIGN.RIGHT, space_after=0)
-    text(slide, ax0 + 0.06, ay0 - 0.24, 1.8, 0.2, [[(str(y_labels[0]), 9, _as_rgb(MUTE), False, False, font or FONT)]], space_after=0)
-    text(slide, ax0 + 0.06, ay0 - ah, 1.8, 0.2, [[(str(y_labels[1]), 9, _as_rgb(MUTE), False, False, font or FONT)]], space_after=0)
+    text(slide, ax0 + 0.06, ay0 - 0.24, 1.8, 0.2, [[(str(y_labels[0]), _fl(9), _as_rgb(MUTE), False, False, font or FONT)]], space_after=0)
+    text(slide, ax0 + 0.06, ay0 - ah, 1.8, 0.2, [[(str(y_labels[1]), _fl(9), _as_rgb(MUTE), False, False, font or FONT)]], space_after=0)
     placed = []                                          # label rects for greedy collision nudge
     lab_w, lab_h = 1.35, 0.21
     # the HERO's label claims its spot first — greedy order otherwise lets a neighbour push the
@@ -7207,14 +9248,14 @@ def position_map(slide, x, y, w, h, points, *, x_labels=("low", "high"), y_label
     for i in order:
         p = points[i]
         name, xv, yv = str(p[0]), float(p[1]), float(p[2])
-        hue = _as_rgb(p[3]) if len(p) > 3 else (acc if (highlight is None or i == highlight) else RGBColor(0x9A, 0xA1, 0xAE))
+        hue = _as_rgb(p[3]) if len(p) > 3 else (acc if (highlight is None or i == highlight) else _th("axis", RGBColor(0x9A, 0xA1, 0xAE)))
         fx = 0.08 + 0.84 * (xv - x0v) / xsp
         fy = 0.08 + 0.84 * (yv - y0v) / ysp
         cx = ax0 + fx * aw
         cy = ay0 - fy * ah
         d = _flat(slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(cx - dot / 2), Inches(cy - dot / 2),
                                          Inches(dot), Inches(dot)))
-        d.fill.solid(); d.fill.fore_color.rgb = hue; d.line.color.rgb = _as_rgb(WHITE); d.line.width = Pt(1.0)
+        d.fill.solid(); d.fill.fore_color.rgb = hue; d.line.color.rgb = _as_rgb(_th("card", WHITE)); d.line.width = Pt(1.0)
         d.shadow.inherit = False
         lx = cx + dot / 2 + 0.05
         al = PP_ALIGN.LEFT
@@ -7446,7 +9487,7 @@ def small_multiples(slide, x, y, w, h, panels, *, categories=None, cols=None, ki
         raise ValueError(f"small_multiples(): {n} panels don't fit {w:.1f}x{h:.1f}in — "
                          f"panel would be {pw:.2f}x{ph:.2f}in (need >=1.2x0.8); enlarge or cut panels")
     acc = _as_rgb(accent) if accent is not None else _as_rgb(MAGENTA)
-    mut = RGBColor(0xB8, 0xBE, 0xCC)
+    mut = _th("axis", RGBColor(0xB8, 0xBE, 0xCC))
     lo = min(float(v) for _, vals in panels for v in vals)
     hi = max(float(v) for _, vals in panels for v in vals)
     lo = min(0.0, lo)                                          # honest magnitude: include zero
@@ -7478,6 +9519,8 @@ def small_multiples(slide, x, y, w, h, panels, *, categories=None, cols=None, ki
 
 
 A11Y_TITLE_TAG = "deckkit-a11ytitle"
+# A label a diagram repeats BY ITS STRUCTURE (a Transformer's two "Add & Norm" blocks): DUPLICATE_TEXT skips it.
+REPEAT_TAG = "deckkit-repeat"
 
 
 def a11y_title(slide, text, *, ea=None):
@@ -8245,7 +10288,7 @@ def alt_text(shape, description):
 
 # ════════════════════════════════════════════════════════════════════════════════════════
 # Design-pattern components mined from professional sample decks (ppt-master gallery).
-# See references/design-gallery.md + semantic-color-contract.md for when/why.
+# See references/design-gallery.md + design-intelligence-addendum.md §6.1 for when/why.
 # ════════════════════════════════════════════════════════════════════════════════════════
 
 def _blend(c, other, t):
@@ -8664,18 +10707,29 @@ def step_list(slide, x, y, w, items, *, orientation="vertical", accent=None, ink
         if numeral_style == "cjk": return cjk_numeral(i + 1)
         if numeral_style == "pad2": return f"{i + 1:02d}"
         return str(i + 1)
+    def nrun(i, size, tc):                     # the numeral run; a number skin adds its face, else the run is unchanged
+        f = _skin_number_face(numr(i), None)
+        return (numr(i), size, tc, True, False) + ((f,) if f else ())
     if orientation == "horizontal":
         n = len(items); g = gap if gap is not None else 0.3
         cw = (w - g * (n - 1)) / n
         for i, (title, body) in enumerate(items):
             cx = x + i * (cw + g); on = (active_idx == i)
             d = 0.5
-            box(slide, cx + cw / 2 - d / 2, y, d, d, fill=acc if on else WHITE,
-                line=None if on else acc, line_w=1.4, round=True, r=d / 2)
-            tc = (_legible_ink(acc)) if on else acc
-            text(slide, cx + cw / 2 - d / 2, y, d, d, [[(numr(i), 15, tc, True, False)]],
-                 align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
-            if i: connector(slide, (cx - g + 0.02, y + d / 2), (cx - 0.02, y + d / 2), color=_blend(acc, WHITE, 0.4))
+            def _disc(cx=cx, on=on, i=i):
+                box(slide, cx + cw / 2 - d / 2, y, d, d, fill=acc if on else _th("card", WHITE),
+                    line=None if on else acc, line_w=1.4, round=True, r=d / 2)
+                tc = (_legible_ink(acc)) if on else _on_surface(acc, _th("card", WHITE))
+                text(slide, cx + cw / 2 - d / 2, y, d, d, [[nrun(i, 15, tc)]],
+                     align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
+            _skin_marker(slide, cx + cw / 2, y + d / 2, d, numr(i),
+                         fill=acc if (on or active_idx is None) else _th("axis", MUTE), ink=_legible_ink(acc),
+                         size=15, face=_skin_number_face(numr(i), None), legacy=_disc, active=(on or active_idx is None))
+            if i:
+                p0, p1 = (cx - g + 0.02, y + d / 2), (cx - 0.02, y + d / 2)
+                lc = _blend(acc, _th("card", WHITE), 0.4)
+                _skin_rule(slide, p0, p1, color=lc, width=1.0, arrow=True,
+                           legacy=lambda p0=p0, p1=p1, lc=lc: connector(slide, p0, p1, color=lc))
             text(slide, cx, y + d + 0.12, cw, 0.34, [[(title, 13, ic, True, False)]], align=PP_ALIGN.CENTER, space_after=0)
             if body:
                 text(slide, cx, y + d + 0.46, cw, 0.5, [[(body, 11, bc, False, False)]], align=PP_ALIGN.CENTER, space_after=0)
@@ -8686,10 +10740,13 @@ def step_list(slide, x, y, w, items, *, orientation="vertical", accent=None, ink
     for i, (title, body) in enumerate(items):
         d = 0.42; on = (active_idx == i)
         solid = on or active_idx is None      # inactive discs mirror the horizontal branch: outlined, not solid
-        box(slide, x, cy, d, d, fill=acc if solid else WHITE,
-            line=None if solid else acc, line_w=1.4, round=True, r=d / 2)
-        tc = _legible_ink(acc) if solid else acc
-        text(slide, x, cy, d, d, [[(numr(i), 14, tc, True, False)]], align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
+        def _disc(cy=cy, solid=solid, i=i):
+            box(slide, x, cy, d, d, fill=acc if solid else _th("card", WHITE),
+                line=None if solid else acc, line_w=1.4, round=True, r=d / 2)
+            tc = _legible_ink(acc) if solid else _on_surface(acc, _th("card", WHITE))
+            text(slide, x, cy, d, d, [[nrun(i, 14, tc)]], align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
+        _skin_marker(slide, x + d / 2, cy + d / 2, d, numr(i), fill=acc if solid else _th("axis", MUTE),
+                     ink=_legible_ink(acc), size=14, face=_skin_number_face(numr(i), None), legacy=_disc, active=solid)
         text(slide, x + d + 0.18, cy - 0.02, w - d - 0.18, 0.32, [[(title, 14.5, ic, True, False)]], space_after=0)
         bh = 0.3
         if body:
@@ -8720,7 +10777,7 @@ def consort_flow(slide, x, y, w, h, stages, *, accent=None, ink=None, mute=None,
     acc = accent if accent is not None else MAGENTA
     ic = ink if ink is not None else DEEP
     mc = mute if mute is not None else MUTE
-    fl = fill if fill is not None else LIGHT
+    fl = fill if fill is not None else _th("card", LIGHT)
     ex = excl_fill if excl_fill is not None else TINT
     if not stages:
         raise ValueError("consort_flow needs at least one stage")
@@ -8763,8 +10820,8 @@ def consort_flow(slide, x, y, w, h, stages, *, accent=None, ink=None, mute=None,
         by = y + i * (bh + gap)
         box(slide, x, by, bw, bh, fill=fl, line=None, round=True)
         text(slide, x + 0.16, by, bw - 0.32, bh,
-             [[(label, size, ic, True, False, font or FONT)],
-              [("n = %s%s" % (f"{n:,}", (" " + unit) if unit else ""), size, ic, False, False,
+             [[(label, size, _on_surface(ic, fl), True, False, font or FONT)],
+              [("n = %s%s" % (f"{n:,}", (" " + unit) if unit else ""), size, _on_surface(ic, fl), False, False,
                 font or FONT)]],
              align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=1)
         if i == nst - 1:
@@ -8775,12 +10832,20 @@ def consort_flow(slide, x, y, w, h, stages, *, accent=None, ink=None, mute=None,
             lost = sum(k for _r, k in excl)
             rows = [("Excluded  n = %s" % f"{lost:,}", label_size,
                      _ink_reaching(acc, ex, _text_floor(label_size, True)), True, False, font or FONT)]
+            rc = _ink_reaching(mc, ex, _text_floor(label_size - 0.5, False))   # the reasons are small text too
+            paras = [[rows[0]]] + [[("  %s  (%s)" % (r, f"{k:,}"), _fl(label_size - 0.5), rc, False,
+                                     False, font or FONT)] for r, k in excl]
+            # as tall as its reasons once they wrap (a fixed 0.20in a line ran them past the box in a narrow rect,
+            # and with wider faces); never shorter than before, so a box whose reasons fit is drawn as it was
+            text_h = sum(measure_text([(run[0], run[3]) for run in para], ex_w - 0.28 - 2 * TEXT_INSET_LR,
+                                      para[0][1], font=font or FONT, line_h_factor=_LINT_LINE_H, line_spacing=1.04)
+                         for para in paras)
+            one_line = sum(para[0][1] / 72.0 * _LINT_LINE_H * 1.04 for para in paras)
             eh = 0.30 + 0.20 * len(excl)
+            if text_h > one_line + 0.01:                 # a reason wrapped: the frame's margins + a card's padding
+                eh = max(eh, text_h + 0.10 + 0.14)
             ey = ay + gap / 2 - eh / 2
             box(slide, ex_x, ey, ex_w, eh, fill=ex, line=None, round=True)
-            rc = _ink_reaching(mc, ex, _text_floor(label_size - 0.5, False))   # the reasons are small text too
-            paras = [[rows[0]]] + [[("  %s  (%s)" % (r, f"{k:,}"), label_size - 0.5, rc, False,
-                                     False, font or FONT)] for r, k in excl]
             text(slide, ex_x + 0.14, ey, ex_w - 0.28, eh, paras, space_after=0, line_spacing=1.04)
             connector(slide, (x + bw / 2, ay + gap / 2), (ex_x, ey + eh / 2), color=mc)
     return y + h
@@ -8867,7 +10932,7 @@ def _as_rgbc(c):
 def tint(color, frac=0.12, base=None):
     """Mix `color` toward `base` (default white) — the pastel TINT behind icon chips, delta
     pills, and conclusion strips (an accent at ~10-16% reads as a soft branded surface)."""
-    b = _as_rgb(base) if base is not None else (0xFF, 0xFF, 0xFF)
+    b = _as_rgb(base) if base is not None else _as_rgb(_th("card", WHITE))   # the language's card, else white
     c = _as_rgb(color)
     return RGBColor(int(c[0] * frac + b[0] * (1 - frac)),
                     int(c[1] * frac + b[1] * (1 - frac)),
@@ -9114,13 +11179,13 @@ def dumbbell_board(slide, x, y, w, rows, *, row_h=0.52, label_w=None, accent=Non
     signal — the number and the ▾ carry it too). `label_w` defaults to the MEASURED widest row
     label (capped), so short metric names don't strand a huge empty gutter — pass it for very long
     names. Budget ~0.52in/row + margins; keep w ≥ ~8 so value labels clear. Returns the bottom y."""
-    acc = accent if accent is not None else RGBColor(0x4C, 0xC3, 0x8A)
+    acc = accent if accent is not None else _th("highlight", RGBColor(0x4C, 0xC3, 0x8A))
     bc = before_c if before_c is not None else MUTE
-    tc = track_c if track_c is not None else RGBColor(0xE3, 0xE6, 0xEC)
+    tc = track_c if track_c is not None else _th("track", RGBColor(0xE3, 0xE6, 0xEC))
     ic_ = ink if ink is not None else DEEP
     mc = mute if mute is not None else MUTE
     reg = set(regress or ())
-    acc_text = _darken_to(acc, WHITE)                  # the accent VALUE label darkened to stay legible
+    acc_text = _darken_to(acc, WHITE) if not THEME else _ink_reaching(acc, _th("card", WHITE))                  # the accent VALUE label darkened to stay legible
     #                                                    on white (the bright dot/connector keep `acc`)
     if label_w is not None:
         lw = label_w
@@ -9150,13 +11215,14 @@ def dumbbell_board(slide, x, y, w, rows, *, row_h=0.52, label_w=None, accent=Non
         x0, x1 = X(v0), X(v1)
         if threshold and threshold[0] == i:
             xk = X(threshold[1])
-            box(slide, xk, ry - 0.10, 0.014, 0.5, fill=RGBColor(0x9A, 0xA5, 0x96))
+            box(slide, xk, ry - 0.10, 0.014, 0.5, fill=_th("axis", RGBColor(0x9A, 0xA5, 0x96)))
             if len(threshold) > 2 and threshold[2]:
                 text(slide, xk + 0.06, ry + 0.20, 0.7, 0.22,
                      [[(str(threshold[2]), sub_size, mc, False, False, font)]], space_after=0)
         is_reg = i in reg                              # a regressed row: risk red + ▾, never the accent
-        row_acc = _BAD_D if is_reg else acc            # dot + connector (bright graphic)
-        val_acc = _BAD_D if is_reg else acc_text       # value TEXT (legible on white)
+        # the risk red on a language's ground: 3:1 for the dot and connector, 4.5:1 for the value (unchanged on white)
+        row_acc = _on_surface(_BAD_D, _th("ground", WHITE), 3.0) if is_reg else acc
+        val_acc = _on_surface(_BAD_D, _th("ground", WHITE)) if is_reg else acc_text
         connector(slide, (x0, ry + 0.15), (x1, ry + 0.15), color=row_acc, width=2.2, arrow=True)
         box(slide, x0 - 0.05, ry + 0.10, 0.10, 0.10, fill=bc, round=True, r=0.05)
         box(slide, x1 - 0.06, ry + 0.09, 0.12, 0.12, fill=row_acc, round=True, r=0.06)
@@ -9234,6 +11300,165 @@ def concept_equation(slide, x, y, w, h, terms, *, op="=", accent=None, ink=None,
     return y + h
 
 
+def _card_label(slide, x, y, w, h, label, size, color, *, bold=True, align=PP_ALIGN.CENTER, font=None, min_size=10):
+    """One line of text centred in a small card with the interior padding the TEXT PADDING lint asks for: the
+    frame is inset from the card's top and bottom, and the size shrinks until the line fits inside it."""
+    inset = min(0.09, h * 0.18)
+    sz = fit_text_size([(label, bold)], w, h - 2 * inset - 0.1, size, font=font, min_size=min_size)
+    run = (label, sz, color, bold, False, font) if font else (label, sz, color, bold, False)
+    return text(slide, x, y + inset, w, h - 2 * inset, [[run]], align=align, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
+
+
+def check_question(slide, x, y, w, h, question, options, *, answer=None, why=None, build=None,
+                   label="Check", accent=None, ink=None, cols=None, size=22):
+    """A CHECK FOR UNDERSTANDING — the learner chooses, then the answer is revealed. Teaching and
+    training decks need one every few content slides (`purposes.py --brief teaching`); 'Any
+    questions?' is not one. Give every check in a deck this one look, so the room learns that this
+    shape means 'your turn'.
+
+    `options` are 2–4 short strings, lettered A–D. `answer` is the index of the right one and `why`
+    one line on why it is right (and the tempting wrong one wrong). Pass `build=anim.Build(slide)`
+    on a presented deck and the answer layer — the right option marked, the explanation — appears
+    on the next click (call `build.apply()` after the slide's last step); with no build it is drawn
+    straight away, which is what a self-read deck or a handout wants. `cols` 1 or 2 (default: 2 for
+    four options on a wide block, else 1). `label` is the kicker ('Check', 'Quick quiz', '想一想').
+    Returns the block's bottom y.
+
+        b = anim.Build(s)
+        dk.check_question(s, 0.7, 1.0, 8.6, 3.9, "Which change doubles the pressure?",
+                          ["Halve the volume", "Double the volume", "Halve the temperature"],
+                          answer=0, why="P·V is constant at fixed T, so halving V doubles P.", build=b)
+        b.apply()
+    """
+    opts = [str(o) for o in options]
+    if not 2 <= len(opts) <= 4:
+        raise ValueError("check_question(): give 2–4 options (got {}) — a check is a choice, not a list".format(len(opts)))
+    if answer is not None and not (isinstance(answer, int) and 0 <= answer < len(opts)):
+        raise ValueError("check_question(): answer is the 0-based index of the right option (got {!r})".format(answer))
+    acc = accent if accent is not None else MAGENTA
+    ic = ink if ink is not None else DEEP
+    ncol = cols or (2 if len(opts) == 4 and w >= 7.0 else 1)
+    # kicker pill + the question
+    kw_ = min(3.0, 0.4 + (0.13 if label.isascii() else 0.2) * len(label))
+    box(slide, x, y, kw_, 0.5, fill=acc, round=True, r=0.25)
+    _card_label(slide, x, y, kw_, 0.5, label.upper() if label.isascii() else label, 13, on(acc))
+    qcap = h * 0.32                       # the question takes what it needs (≤ ~a third); the options get the rest
+    qsize = fit_text_size([(question, True)], w, qcap, size, font=DISPLAY or FONT, min_size=14)
+    qh = min(qcap, measure_text([(question, True)], w, qsize, font=DISPLAY or FONT) + 0.08)
+    text(slide, x, y + 0.62, w, qh, [[(question, qsize, ic, True, False, DISPLAY or FONT)]], space_after=0)
+    # option cards, lettered
+    # the explanation is READ by the room: size its band to the text at 16pt rather than shrinking the type
+    # into a fixed band (measured: a 30-character why fell to ~11pt, below the projection floor)
+    reveal_h = max(0.72, measure_text([(why, False)], w - 0.4, 16) + 0.36) if why else 0.0
+    oy = y + 0.62 + qh + 0.18
+    rows = (len(opts) + ncol - 1) // ncol
+    gap = 0.16
+    oh = max(0.5, min(0.95, (y + h - reveal_h - oy - gap * (rows - 1) - (0.14 if why else 0)) / rows))
+    ow = (w - gap * (ncol - 1)) / ncol
+    card_fill = _blend(acc, WHITE, 0.88)
+    cards = []
+    for i, o in enumerate(opts):
+        cx, cy = x + (i % ncol) * (ow + gap), oy + (i // ncol) * (oh + gap)
+        box(slide, cx, cy, ow, oh, fill=card_fill, round=True, r=min(0.14, oh / 3))
+        d = min(0.44, oh - 0.16)
+        box(slide, cx + 0.14, cy + (oh - d) / 2, d, d, fill=acc, round=True, r=d / 2)
+        text(slide, cx + 0.14, cy + (oh - d) / 2, d, d, [[("ABCD"[i], 15, on(acc), True, False)]],
+             align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
+        tx = cx + 0.14 + d + 0.14
+        _card_label(slide, tx, cy, cx + ow - 0.14 - tx - (0.5 if i == answer else 0), oh, o, 20, on(card_fill),
+                    bold=False, align=PP_ALIGN.LEFT, min_size=12)
+        cards.append((cx, cy, ow, oh))
+    bottom = oy + rows * oh + gap * (rows - 1)
+    if answer is None:
+        return bottom
+
+    def _reveal():
+        cx, cy, cw, ch = cards[answer]
+        box(slide, cx - 0.04, cy - 0.04, cw + 0.08, ch + 0.08, fill=None, line=acc, line_w=3.0, round=True,
+            r=min(0.17, ch / 3 + 0.04))
+        t = min(0.34, ch * 0.5)
+        box(slide, cx + cw - t - 0.1, cy + (ch - t) / 2, t, t, fill=acc, round=True, r=t / 2)
+        text(slide, cx + cw - t - 0.1, cy + (ch - t) / 2, t, t, [[("✓", 12, on(acc), True, False)]],
+             align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
+        if why:
+            wy = bottom + 0.14
+            band = _blend(acc, WHITE, 0.72)
+            box(slide, x, wy, w, reveal_h, fill=band, round=True, r=0.12)
+            _card_label(slide, x + 0.2, wy, w - 0.4, reveal_h, why, 16, on(band), bold=False,
+                        align=PP_ALIGN.LEFT, min_size=14)
+
+    if build is not None:
+        with build.step():
+            _reveal()
+    else:
+        _reveal()
+    return bottom + (0.14 + reveal_h if why else 0)
+
+
+_PROMPT_KINDS = {
+    "think-pair-share": ("Think · Pair · Share", ("Think alone", "Pair up", "Share")),
+    "try": ("Your turn", ()),
+    "discuss": ("Discuss", ()),
+    "predict": ("Predict first", ()),
+}
+
+
+def prompt_card(slide, x, y, w, h, prompt, *, kind="try", label=None, steps=None, minutes=None,
+                icon_png=None, accent=None, ink=None, size=24):
+    """An ACTIVITY prompt — the moment a lesson or training hands the room something to do:
+    `kind` 'try' (a problem to work), 'predict' (commit to an answer before the reveal), 'discuss',
+    or 'think-pair-share' (think alone → pair → share; its three steps are drawn as a numbered row).
+    `steps` overrides those step labels (any language), `label` the kicker, `minutes` adds a time
+    chip, `icon_png` (an icons.icon_png raster) anchors it visually. A filled accent panel, so it
+    reads as a different KIND of slide from the content around it. Returns the bottom y.
+
+        dk.prompt_card(s, 0.7, 1.2, 8.6, 3.0, "Where in your home is energy wasted as heat?",
+                       kind="think-pair-share", minutes=3)
+    """
+    if kind not in _PROMPT_KINDS:
+        raise ValueError("prompt_card(): kind is one of {}".format(", ".join(_PROMPT_KINDS)))
+    acc = accent if accent is not None else MAGENTA
+    kick, default_steps = _PROMPT_KINDS[kind]
+    steps = tuple(steps) if steps is not None else default_steps
+    ink_ = ink if ink is not None else on(acc)
+    box(slide, x, y, w, h, fill=acc, round=True, r=0.18)
+    pad = 0.36
+    ix = x + pad
+    if icon_png:
+        isz = min(0.9, h * 0.32)
+        icon(slide, icon_png, ix, y + pad, isz)
+        ix += isz + 0.24
+    head = label or kick
+    text(slide, ix, y + pad - 0.04, x + w - pad - ix - (1.3 if minutes else 0), 0.36,
+         [[(head.upper() if head.isascii() else head, 15, ink_, True, False)]], space_after=0)
+    if minutes:
+        cw = 1.15
+        chip_fill = _blend(acc, WHITE, 0.82)
+        box(slide, x + w - pad - cw, y + pad - 0.1, cw, 0.5, fill=chip_fill, round=True, r=0.25)
+        _card_label(slide, x + w - pad - cw, y + pad - 0.1, cw, 0.5, "{} min".format(minutes), 13, on(chip_fill))
+    sh = 0.56 if steps else 0.0
+    ph = h - (y + pad + 0.48 - y) - pad - (sh + 0.16 if steps else 0)
+    if ph < 0.5:                         # the prompt needs room for at least one line of type
+        need = h - ph + 0.5
+        raise ValueError("prompt_card(): h={:.2f}in leaves no room for the prompt — give it at least {:.2f}in "
+                         "({}the kicker row and the padding take the rest)".format(
+                             h, need, "the step row, " if steps else ""))
+    psz = fit_text_size([(prompt, True)], w - 2 * pad, ph, size, font=DISPLAY or FONT, min_size=14)
+    text(slide, x + pad, y + pad + 0.48, w - 2 * pad, ph, [[(prompt, psz, ink_, True, False, DISPLAY or FONT)]],
+         anchor=MSO_ANCHOR.MIDDLE, space_after=0)
+    if steps:
+        sy = y + h - pad - sh
+        n = len(steps)
+        g = 0.14
+        sw = (w - 2 * pad - g * (n - 1)) / n
+        sfill = _blend(acc, WHITE, 0.82)
+        for i, st in enumerate(steps):
+            sx = x + pad + i * (sw + g)
+            box(slide, sx, sy, sw, sh, fill=sfill, round=True, r=0.12)
+            _card_label(slide, sx, sy, sw, sh, "{}  {}".format(i + 1, st), 15, on(sfill))
+    return y + h
+
+
 def cta_button(slide, x, y, w, h, label, *, variant="primary", accent=None, tcolor=None,
                arrow=True, mono=False, bg=None):
     """A call-to-action button: filled `variant='primary'` (accent fill) or `variant='secondary'`
@@ -9287,7 +11512,7 @@ def corner_tab(slide, card_x, card_y, card_w, label, *, fill=None, tcolor=None, 
     bx = card_x + card_w / 2 - w / 2
     ty = card_y - h            # bottom edge meets the card top — attached, not overlapping
     box(slide, bx, ty, w, h, fill=f, round=True, r=h / 2)
-    text(slide, bx, ty, w, h, [[(label.upper(), 9.5, tc, True, False)]],
+    text(slide, bx, ty, w, h, [[(label.upper(), _fl(9.5), tc, True, False)]],
          align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
 
 
@@ -9440,7 +11665,7 @@ def unit_grid(slide, x, y, w, h, total, unit_label, *, filled=None, cols=None, g
         ncol, nrow, cell = min(near, key=_rank)
     gap = cell * gap_frac
     fc = fill if fill is not None else ACCENTS[0]
-    ec = empty if empty is not None else "D9D5CE"
+    ec = empty if empty is not None else _th("track", "D9D5CE")
     for k in range(total):
         r, c = divmod(k, ncol)
         on = True if filled is None else (k < filled)
@@ -9476,7 +11701,7 @@ def segmented_bar(slide, x, y, w, h, parts, *, labels=None, accents=None, show_p
         if show_pct and seg > 0.5:
             tc = _legible_ink(cols[i])
             lab = (name + " " if name else "") + pct
-            lsz = fit_text_size([(lab, True)], seg - 0.1, h - 0.04, 10.5, min_size=7)   # shrink to fit
+            lsz = fit_text_size([(lab, True)], seg - 0.1, h - 0.04, 10.5, min_size=_fl(7))   # shrink to fit
             text(slide, cx, y, seg, h, [[(lab, lsz, tc, True, False)]], align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
         elif show_pct:
             dropped.append((cols[i], name if name else pct, pct if name else ""))
@@ -9620,9 +11845,10 @@ def meter_bar(slide, x, y, w, frac, *, label=None, value=None, value_unit=None,
     it, and if the footprint would leave the canvas the BAR shortens (with a printed note) —
     a fitting call is unchanged; an impossible one raises. Returns the bar's BOTTOM y."""
     acc = accent if accent is not None else BLUE
-    tr = track if track is not None else RGBColor(0xE6, 0xE9, 0xEE)
+    tr = track if track is not None else _th("track", RGBColor(0xE6, 0xE9, 0xEE))
     vink = ink if ink is not None else DEEP
     lc = label_c if label_c is not None else MUTE
+    vface = _skin_number_face(value, value_font or font) if value is not None else (value_font or font)
     f = max(0.0, min(1.0, frac))
     # BY-CONSTRUCTION canvas guard (the recurring OFF_CANVAS bug this kills: a right-side value
     # label pushed past the slide edge by the roomy default value_w). Measure the value's REAL
@@ -9633,7 +11859,7 @@ def meter_bar(slide, x, y, w, frac, *, label=None, value=None, value_unit=None,
         vruns = [(str(value), True)]
         if value_unit:
             vruns.append((" " + str(value_unit), True))
-        natural = _natural_width_in(vruns, value_size, value_font or font) + 0.10
+        natural = _natural_width_in(vruns, value_size, vface) + 0.10
         vw = min(value_w, max(0.45, natural))
         sw, _sh = _slide_size(slide)
         overhang = (x + w + value_pad + vw) - (sw - 0.06)   # worst case: value_pos="right"
@@ -9647,7 +11873,8 @@ def meter_bar(slide, x, y, w, frac, *, label=None, value=None, value_unit=None,
     if label:
         text(slide, x, y, w, gap_above, [[(str(label), label_size, lc, False, False, font)]],
              anchor=MSO_ANCHOR.BOTTOM, space_after=0)
-    box(slide, x, yt, w, h, fill=tr, round=True, r=h / 2)
+    _skin_rule(slide, (x, yt + h / 2), (x + w, yt + h / 2), color=tr, width=max(1.0, h * 72 * 0.35),
+               legacy=lambda: box(slide, x, yt, w, h, fill=tr, round=True, r=h / 2))
     if f > 0:
         # FIDELITY over the pill. The fill used to be floored at `h` so a rounded cap never
         # degenerated — which silently overstated every small fraction: measured, frac=0.01 on a
@@ -9656,12 +11883,14 @@ def meter_bar(slide, x, y, w, frac, *, label=None, value=None, value_unit=None,
         # override. Draw the true width and shrink the corner radius to match; a thin sliver ends
         # up effectively square, which is correct — a 1% mark SHOULD look like a 1% mark.
         fw = w * f
-        box(slide, x, yt, fw, h, fill=acc, round=True, r=min(h, fw) / 2)
+        fb = box(slide, x, yt, fw, h, fill=acc, round=True, r=min(h, fw) / 2)
+        if _skin("rule") != "solid":                    # a line-skin track runs through the bar, by design
+            overlap_intent(fb, "the meter's value bar rides on its track line")
     if value is not None:
         vx = (x + w + value_pad) if value_pos == "right" else (x + w * f + value_pad)
-        runs = [(str(value), value_size, vink, True, False, value_font or font)]
+        runs = [(str(value), value_size, vink, True, False, vface)]
         if value_unit:
-            runs.append((" " + str(value_unit), unit_size, lc, True, False, value_font or font))
+            runs.append((" " + str(value_unit), unit_size, lc, True, False, vface))
         # value box shares the bar's y/h with MIDDLE anchor → text on the bar's centerline
         tbv = text(slide, vx, yt, vw, h, [runs], anchor=MSO_ANCHOR.MIDDLE, space_after=0)
         tbv.text_frame.word_wrap = False           # a value never wraps mid-number
@@ -10172,6 +12401,65 @@ def _cjk_face_faults(prs):
     return out
 
 
+# A Chinese face by name: GB/SC/TC/HK/CN/TW in the family name, or a Chinese family.
+_ZH_FACE = re.compile(r"\b(gb|sc|tc|hk|cn|tw)\b|yahei|simsun|simhei|simkai|kaiti|fangsong|dengxian|pingfang|songti|"
+                      r"heiti|stheiti|stsong|stkaiti|lisong|lihei|lantinghei|yuanti|wenquanyi|lxgw", re.I)
+_KANA = re.compile("[\u3040-\u30ff\u31f0-\u31ff]")
+
+
+def _ja_face_faults(prs):
+    """Japanese runs (they carry kana) that render in a CHINESE face.
+
+    A Chinese face such as Hiragino Sans GB has kana, so nothing falls back and no other check fires —
+    but its kana sit low and small and its kanji take Chinese shapes, and a Japanese reader sees a
+    Chinese font (measured 2026-12-04 on a rendered title, Hiragino Sans vs Hiragino Sans GB). One
+    warning per slide, with the Japanese face for this platform."""
+    out = []
+    for n, slide in enumerate(prs.slides, 1):
+        hit = []
+        for el in slide.shapes._spTree.iter(qn("a:r"), qn("a:fld")):
+            t = el.find(qn("a:t"))
+            if t is None or not _KANA.search(t.text or ""):
+                continue
+            face = _inherited_ea(el)
+            if face and _ZH_FACE.search(face):
+                hit.append((face, (t.text or "").strip()[:12]))
+        if hit:
+            reg = "serif" if _serif_face(hit[0][0]) else "sans"
+            out.append((n, "WARN", "JA_IN_CHINESE_FACE",
+                        "{} Japanese run(s) render in {!r}, a Chinese face (e.g. {!r}) — its kana sit low and its "
+                        "kanji take Chinese shapes. Set a Japanese face before building: deckkit.EAFONT = {!r} "
+                        "({} on Windows, {} on Linux)".format(
+                            len(hit), hit[0][0], hit[0][1], EA_FACES["kana"][reg]["mac"],
+                            EA_FACES["kana"][reg]["win"], EA_LINUX["kana"])))
+    return out
+
+
+def _cs_font_faults(prs):
+    """Arabic / Hebrew / Devanagari / Thai runs that name no complex-script face.
+
+    Nothing else sees them: they are not CJK, and the Latin face has no such glyphs, so the renderer picks a
+    fallback per machine — measured 2026-12-04, a Hindi deck's bold title and regular body came out in two different
+    Devanagari designs. One warning per slide, naming the face for the script."""
+    out = []
+    for n, slide in enumerate(prs.slides, 1):
+        hit = []
+        for el in slide.shapes._spTree.iter(qn("a:r"), qn("a:fld")):
+            t = el.find(qn("a:t"))
+            scr = cs_script_of(t.text if t is not None else "")
+            if scr and not _inherited_cs(el):
+                hit.append((scr, (t.text or "").strip()[:12]))
+        if hit:
+            scr = max(set(h[0] for h in hit), key=[h[0] for h in hit].count)
+            out.append((n, "WARN", "CS_NO_FONT",
+                        "{} {} run(s) name no complex-script font (e.g. {!r}) — each machine picks its own fallback, "
+                        "so bold and regular can come out in different designs. Set it before building: "
+                        "deckkit.CSFONT = {!r} ({} on Windows, {} on Linux)".format(
+                            len(hit), _CS_NAMES[scr], hit[0][1], CS_FACES[scr]["mac"], CS_FACES[scr]["win"],
+                            CS_LINUX[scr])))
+    return out
+
+
 def _motif_faults(prs):
     """What the deck's own signature device is doing — countable only because motifs are TAGGED.
 
@@ -10269,7 +12557,10 @@ def _motif_faults(prs):
                         if r_.font.size is not None:
                             sz = max(sz, r_.font.size.pt)
                 texts2.append((bb, sz))
-            elif not _is_text(sh) and bb[2] * bb[3] < W2 * H2 * 0.55:
+            elif not _is_text(sh) and bb[2] * bb[3] < W2 * H2 * 0.55 \
+                    and ":camera crop" not in str(sh.name or ""):
+                # (a part of a scene.World drawing — the windows of a tower, the trees of a park — is
+                # read as part of the object it draws; the plan's `world:` line names the world.)
                 # TEXTURE is excluded, and the test for texture is CONTRAST, not a count. A
                 # backdrop is faint by definition — `backdrop_motif`'s own docstring says keep it
                 # near #EEE "so it never fights body content" — and a viewer is not asked to read
@@ -10622,7 +12913,7 @@ def _asset_faults(prs):
                 im = im.convert("RGBA")
                 if max(im.size) > 64:
                     im = im.resize((64, 64), Image.NEAREST)
-                px = list(im.getdata())
+                px = list(pixels(im))
             except Exception as exc:
                 out.append((n, "CRITICAL", "ASSET NOT USABLE",
                             f"picture '{nm[:40] or '(unnamed)'}' does not decode ({type(exc).__name__})"
@@ -10949,8 +13240,8 @@ def _deck_level_faults(prs):
     for n, slide in enumerate(prs.slides, 1):
         seen = {}
         for sh in slide.shapes:
-            if not getattr(sh, "has_text_frame", False) or _is_a11y_title(sh):
-                continue                                 # the screen-reader title repeats the visible one by design
+            if not getattr(sh, "has_text_frame", False) or _is_a11y_title(sh) or str(sh.name).startswith(REPEAT_TAG):
+                continue                                 # the screen-reader title / a structural repeat, by design
             t = " ".join((sh.text_frame.text or "").split())
             # long enough to be content rather than a shared token ("是", "N/A", an axis tick)
             if not t or (len(t) < 8 and _cjk_n(t) < 4):
@@ -11002,6 +13293,8 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
 
       OFF_CANVAS   — a text box's INK, or a card/table, extends past the slide edge. Full-bleed
                      PICTURES (and giant watermark numerals) are exempt — they're meant to bleed.
+      CUT_UNIT     — a declared bleed that is one unit of a repeated row (≥2 same-size whole siblings), cut by
+                     the trim: reads as overflow. Bleed continuous forms only.
       OVERFLOW     — a VISIBLE (filled/outlined) text box whose ink needs more height/width than it has.
       ESCAPES_CARD — a text box's ink / a figure / a labelled node pokes outside the FILLED card or
                      panel that encloses its centre (the "bullet ran past the bottom of its card" bug).
@@ -11014,6 +13307,8 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
                      the real footer; a footer-less slide relies on OFF_CANVAS + the Step-5 lint_deck).
       OFFCENTER    — a card whose ONLY content is a single line of text leaves a lopsided top/bottom
                      gap (one line in a block reads best vertically centred — anchor it MIDDLE).
+      FORMULA_OVERSIZE — an equation_omml / equation_native formula set past FORMULA_MAX_PT (44pt): a
+                     formula is read at body size; at most it reaches the title's size, never poster size.
       SLIVER_GAP   — two panels (or a panel and a picture) NEARLY touch: their projections overlap
                      on one axis and the edge gap on the other is a sliver (0.005–0.10in — clearly
                      below the documented ~0.12in "≥ ~⅓ GUTTER" floor, so rule-compliant gaps never
@@ -11178,7 +13473,8 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
         for sh, bb, st, ink, r in info:
             full_bleed = bb[2] >= W*0.92 and bb[3] >= H*0.92
             if _has_fill(sh) and "AUTO_SHAPE" in st and _rectish(sh) and not full_bleed \
-                    and bb[2] >= 0.8 and bb[3] >= 0.35 and 0.5 <= bb[2]*bb[3] <= W*H*0.85:
+                    and bb[2] >= 0.8 and bb[3] >= 0.35 and 0.5 <= bb[2]*bb[3] <= W*H*0.85 \
+                    and ":camera crop" not in str(sh.name or ""):   # a scene.World part is a drawing, not a card
                 containers.append(bb); containers_z.append((bb, zof.get(id(sh), 0)))
         # ---- CONNECTOR_IN_BOX: an arrow/line endpoint that lands in a block's CENTRAL zone AND is
         #      drawn ABOVE that block (so the stroke shows crossing the interior, across its own
@@ -11194,6 +13490,12 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
             for (ex, ey) in ends:
                 for (cb, pzi) in containers_z:
                     if czi <= pzi:                          # behind the block → block covers it → ok
+                        continue
+                    # a line lying WHOLLY on the block (both ends inside it) never crosses its edge: the
+                    # block is a panel it is drawn on — a language's window/card behind a whole diagram,
+                    # measured 2026-12-14 flagging every flow_chain arrow in interface/recipe/calendar
+                    if all(cb[0] - 0.02 <= qx <= cb[0] + cb[2] + 0.02 and cb[1] - 0.02 <= qy <= cb[1] + cb[3] + 0.02
+                           for qx, qy in ends):
                         continue
                     pcx, pcy = cb[0]+cb[2]/2.0, cb[1]+cb[3]/2.0
                     if abs(ex-pcx) < 0.33*cb[2] and abs(ey-pcy) < 0.33*cb[3]:
@@ -11266,6 +13568,20 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
                             _snip(sh_t.text_frame.text, 26), cross)))
                     break
 
+        # ---- FORMULA_OVERSIZE: a formula is READ, so it is set at reading size. Measured 2026-11-27 on a
+        #      grade-8 lesson: an art-director plan made p = F/S the slide's "hero" at ~4in tall (well over
+        #      100pt) — the user: "公式太大了，显得很丑". The rule already existed as prose (SKILL.md "Formula
+        #      sized to content"; only a deliberate hero equation may exceed body size and it stays below
+        #      the title) and nothing checked it. Equations built by equation_omml / equation_native carry
+        #      their effective size in the shape name, so this is decidable.
+        for sh in slide.shapes:
+            _m = re.match(r"Equation (?:\d+|native) · (\d+)pt$", getattr(sh, "name", "") or "")
+            if _m and int(_m.group(1)) > FORMULA_MAX_PT:
+                findings.append((n, "WARN", "FORMULA_OVERSIZE",
+                    f"a formula set at {_m.group(1)}pt — formulas are read at body size (~20–32pt); one that "
+                    f"is the slide's point may go up to the title's size (≤{FORMULA_MAX_PT}pt), never poster "
+                    f"size. Make the slide's hero a number or words, not the equation"))
+
         # ---- SLIVER_GAP: near-touching panels (panel–panel or panel–picture; picture–picture is
         #      skipped). A gap that exists but reads as touching clips rounded corners and looks
         #      cramped even though nothing overlaps; overlap/flush (g <= 0) stays lint_deck's domain.
@@ -11311,6 +13627,28 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
                 off = [s for s, c in (("left", ext[0] < -budget), ("top", ext[1] < -budget),
                                       ("right", ext[0]+ext[2] > W+budget+slack),
                                       ("bottom", ext[1]+ext[3] > H+budget+slack)) if c]
+                if off and _declared_bleed(sh) and ink is None:
+                    # a declared bleed that is ONE UNIT of a repeated row (same size as ≥2 whole siblings) is a
+                    # cut-off item, not a device running past the trim: the user read a shelf of facings sliced
+                    # at both edges as "the boxes overflow the page" (2026-11-27). Bleed continuous forms only.
+                    twins = [b for s2, b, st2, ik2, _r in info if s2 is not sh and ik2 is None
+                             and abs(b[2] - bb[2]) <= 0.02 * max(bb[2], 0.05) and abs(b[3] - bb[3]) <= 0.02 * max(bb[3], 0.05)
+                             and b[0] >= 0 and b[1] >= 0 and b[0] + b[2] <= W and b[1] + b[3] <= H]
+                    if len(twins) >= 2:
+                        findings.append((n, "CRITICAL", "CUT_UNIT",
+                            f"a unit of a repeated row ({len(twins)} same-size siblings) is cut by the {', '.join(off)} "
+                            f"edge — a sliced item reads as overflow, not bleed. Fit whole units inside the margins "
+                            f"(n = width // pitch); bleed_intent is for continuous forms (a rule, a field, a ray fan)"))
+                if off and _declared_bleed(sh) and not _is_a11y_title(sh):
+                    # a declared bleed still has to END near the trim: a world drawn whole and cropped only by the
+                    # render opened in PowerPoint as a 54-inch drawing around one page (user, 2026-12-08: "远远超过
+                    # 页面了… 要确保避免"). Clip it to the page (scene.py does) — the render is the same.
+                    hang = max(-bb[0], -bb[1], bb[0] + bb[2] - W, bb[1] + bb[3] - H)
+                    if hang > max(BLEED_MAX_IN, 0.0):
+                        findings.append((n, "CRITICAL", "BLEED_TOO_FAR",
+                            f"a declared bleed hangs {hang:.1f}in past the page edge (limit {BLEED_MAX_IN:.1f}in) — "
+                            f"in PowerPoint the slide opens inside a drawing far larger than the page. Clip the shape to "
+                            f"the canvas (the render does not change), or draw only the part that is on the page"))
                 if off and (_declared_bleed(sh) or _is_a11y_title(sh)):
                     off = []                     # declared, per shape, with a written reason (or a11y_title's own)
                 if off and not ((is_pic or is_wm) and full_bleed):
@@ -11488,7 +13826,7 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
             if _shape_rot(_sh):
                 continue                              # a rotated margin label is not the headline
                                                       # (it stole the slot and silenced the check)
-            _fs = _max_font_pt(_sh) if "_max_font_pt" in dir() else None
+            _fs = _max_font_pt(_sh)
             _key = _fs if _fs else _ink[3]            # font size when known, else ink height
             if _head is None or _key > _head[0]:
                 _head = (_key, t)
@@ -11536,6 +13874,8 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
     findings.extend(_datum_faults(prs))
     findings.extend(_asset_faults(prs))
     findings.extend(_cjk_face_faults(prs))
+    findings.extend(_ja_face_faults(prs))
+    findings.extend(_cs_font_faults(prs))
     if verbose:
         crit = sum(1 for f in findings if f[1] == "CRITICAL")
         warn = len(findings) - crit
@@ -11769,7 +14109,8 @@ def sankey(slide, x, y, w, h, links, *, node_w=0.26, gap=0.14, accents=None, ink
         cx = (bx - ax) * curve
         top = _bez((ax, a0), (ax + cx, a0), (bx - cx, b0), (bx, b0))
         bot = _bez((ax, a0 + vh), (ax + cx, a0 + vh), (bx - cx, b0 + vh), (bx, b0 + vh))
-        _iso_poly(slide, top + bot[::-1], colour.get(b) or colour.get(a) or acc[0])
+        rib = _iso_poly(slide, top + bot[::-1], colour.get(b) or colour.get(a) or acc[0])
+        overlap_intent(rib, "a ribbon's end tucks under its node bar so no hairline seam shows")
 
     # ---- nodes + labels --------------------------------------------------------------------
     for nd in order:
@@ -11792,7 +14133,7 @@ def sankey(slide, x, y, w, h, links, *, node_w=0.26, gap=0.14, accents=None, ink
     if col_labels:
         for c, cl in enumerate(col_labels[:ncol]):
             text(slide, fx + c * step - 0.5, y, node_w + 1.0, 0.28,
-                 [[(str(cl), 9.5, mute_c, True, False, fnt)]], align=PP_ALIGN.CENTER)
+                 [[(str(cl), _fl(9.5), mute_c, True, False, fnt)]], align=PP_ALIGN.CENTER)
     return {"nodes": rects, "scale": upi, "columns": columns}
 
 
@@ -11919,7 +14260,7 @@ def iso_stack(slide, x, y, w, h, layers, *, base=None, accents=None, slab=0.14, 
              space_after=0, wrap=False)
         if sub:
             text(slide, lx, band_mid + 0.20, w - (lx - x) - 0.15, 0.28,
-                 [[(sub, label_size - 2.5, _as_rgb(MUTE), False, False, font or FONT)]],
+                 [[(sub, _fl(label_size - 2.5), _as_rgb(MUTE), False, False, font or FONT)]],
                  space_after=0, wrap=False)
     return y + h
 
@@ -11989,7 +14330,9 @@ def tier_stack(slide, x, y, w, h, tiers, *, mode="pyramid", direction=None, acce
     for i, lab in enumerate(tiers):
         band_w = w_area * fracs[i]
         bx = x + (w_area - band_w) / 2.0
-        box(slide, bx, cy, band_w, band_h, fill=cols[i], round=True, r=min(0.06, band_h / 4.0))
+        surf = _skin_card(slide, bx, cy, band_w, band_h, fill=cols[i], emphasis=True,
+                          legacy=lambda bx=bx, cy=cy, band_w=band_w, c=cols[i]: box(
+                              slide, bx, cy, band_w, band_h, fill=c, round=True, r=min(0.06, band_h / 4.0)))
         val_str = None
         if values is not None and i < len(values) and values[i] not in (None, ""):
             v = values[i]
@@ -12000,18 +14343,21 @@ def tier_stack(slide, x, y, w, h, tiers, *, mode="pyramid", direction=None, acce
         # band just to fit its text).
         too_thin = labels == "inside" and band_w < 0.85
         if labels == "inside" and not too_thin:
-            tc = _legible_ink(cols[i])
+            # on a filled band the ink reads on the band's colour; a line-only skin leaves the ground under it
+            tc = _legible_ink(cols[i]) if _skin("card") == "filled" else (
+                _legible_ink(surf) if surf == _as_rgbc(cols[i]) else _on_surface(_th("ink", DEEP), surf))
             lsize = fit_text_size([(str(lab), True)], max(0.4, band_w - 0.24), band_h - 0.06, 14,
-                                  font=font, min_size=8)
+                                  font=font, min_size=_fl(8))
             runs = [[(str(lab), lsize, tc, True, False, font)]]
             if val_str:
-                runs.append([(val_str, max(8.0, lsize - 2), tc, False, False, font)])
+                runs.append([(val_str, _fl(max(8.0, lsize - 2)), tc, False, False, font)])
             text(slide, bx, cy, band_w, band_h, runs, align=PP_ALIGN.CENTER,
                  anchor=MSO_ANCHOR.MIDDLE, space_after=0, line_spacing=0.98)
         elif too_thin:
             lx = bx + band_w + 0.16
-            connector(slide, (bx + band_w, band_cy), (lx - 0.04, band_cy),
-                      color=MUTE, width=1.0, arrow=False)
+            _skin_rule(slide, (bx + band_w, band_cy), (lx - 0.04, band_cy), color=MUTE, width=1.0,
+                       legacy=lambda: connector(slide, (bx + band_w, band_cy), (lx - 0.04, band_cy),
+                                                color=MUTE, width=1.0, arrow=False))
             runs = [(str(lab), 11.5, ic, True, False, font)]
             if val_str:
                 runs.append(("   " + val_str, 11.5, MUTE, False, False, font))
@@ -12019,8 +14365,9 @@ def tier_stack(slide, x, y, w, h, tiers, *, mode="pyramid", direction=None, acce
                  anchor=MSO_ANCHOR.MIDDLE, space_after=0)
         else:
             lx = x + w_area + 0.22
-            connector(slide, (bx + band_w, band_cy), (lx - 0.06, band_cy),
-                      color=MUTE, width=1.0, arrow=False)
+            _skin_rule(slide, (bx + band_w, band_cy), (lx - 0.06, band_cy), color=MUTE, width=1.0,
+                       legacy=lambda: connector(slide, (bx + band_w, band_cy), (lx - 0.06, band_cy),
+                                                color=MUTE, width=1.0, arrow=False))
             runs = [(str(lab), 12.5, ic, True, False, font)]
             if val_str:
                 runs.append(("   " + val_str, 12.5, MUTE, False, False, font))
@@ -12112,10 +14459,12 @@ def gantt(slide, x, y, w, tasks, *, axis_min=None, axis_max=None, ticks=None, ti
         sw, _sh = _slide_size(slide)
         for t, lbl in zip(ticks, tls):
             gx = X(t)
-            connector(slide, (gx, grid_top), (gx, chart_bottom),
-                      color=RGBColor(0xE4, 0xE7, 0xEC), width=1.0, arrow=False)
+            gcol = _th("rule", RGBColor(0xE4, 0xE7, 0xEC))
+            _skin_rule(slide, (gx, grid_top), (gx, chart_bottom), color=gcol, width=1.0,
+                       legacy=lambda gx=gx, gcol=gcol: connector(slide, (gx, grid_top), (gx, chart_bottom),
+                                                                 color=gcol, width=1.0, arrow=False))
             lxp = max(0.05, min(gx - 0.6, sw - 1.25))
-            text(slide, lxp, y, 1.2, header_h - 0.02, [[(str(lbl), 10, MUTE, True, False, font)]],
+            text(slide, lxp, y, 1.2, header_h - 0.02, [[(str(lbl), 10, MUTE, True, False, _skin_number_face(lbl, font))]],
                  align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.BOTTOM, space_after=0)
     if today is not None:
         tx = X(today)
@@ -12157,7 +14506,7 @@ def gantt(slide, x, y, w, tasks, *, axis_min=None, axis_max=None, ticks=None, ti
     bottom = chart_bottom
     if today is not None:
         text(slide, X(today) - 0.6, chart_bottom + 0.04, 1.2, 0.24,
-             [[(str(today_label), 8, MAGENTA, True, False, font)]],
+             [[(str(today_label), _fl(8), MAGENTA, True, False, font)]],
              align=PP_ALIGN.CENTER, space_after=0)
         bottom = chart_bottom + 0.3
     return bottom
@@ -12172,13 +14521,13 @@ def harvey_ball(slide, cx, cy, level, *, d=0.24, accent=None, track=None):
     ``accent`` fills the wedge; ``track`` colours the ring — contrast-aware, so the outline stays
     visible on white. Returns the wedge shape (pie/disc), or the ring when empty."""
     acc = _as_rgbc(accent) if accent is not None else DEEP
-    tr = _as_rgbc(track) if track is not None else RGBColor(0xB6, 0xBC, 0xC8)
+    tr = _as_rgbc(track) if track is not None else _th("track", RGBColor(0xB6, 0xBC, 0xC8))
     lvl = max(0, min(4, int(round(level))))
     r = d / 2.0
     x0, y0 = cx - r, cy - r
-    outline = tr if contrast_ratio(tr, WHITE) >= 1.25 else _blend(acc, WHITE, 0.5)
+    outline = tr if contrast_ratio(tr, _th("card", WHITE)) >= 1.25 else _blend(acc, _th("card", WHITE), 0.5)
     ring = _flat(slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x0), Inches(y0), Inches(d), Inches(d)))
-    ring.fill.solid(); ring.fill.fore_color.rgb = WHITE
+    ring.fill.solid(); ring.fill.fore_color.rgb = _th("card", WHITE)
     ring.line.color.rgb = outline; ring.line.width = Pt(1.1); ring.shadow.inherit = False
     wedge = None
     if lvl >= 4:
@@ -12209,16 +14558,20 @@ _EVAL_MARKS = {"yes": ("✓", RGBColor(0x1F, 0x9D, 0x55)), "y": ("✓", RGBColor
                "false": ("✕", RGBColor(0xC6, 0x3A, 0x33)),
                "partial": ("◐", RGBColor(0xD9, 0x8A, 0x1E)), "maybe": ("◐", RGBColor(0xD9, 0x8A, 0x1E))}
 
-def _eval_mark(slide, cx, cy, val, *, font=None, size=15):
-    """Draw a semantic check/cross/partial glyph (✓ green · ✕ red · ◐ amber) centred at (cx, cy)."""
-    glyph, col = _EVAL_MARKS.get(str(val).strip().lower(), ("◐", RGBColor(0xD9, 0x8A, 0x1E)))
-    text(slide, cx - 0.3, cy - 0.18, 0.6, 0.36, [[(glyph, size, col, True, False, font)]],
+def _eval_mark(slide, cx, cy, val, *, font=None, size=15, surface=None):
+    """Draw a semantic check/cross/partial glyph (✓ green · ✕ red · ◐ amber) centred at (cx, cy). On a visual
+    language's `surface` the glyph keeps its hue and moves just far enough to read there (an ordinary deck: unchanged)."""
+    glyph, col = _EVAL_MARKS.get(str(val).strip().lower(), _EVAL_MARKS["partial"])
+    if surface is not None:
+        col = _on_surface(col, surface)
+    g = max(1.0, size / 15.0)                       # the glyph's box grows with a larger mark
+    text(slide, cx - 0.3 * g, cy - 0.18 * g, 0.6 * g, 0.36 * g, [[(glyph, size, col, True, False, font)]],
          align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
 
 
 def eval_matrix(slide, x, y, w, options, criteria, cells, *, mark="ball", recommend=None,
                 row_h=0.42, legend=True, accents=None, ink=None, font=None,
-                recommend_label="Recommended", scale_label="SCALE"):
+                recommend_label="Recommended", scale_label="SCALE", size=11.5):
     """A decision / OPTION-vs-CRITERIA scoring grid: a header row of option names (columns), a left
     column of criteria labels (rows), and a cell grid. ``cells`` is a 2-D list ``cells[row][col]``:
     ``0..4`` for ``mark='ball'`` (a :func:`harvey_ball` per cell) or ``'yes'``/``'no'``/``'partial'``
@@ -12226,31 +14579,43 @@ def eval_matrix(slide, x, y, w, options, criteria, cells, *, mark="ball", recomm
     ``corner_tab`` "RECOMMENDED" on it — foreground the ONE option the analysis picks. ``legend=True``
     adds a small on-canvas 0–100 % harvey-ball key (ball mode only). ``accents[0]`` sets the
     recommend/ball hue; ``ink`` the label colour. Pass ``recommend_label``/``scale_label`` to
-    translate the chrome on a non-English deck (推荐方案 / 评分). Returns the bottom y."""
+    translate the chrome on a non-English deck (推荐方案 / 评分). ``size`` is the criteria labels' type
+    size (default 11.5, a document scale); the option heads, the label column, the header row and the ✓/✕
+    marks grow in proportion — on a PRESENTED 13.3in deck pass ``size=18`` (and a ``row_h`` that holds it).
+    Returns the bottom y."""
     ic = ink if ink is not None else DEEP
     nopt, ncrit = len(options), len(criteria)
     if nopt == 0 or ncrit == 0:
         raise ValueError("eval_matrix() needs at least one option and one criterion")
-    crit_w = min(3.0, max(1.4, w * 0.30))
+    if not (isinstance(size, (int, float)) and size > 0):
+        raise ValueError("eval_matrix(): size= is the labels' type size in points, a positive number — got {!r}".format(size))
+    kz = max(1.0, float(size) / 11.5)               # everything sized for 11.5pt grows with the type
+    crit_w = min(3.0 * kz, max(1.4, w * 0.30))
     col_w = (w - crit_w) / nopt
-    head_h = 0.5
+    head_h = 0.5 * max(1.0, 0.85 * kz)
     acc = _as_rgbc(accents[0]) if accents else BLUE
+    rec_fill = tint(acc, 0.10)
+    # a ✓/✕/◐ mark is TEXT: the recommend tint keeps text padding below the last row (a harvey ball is a shape)
+    tail = 0.1 if mark != "ball" else 0.0
     if recommend is not None and 0 <= recommend < nopt:
         rx = x + crit_w + recommend * col_w
-        box(slide, rx, y + head_h, col_w, ncrit * row_h, fill=tint(acc, 0.10), round=True, r=0.06)
-        corner_tab(slide, rx, y, col_w, recommend_label, fill=acc, w=min(1.7, col_w + 0.3))
+        box(slide, rx, y + head_h, col_w, ncrit * row_h + tail, fill=rec_fill, round=True, r=0.06)
+        tab_w = min(1.7, col_w + 0.3)
+        if recommend == nopt - 1:                      # the last column's tab stays over the grid, not past its edge
+            tab_w = min(tab_w, col_w)
+        corner_tab(slide, rx, y, col_w, recommend_label, fill=acc, w=tab_w)
     for c, opt in enumerate(options):
         ox = x + crit_w + c * col_w
         emph = (recommend == c)
-        text(slide, ox, y, col_w, head_h, [[(str(opt), 12, acc if emph else ic, True, False, font)]],
+        text(slide, ox, y, col_w, head_h, [[(str(opt), 12 * kz, _on_surface(acc, GROUND) if (emph and GROUND is not None) else (acc if emph else ic), True, False, font)]],
              align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
     # separators are CONNECTORS (not filled boxes) so a full-width rule crossing the tinted
     # recommend column is never mis-flagged as a node escaping it
     connector(slide, (x, y + head_h), (x + w, y + head_h),
-              color=RGBColor(0xD9, 0xDD, 0xE4), width=1.2, arrow=False)
+              color=_th("rule", RGBColor(0xD9, 0xDD, 0xE4)), width=1.2, arrow=False)
     for r in range(ncrit):
         ry = y + head_h + r * row_h
-        text(slide, x, ry, crit_w - 0.12, row_h, [[(str(criteria[r]), 11.5, ic, False, False, font)]],
+        text(slide, x, ry, crit_w - 0.12, row_h, [[(str(criteria[r]), size, ic, False, False, font)]],
              anchor=MSO_ANCHOR.MIDDLE, space_after=0)
         for c in range(nopt):
             ccx = x + crit_w + c * col_w + col_w / 2.0
@@ -12259,20 +14624,22 @@ def eval_matrix(slide, x, y, w, options, criteria, cells, *, mark="ball", recomm
             if mark == "ball":
                 harvey_ball(slide, ccx, ccy, val, d=min(row_h * 0.55, col_w * 0.42), accent=acc)
             else:
-                _eval_mark(slide, ccx, ccy, val, font=font)
+                _eval_mark(slide, ccx, ccy, val, font=font, size=15 * kz,
+                           surface=rec_fill if c == recommend else _th("ground", WHITE))
         if r < ncrit - 1:
             connector(slide, (x, ry + row_h), (x + w, ry + row_h),
-                      color=RGBColor(0xEE, 0xF0, 0xF3), width=0.8, arrow=False)
-    bottom = y + head_h + ncrit * row_h
+                      color=_th("rule", RGBColor(0xEE, 0xF0, 0xF3)), width=0.8, arrow=False)
+    bottom = y + head_h + ncrit * row_h + tail
     if legend and mark == "ball":
         ly = bottom + 0.2
         lx = x + crit_w
-        text(slide, x, ly, crit_w - 0.12, 0.24, [[(scale_label, 9, MUTE, True, False, font)]],
+        text(slide, x, ly, crit_w - 0.12, 0.24, [[(scale_label, _fl(9) * kz, MUTE, True, False, font)]],
              anchor=MSO_ANCHOR.MIDDLE, space_after=0)
+        step = min(0.92, (w - crit_w) / 5.0)          # five keys across the grid's width, never past it
         for k in range(5):
-            hx = lx + k * 0.92
+            hx = lx + k * step
             harvey_ball(slide, hx + 0.11, ly + 0.11, k, d=0.2, accent=acc)
-            text(slide, hx + 0.26, ly, 0.62, 0.24, [[(f"{k * 25}%", 9, MUTE, False, False, font)]],
+            text(slide, hx + 0.26, ly, min(0.62, step - 0.28), 0.24, [[(f"{k * 25}%", _fl(9) * kz, MUTE, False, False, font)]],
                  anchor=MSO_ANCHOR.MIDDLE, space_after=0)
         bottom = ly + 0.32
     return bottom
@@ -12287,7 +14654,7 @@ def _heat_color(v, vmin, vmax, scale, accent, *, div_zero=False):
     t = max(0.0, min(1.0, (float(v) - vmin) / span))
     acc = _as_rgbc(accent) if accent is not None else BLUE
     if scale == "div":
-        cool, mid, warm = RGBColor(0x2C, 0x6F, 0xBB), RGBColor(0xF2, 0xF3, 0xF5), RGBColor(0xC6, 0x3A, 0x33)
+        cool, mid, warm = RGBColor(0x2C, 0x6F, 0xBB), _th("card", RGBColor(0xF2, 0xF3, 0xF5)), RGBColor(0xC6, 0x3A, 0x33)
         if div_zero:
             # anchor neutral at 0, not the range midpoint — a true 0 must read neutral, positives warm,
             # negatives cool. Two-slope keeps full contrast on each sign for asymmetric ranges.
@@ -12345,7 +14712,7 @@ def heat_matrix(slide, x, y, w, h, values, row_labels, col_labels, *, scale="seq
                 lbl = str(cell_labels[r][c])
             if lbl is not None:
                 tc = _legible_ink(col)
-                text(slide, gx + c * cw, gy + r * ch, cw, ch, [[(lbl, 10.5, tc, True, False, font)]],
+                text(slide, gx + c * cw, gy + r * ch, cw, ch, [[(lbl, 10.5, tc, True, False, _skin_number_face(lbl, font))]],
                      align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
     bottom = gy + grid_h
     if legend:
@@ -12356,9 +14723,9 @@ def heat_matrix(slide, x, y, w, h, values, row_labels, col_labels, *, scale="seq
             vv = lo + (i / (nseg - 1)) * (hi - lo)
             box(slide, gx + i * bar_w / nseg, lgy, bar_w / nseg + 0.006, 0.14,
                 fill=_heat_color(vv, lo, hi, scale, accent, div_zero=div_zero))
-        text(slide, gx, lgy + 0.16, 1.2, 0.2, [[(_numlabel(lo), 9, MUTE, False, False, font)]],
+        text(slide, gx, lgy + 0.16, 1.2, 0.2, [[(_numlabel(lo), _fl(9), MUTE, False, False, _skin_number_face(_numlabel(lo), font))]],
              align=PP_ALIGN.LEFT, space_after=0)
-        text(slide, gx + bar_w - 1.2, lgy + 0.16, 1.2, 0.2, [[(_numlabel(hi), 9, MUTE, False, False, font)]],
+        text(slide, gx + bar_w - 1.2, lgy + 0.16, 1.2, 0.2, [[(_numlabel(hi), _fl(9), MUTE, False, False, _skin_number_face(_numlabel(hi), font))]],
              align=PP_ALIGN.RIGHT, space_after=0)
         bottom = lgy + 0.38
     return bottom

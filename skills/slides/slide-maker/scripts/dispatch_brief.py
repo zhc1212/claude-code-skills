@@ -36,9 +36,11 @@ The brief is written to a SCRATCH path, never into the deliverable folder
 Usage
 -----
   python3 scripts/dispatch_brief.py init  --deck <deck-dir>          # create + print the path
-  python3 scripts/dispatch_brief.py check --brief <path>             # gate: all sections filled?
+  python3 scripts/dispatch_brief.py check --brief <path> [--role design] # gate: all sections filled?
   python3 scripts/dispatch_brief.py prompt --brief <path> \\
           --role critic --lens A --round 2                           # print the dispatch prompt
+  python3 scripts/dispatch_brief.py prompt --brief <path> \\
+          --role critic --lens AB --round 1                          # the fast tier's sole critic
   python3 scripts/dispatch_brief.py prompt --brief <path> \\
           --role section --section 2 --slides 6-10
 """
@@ -64,7 +66,16 @@ SECTIONS = [
                         "source cannot settle stays flagged, never filled from memory"),
     ("Contract card", "assembled from the APPROVED plans — declarations only, never rationale. "
                       "Full required field list: references/critic-panel.md -> 'The CONTRACT CARD'"),
+    ("Approved plans", "absolute path of each APPROVED plan file, `pending` until it is approved. The "
+                       "design dispatch reads the content plan from here; a section author needs both"),
 ]
+
+# The plan FILES, which the brief POINTS AT rather than copies (audit 2026-10-29: the design prompt said
+# the approved content plan was "in the deck brief", and the brief had no slot for it). Written `pending`
+# by init, because the planner is dispatched before any plan exists; each role below cannot start until
+# the plans it reads are named AND exist.
+PLAN_KEYS = ("content plan", "design plan")
+PLANS_NEEDED = {"design": ("content plan",), "section": ("content plan", "design plan")}
 
 ROLE_PROMPTS = {
     "critic": (
@@ -76,9 +87,21 @@ ROLE_PROMPTS = {
         "Round {round}. Judge the RENDERED PIXELS in `{renders}`; the deck is `{deck}`.\n"
         "You judge, you do not co-design. Return the review JSON your brief specifies; it is "
         "validated by `validate_review.py critic`, so a non-conforming review is rejected."),
+    "critic_sole": (
+        "You are the SOLE CRITIC of the `fast` review tier for the slide-maker skill: you carry BOTH lenses.\n"
+        "🔴 Read `{skill}/agents/critic.md` and run lens A (content · fidelity · narrative) and lens B "
+        "(design · layout · legibility) as two passes over the whole deck (plus the shared "
+        "high-recurrence box) — list both in `coverage.passes` and fill both lens audits and both probes, "
+        "as critic.md asks of a sole critic. Read `{skill}/references/review-rubrics.md` for both lenses, "
+        "and the ONE per-purpose section matching this deck's purpose — not the other eight.\n"
+        "🔴 Read the deck brief and CONTRACT CARD at `{brief}` before you open a slide.\n"
+        "Round {round}. Judge the RENDERED PIXELS in `{renders}`; the deck is `{deck}`.\n"
+        "You judge, you do not co-design. Return the review JSON your brief specifies; it is "
+        "validated by `validate_review.py critic`, so a non-conforming review is rejected."),
     "section": (
         "Author ONE section of this deck as a Python module, per the slide-maker skill.\n"
-        "🔴 Read the deck brief, the approved plans and the CONTRACT CARD at `{brief}` first.\n"
+        "🔴 Read the deck brief and the CONTRACT CARD at `{brief}` first, then the APPROVED content plan "
+        "`{content_plan}` and design plan `{design_plan}`.\n"
         "🔴 Copy the scaffold in `{skill}/references/examples/section_example.py`: import the "
         "shared `style`, expose `build_section(prs)`, one function per slide with its plan-row "
         "docstring, and set START_PAGE so page numbers stay continuous.\n"
@@ -97,9 +120,34 @@ ROLE_PROMPTS = {
     "design": (
         "You are the ART DIRECTOR (slide-design agent) for this deck, per the slide-maker skill.\n"
         "🔴 Read `{skill}/agents/slide-design.md` and work to it.\n"
-        "🔴 Read the deck brief and the APPROVED content plan at `{brief}` — the message is "
-        "locked; you design on top of it and never re-open it.\n"
-        "Return the Design plan with every required field, including the gate line."),
+        "🔴 Read the deck brief at `{brief}`, then the APPROVED content plan at `{content_plan}` — the "
+        "message is locked; you design on top of it and never re-open it.\n"
+        "Design the deck at the BOLDNESS the brief derives from the purpose (conservative · balanced+ · bold · "
+        "experimental — never raise it on your own), and inside the floors: one clear peak page, type drama, pages whose form "
+        "is the idea, and light/dark pacing — interior beats that flip against the deck's ground, decided in "
+        "the Deck rhythm's `grounds:` line, and a `hero:` page whose number or words reach 2.5x the deck's typical "
+        "top type size with the accent at full strength. Density is balanced (one short sentence per point beside a visual) unless the brief "
+        "records the user's own text-heavy choice — prose goes to the speaker notes. A visual language is a "
+        "vocabulary, not the layouts: compose the signature, densest and key-data pages for this content. "
+        "Icons are the default on categorical content; reach for a deckkit component before hand-building "
+        "a form (`python3 {skill}/scripts/sigs.py --list`).\n"
+        "🔴 THE REGISTER comes with the purpose (`python3 {skill}/scripts/purposes.py --brief <purpose>`, its "
+        "REGISTER line): evidence (academic — assertion-evidence, real figures, restraint), readout, or world. "
+        "Decide the plan's `world:` line from it: when the subject has a real space or object at its centre (a shop, "
+        "a product, a city, an organism, a site all do) AND it can be drawn so a stranger names it at a glance "
+        "(never abstract tiles standing in for a place — then the photographs carry it), draw "
+        "it ONCE with `scene.World` and make each slide a camera on it (wide, closer, pull back; Morph joins "
+        "them — `slide_world_*` in references/examples/build_example_generic.py), else `world: none — "
+        "<category>: <why>`. One ground for the deck is fine; the `hero:` page — where the content plan's deck "
+        "message lands — is painted in its own colour. In every register: no eyebrow over each title, no running corner label, no row of "
+        "equal number tiles, no headline that repeats the number under it; colour from the subject's own "
+        "material or encoding a measure, never a stock pair (cream + muted red, black + neon, navy + orange). "
+        "The render lint names each of these as MACHINE LOOK.\n"
+        "🔴 BEFORE writing the plan, build the MATERIAL PROBE yourself (slide-design.md §8): the signature page "
+        "in the deck's `build_<deck>.py`, rendered and looked at; the plan's `material probe:` line carries its PNG "
+        "and the safe-version sentence. Keep its code — it becomes the anchor proof's `signature` slide.\n"
+        "Return the Design plan with every required field, including the gate line, as markdown in "
+        "slide-design.md's Output shape — it is recorded with design_plan_record.py."),
 }
 
 
@@ -125,7 +173,8 @@ def cmd_init(args):
              "is wrong, fix it HERE — the agents all read this copy, so a fix reaches all of them.",
              ""]
     for name, hint in SECTIONS:
-        lines += ["## {}".format(name), "*({})*".format(hint), TODO, ""]
+        body = (["{}: pending".format(k) for k in PLAN_KEYS] if name == "Approved plans" else [TODO])
+        lines += ["## {}".format(name), "*({})*".format(hint)] + body + [""]
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines))
     print(path)
@@ -139,6 +188,8 @@ def _unfilled(path):
         text = fh.read()
     missing = []
     for name, _hint in SECTIONS:
+        if name == "Approved plans":
+            continue                  # per ROLE, in _plan_faults — the planner runs before any plan exists
         m = re.search(r"^##\s+" + re.escape(name) + r"\s*$(.*?)(?=^##\s|\Z)",
                       text, re.M | re.S)
         body = (m.group(1) if m else "")
@@ -164,11 +215,43 @@ def _unfilled(path):
     return missing
 
 
+def _plans(path):
+    """{"content plan": "<path>" | "pending" | None, …} as the brief's Approved plans section names them."""
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    m = re.search(r"^##\s+Approved plans\s*$(.*?)(?=^##\s|\Z)", text, re.M | re.S)
+    out = {k: None for k in PLAN_KEYS}
+    for k in PLAN_KEYS:
+        hit = re.search(r"^\s*[-*]?\s*" + k + r"\s*[:：]\s*(.+?)\s*$", m.group(1) if m else "", re.M | re.I)
+        if hit:
+            out[k] = hit.group(1).strip().strip("`")
+    return out
+
+
+def _plan_faults(path, role):
+    """What the brief is missing for THIS role to start: each plan it reads, named and present on disk."""
+    faults = []
+    plans = _plans(path)
+    base = os.path.dirname(os.path.abspath(path))
+    for k in PLANS_NEEDED.get(role, ()):
+        v = plans.get(k)
+        if not v or v.lower() == "pending" or TODO in v:
+            faults.append("Approved plans → `{}:` is {} — the {} dispatch reads that file, so name the "
+                          "APPROVED plan's absolute path there".format(k, "missing" if not v else repr(v), role))
+            continue
+        fp = os.path.expanduser(v)
+        if not os.path.isabs(fp):
+            fp = os.path.join(base, fp)
+        if not os.path.isfile(fp):
+            faults.append("Approved plans → `{}:` names {}, which does not exist".format(k, v))
+    return faults
+
+
 def cmd_check(args):
     if not os.path.exists(args.brief):
         sys.stderr.write("dispatch_brief: no brief at {}\n".format(args.brief))
         return 2
-    missing = _unfilled(args.brief)
+    missing = _unfilled(args.brief) + (_plan_faults(args.brief, args.role) if args.role else [])
     if missing:
         sys.stderr.write("dispatch_brief: NOT READY — still unfilled: {}\n"
                          "  A dispatched agent reads this file instead of being told inline, so an\n"
@@ -189,20 +272,39 @@ def cmd_prompt(args):
                          "unfilled sections: {}\n".format(", ".join(missing)))
         return 1
     if args.role == "critic" and not args.lens:
-        sys.stderr.write("dispatch_brief: --lens is required for a critic dispatch (A = content · "
-                         "fidelity · narrative, B = design · layout · legibility). One lens each — "
-                         "a critic carrying both is a different, weaker review.\n")
+        sys.stderr.write("dispatch_brief: --lens is required for a critic dispatch: A = content · "
+                         "fidelity · narrative, B = design · layout · legibility (the standard and "
+                         "thorough tiers dispatch one critic per lens), or AB = the fast tier's SOLE "
+                         "critic, which runs both lenses as two passes.\n")
         return 1
     if args.role == "section" and not (args.section and args.slides):
         sys.stderr.write("dispatch_brief: --section and --slides are required for a section "
                          "dispatch.\n")
         return 1
+    plan_faults = _plan_faults(args.brief, args.role)
+    if plan_faults:
+        sys.stderr.write("dispatch_brief: refusing to emit a {} dispatch prompt — {}\n"
+                         .format(args.role, "; ".join(plan_faults)))
+        return 1
+    plans = _plans(args.brief)
     deck_dir = os.path.dirname(os.path.abspath(args.brief))
-    print(ROLE_PROMPTS[args.role].format(
+    role = "critic_sole" if (args.role == "critic" and args.lens == "AB") else args.role
+    if args.role == "critic":
+        # The review stage's TELL THE USER line (progress.py) — said once, on the first critic dispatch.
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import progress
+            _d = args.deck if args.deck and os.path.isdir(args.deck) else os.path.dirname(args.deck or "")
+            progress.announce(_d or os.getcwd(), "review", out=sys.stderr)
+        except Exception:
+            pass
+    print(ROLE_PROMPTS[role].format(
         skill=_skill_root(), brief=os.path.abspath(args.brief),
         lens=args.lens or "", round=args.round, section=args.section or "",
         slides=args.slides or "", deck=args.deck or "<deck>.pptx",
-        renders=os.path.join(args.deck or deck_dir, "render") if args.deck else "render/"))
+        renders=os.path.join(args.deck or deck_dir, "render") if args.deck else "render/",
+        content_plan=plans.get("content plan") or "pending",
+        design_plan=plans.get("design plan") or "pending"))
     return 0
 
 
@@ -219,12 +321,14 @@ def main():
 
     p = sub.add_parser("check", help="are all required sections filled?")
     p.add_argument("--brief", required=True)
+    p.add_argument("--role", choices=sorted(r for r in ROLE_PROMPTS if r != "critic_sole"),
+                   help="also require what THIS role reads (design: the content plan; section: both plans)")
     p.set_defaults(fn=cmd_check)
 
     p = sub.add_parser("prompt", help="print the short dispatch prompt")
     p.add_argument("--brief", required=True)
-    p.add_argument("--role", required=True, choices=sorted(ROLE_PROMPTS))
-    p.add_argument("--lens", choices=["A", "B"])
+    p.add_argument("--role", required=True, choices=sorted(r for r in ROLE_PROMPTS if r != "critic_sole"))
+    p.add_argument("--lens", choices=["A", "B", "AB"])
     p.add_argument("--round", default="1")
     p.add_argument("--section")
     p.add_argument("--slides")

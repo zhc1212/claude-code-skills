@@ -20,6 +20,7 @@ Two traps are encoded here because both were hit while writing the feature:
 
 Run:  python3 tests/test_render_parallel.py
 """
+import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
 import hashlib
 import os
 import pathlib
@@ -41,7 +42,7 @@ def check(name, cond, detail=""):
 
 def _require_deps():
     try:
-        import fitz  # noqa: F401
+        import pymupdf as fitz  # noqa: F401
         import pptx  # noqa: F401
     except ImportError as e:
         print("SKIPPED — missing dependency ({}). Install requirements.txt.".format(e))

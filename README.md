@@ -231,7 +231,6 @@ Nature 系列. Figures for Nature-family submissions. `skills/nature/`
 | `writing-for-agents` | Write skills, CLAUDE.md and AGENTS.md |
 | `handoff` | Handoff document for another agent *(user-invoked)* |
 | `claude-handoff` | Hand the conversation to a background agent *(user-invoked)* |
-| `chief-of-staff` | Pursue a long-running goal by coordinating subagents *(user-invoked)* |
 | `wait-what` | Re-pitch a message that did not land *(user-invoked)* |
 | `create-advisor` | Advisor profile from conversation history |
 | `dump-chat-history` | Export conversations as transcripts or Typst/PDF field notes *(run when named)* |
@@ -266,6 +265,32 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 - [`workspace/SKILL_SOURCES.md`](workspace/SKILL_SOURCES.md) — current source policy and the historical third-party workspace inventory.
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
+
+## Upstream refresh — v1.0.47
+
+On 2026-12-16 every upstream skill that had fallen behind was re-copied from its upstream head;
+`sync_user_level.py --verify` now reports all of them current.
+
+- 51 skills follow their upstream: 18 mattpocock (`ask-matt`, `code-review`, `codebase-design`, `domain-modeling`,
+  `grilling`, `handoff`, `implement`, `implement-spec`, `improve-codebase-architecture`, `research`, `retro`,
+  `setup-matt-pocock-skills`, `setup-ts-deep-modules`, `tdd`, `teach`, `to-tickets`, `wayfinder`, `wizard`),
+  15 sci-brain (`autoresearch`, `brainstorm-ideas`, `create-advisor`, `dump-chat-history`, `how-to-analyze-dialog`,
+  `how-to-build-kb`, `how-to-download-ref`, `how-to-flow`, `how-to-review-figure`, `how-to-write-ideas-report`,
+  `know-me-better`, `review-paper`, `survey`, `write-paper`, `write-slides`), 6 Supervisor-Skills
+  (`benchmark-paper-template`, `drawio-reconstruction`, `figure-designer`, `idea-evaluator`,
+  `pre-submission-reviewer`, `tech-paper-template`), 4 FSE (`fse-camera-ready`, `fse-review-process`,
+  `fse-submission`, `fse-workflow`), 2 ARIS (`analyze-results`, `run-experiment`, plus
+  `shared-references/compute-env-contract.md`), and `archify`, `drawio-skill`, `humanizer`, `nature-figure`,
+  `ppt-master` and `slide-maker`.
+- Files the upstream deleted are deleted. Local-only files (`PROVENANCE*`, `INSTALL_NOTE.txt`) stay, and
+  `ppt-master` still leaves out `scripts/gemini_watermark_remover.py`; no other script under `scripts/` removes
+  watermarks (its image backends only pass `watermark: false` to generation APIs).
+- `archify` moves to 3.3.5 and relicenses from MIT to Apache-2.0; code from before the switch keeps MIT
+  (`LICENSE-MIT`, `NOTICE`). `third-party-licenses/archify-src/` holds all three files. Its description now also
+  offers one-page Explainers and Code Analysis.
+- `chief-of-staff` is retired: upstream renamed it `ea` (mattpocock `4cf254e`), which is not installed.
+- `drawio-reconstruction` moved upstream to `others/drawio-reconstruction`; the manifest follows.
+- The four version fields, left at 1.0.45 by v1.0.46, move to 1.0.47.
 
 ## Port the Codex drawing-skill revision — v1.0.46
 

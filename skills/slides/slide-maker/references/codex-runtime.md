@@ -1,9 +1,43 @@
 # Codex runtime adapter
 
+## Runtime routing — pick the profile first (was runtime-routing.md)
+
+Choose a profile from **capabilities first**, then use the provider as a default. Do not infer
+that a model can run the Codex delivery path merely because it is made by OpenAI.
+
+| Profile | Use when | Workflow |
+|---|---|---|
+| `codex` | Local Codex has a writable workspace, shell execution, PPTX rendering, and artifact return. | Full Codex adapter and delivery gate. |
+| `openai-gpt-bridged` | A GPT Store GPT has Code Interpreter plus an Action/connector that can execute the bundled slide-maker scripts in a workspace and return artifacts. | Full Codex adapter and delivery gate, with `runtime: openai-gpt-bridged` in evidence. |
+| `openai-gpt-sandbox` | A GPT Store GPT can write files with Code Interpreter but cannot guarantee LibreOffice/Chrome rendering or run the gate through a bridge. | Use Codex planning, visual-contract and critic packet formats, but label the hand-off `bridge verification pending`; do not claim final delivery-gate pass. |
+| `shared` | Kimi, Claude Code, and any runtime without the Codex execution bridge. | Use the original shared slide-maker workflow unchanged. Do not run Codex-only evidence gates or reinterpret advisory component findings. |
+
+### GPT Store setup
+
+For a GPT Store GPT that must ship verified PPTX files, enable **Code Interpreter & Data Analysis**
+and configure one Action that exposes a workspace runner. The runner must accept the build script,
+assets, evidence and PPTX; run `render_deck.py`, `lint_deck.py`, `component_audit.py`,
+`codex_visual_contract.py`, and `codex_delivery_gate.py`; then return the resulting files and logs.
+Keep the Action domain scoped to that runner and provide the required privacy-policy URL for a public
+GPT. Without this bridge, the GPT can prepare the same plan and files but cannot honestly attest a
+final local render or delivery-gate result.
+
+### Paste into GPT Store Instructions
+
+```text
+Runtime profile: openai-gpt-bridged only when a slide-maker execution Action is available and returns
+the PPTX, rendered PNGs, lint JSON, visual-contract result, component audit, and Codex delivery-gate
+result. In that profile, follow the Codex adapter exactly and put runtime: openai-gpt-bridged in the
+evidence record. If the Action is unavailable, use profile openai-gpt-sandbox: create the same content
+plan, direction preview, visual-contract manifest, and critic packet, but label final bridge verification
+pending and never claim a render, independent critic, or gate pass that did not run. Do not use the
+Codex adapter in non-OpenAI runtimes; use the shared slide-maker workflow instead.
+```
+
 ## Purpose and boundary
 
 Use this file **only for the `codex` or `openai-gpt-bridged` runtime profiles** in
-`references/runtime-routing.md`. It raises OpenAI execution reliability without changing Claude Code's
+the Runtime routing section above. It raises OpenAI execution reliability without changing Claude Code's
 or Kimi's established path: do not alter their panel sizing, checkpoint UI, or the global meaning of
 an advisory. The shared skill still owns content fidelity, craft, and the normal critic protocol; this
 adapter closes the gap where an execution-capable OpenAI runtime can compress several visual decisions
@@ -58,6 +92,19 @@ NOT the design checkpoint. Record the checkpoint as `design.checkpoint` in `.cod
 REFUSES a full render until one of them carries a recorded design plan + checkpoint, so the plan cannot
 be reconstructed post-hoc at the delivery gate.
 
+**The design plan is the art director's FILE, on this path too.** Write it to `agents/slide-design.md`'s
+Output shape — its Deck rhythm carries the `grounds:`, `hero:`, `headlines:` and `world:` lines — and record
+it: `python3 scripts/design_plan_record.py <design-plan.md> --deck <deck-dir> --dispatched` (a host with no
+subagent tool adds `--waived "<why>" --category no-dispatch-on-host` instead of `--dispatched`).
+`codex_delivery_gate.py` holds the BUILT deck to it with the same code as `render_deck.py --gate-check`:
+a `world: <the place> — slides <n-m> — <why>` line needs those slides drawn as cameras on ONE
+`scene.World` (`slide_world_*` in `references/examples/build_example_generic.py`; never abstract tiles
+standing in for a place — then `world: none — <category>: <why>`), the `hero:` page must carry the peak and
+be painted apart from the ground, and a MACHINE LOOK the render lint names is fixed on the slides or kept
+with a written reason in `design.machine_look.kept`. The same gate holds the shared text budget (a third of
+the slides over it blocks; only a user who chose text-heavy waives it, `{"kind": "density"}` in `waivers`)
+and form reach (a build of raw box/text records why in `design.form_reach.waived`).
+
 0. 🔴 **ASK and RECORD the four unartifacted answers with one command each — you have no choice UI, so nothing else is carrying these axes for you.**
 
    ```bash
@@ -66,7 +113,7 @@ be reconstructed post-hoc at the delivery gate.
        --set language=中文 --set density=balanced --set length="medium 9-15" --set goal=inform
    ```
 
-   `--lang en|zh` prints them in the USER's language (SKILL.md says to ask in it and then shows only English; this carries both). Running it with no `--set` lists what is still unanswered and exits 1, so it doubles as the pre-flight. These four — plus `.mode` and `.record` — `length` was required here first, one axis at a time, and the same failure then moved to LANGUAGE: a real build never asked it and no gate noticed. The list is shared with `render_deck --gate-check` (`deck_gates.INTERVIEW_AXES`), so the two paths cannot disagree about what an interview answers.
+   `--lang en|zh|ja|ko|es|pt|fr|ru|ar` prints them in the USER's language (SKILL.md says to ask in it and then shows only English; this carries nine). Running it with no `--set` lists what is still unanswered and exits 1, so it doubles as the pre-flight. These four — plus `.mode` and `.record` — `length` was required here first, one axis at a time, and the same failure then moved to LANGUAGE: a real build never asked it and no gate noticed. The list is shared with `render_deck --gate-check` (`deck_gates.INTERVIEW_AXES`), so the two paths cannot disagree about what an interview answers.
 
 0. **Ask the whole interview, in plain text, before anything else.** This runbook used to begin at
    Step 2, which left the impression that the interview is the part a bridged runtime can compress.
@@ -288,15 +335,20 @@ be reconstructed post-hoc at the delivery gate.
    device that advisory is the expected result — say so in the plan rather than adding a key you
    do not want.
 
-**The deck's GENRE may declare required content — `check_purpose.py`, on both gate paths.** TWELVE of the thirteen
+**The deck's GENRE may declare required content — `check_purpose.py`, on both gate paths.** SEVENTEEN of the eighteen
 genres in `design-by-purpose.md` carry sections their audience is asked to judge against, so a deck
 missing one is not a lean deck: **grant** (aims · feasibility · risk) · **committee** (progress ·
 plan · **ask**) · **journal club** (attribution · critique) · **clinical case** (presentation ·
 investigations · management · outcome) · **defense** (contributions · limitations · future work) ·
 **conference talk** (contribution · evidence · limitations) · **job talk** (track record · research
 plan · fit) · **exec readout** (the ask · the number · the risk) · **research meeting** (lab/group meeting: what
-changed · open questions) · **work status** (outcome · the ask) · **product pitch** (positioning · benefits) ·
-**teaching** (objectives · worked example · recap). 🔴 The thirteenth, **webinar**, has no list on
+changed · open questions) · **work status** (outcome · the ask · risks) · **product pitch** (positioning ·
+benefits · proof · next step) · **teaching** (objectives · worked example · recap · check for understanding) ·
+**student presentation** (introduction · conclusion · references) · **client proposal** (their goals · scope ·
+timeline · investment) · **investor pitch** (problem · market · business model · team · the ask) · **training**
+(objectives · practice · knowledge check · recap) · **all hands** (agenda · updates · recognition · q&a). Each
+genre's playbook — arc, content rules, design conventions, failure modes — prints with
+`python3 scripts/purposes.py --brief "<purpose>"`; read it before planning. 🔴 The eighteenth, **webinar**, has no list on
 purpose — it is a delivery MODE, not a genre, and `check_purpose` says so and asks you for the
 GENRE rather than silently checking nothing. Matching is word-START boundary for Latin (naive
 substring made three of these VACUOUS: `ct` inside a-CT-ion, `fit` inside bene-FIT) and plain
@@ -320,6 +372,58 @@ correlation) · `designed_charts.roc_curve` (square + chance diagonal + AUC). A 
 `references/clinical-evidence-figures.md`. 🔴 Only `consort_flow` is in `FORM_GUARANTEE` (it draws on
 a slide); the four chart recipes write a PNG, so `component_audit` cannot see them and the ROUTING is
 their only backstop — which is why they are named here.
+
+**Standard science figures exist too — compute or construct them, never sketch.** `scripts/sci_figs.py`:
+native diagrams `encoder_decoder` (U-Net) · `cnn_pipeline` · `transformer_block` · `unrolled_network` ·
+`graph` (layered / force / circular), and PNG figures `kspace_pair` · `undersampling` · `aliasing_1d` ·
+`coil_sensitivity` · `pulse_sequence` · `test_statistic` · `ci_coverage` · `bias_variance` ·
+`optimizer_paths`. Get the call with `python3 scripts/sigs.py --example <recipe>` and run it as printed;
+a figure that cannot be drawn readably RAISES with what to change (more room, fewer levels). CJK labels
+on the PNG recipes need `font=deckkit.EAFONT`. Routing: `references/schematic-diagrams.md` §1.
+
+**The user's own files — checked against themselves, and every slide number traced to them.** For a
+`provided` deck, before planning run `python3 scripts/source_check.py material <file> …` (the same files
+as `content.sources`). Each `M-…` finding — a total that is not the sum of its rows/columns, shares off
+100%, the same table in two files disagreeing — is a question for the user (auto mode: decide and say so
+in the hand-off), recorded as `content.material_check: [{"id": "M-…", "resolution": "…"}]`. After the
+build, `python3 scripts/source_check.py numbers <deck.pptx> --source <file> …` lists every slide number the
+files do not state, with the closest file figure; fix the slide, or add a `content.numbers` row
+(`source_value` · `derived` · `from_image` · `not_a_claim` — the evidence template shows each);
+run it on the deck folder with `--write-rows` and the unambiguous rows (one file figure that rounds to the
+slide's, or the same figure in another unit) are written for you, tagged `auto` — read them, decide the rest. The
+delivery gate runs both checks on the `provided` sources; a claim-ledger row whose `source` is a URL
+traces the numbers it states. Images, scanned PDFs and .doc/.xls are UNREADABLE — ask for an export.
+
+**Brand kit — when the user's answer to the template question is "our brand"** (a company / lab /
+product deck, and they hand over a logo, a brand-guide PDF, an old on-brand .pptx/.potx, or just hex
+codes and font names). Never guess a brand palette from the company's name: no file and no hex means
+ASK. Download nothing with the script — fetch files with your own tools first and pass local paths.
+Run these in order; each prints the exact `NEXT:` command, so follow those lines:
+
+```bash
+python3 scripts/brand_kit.py list                                   # a saved kit? then: use <name> <deck-dir>
+python3 scripts/brand_kit.py extract logo.svg guide.pdf old.pptx --hex "#0B5FFF" --font "heading=Inter" \
+        --out <deck-dir>/brand.json                                 # writes a DRAFT
+python3 scripts/brand_kit.py review <deck-dir>/brand.json           # paste its table to the user
+#   auto mode: review --auto prints an interview.picks row (axis template) — record it verbatim
+python3 scripts/brand_kit.py confirm <deck-dir>/brand.json --primary "#0B5FFF" --accent "#FF7A00" \
+        --neutral "#0B2545" --neutral "#F2F5F9" [--heading-font … --body-font … --cjk-font … --lang zh-Hans]
+python3 scripts/brand_kit.py style <deck-dir>/brand.json            # writes <deck-dir>/brand_style.py
+#   build script: import brand_style as bs; B = bs.apply(); draw with bs.INK/bs.ACCENT/…; place B['logo']
+python3 scripts/brand_kit.py check <deck>.pptx --brand <deck-dir>/brand.json
+python3 scripts/brand_kit.py save <deck-dir>/brand.json --name <name>   # at hand-off, for the next deck ($SLIDE_MAKER_REGISTRY=<dir> saves elsewhere)
+```
+
+`confirm` refuses to run without `--primary`, checks every face is installed (an absent one gets a
+named installed FALLBACK, marked), checks a CJK face has the deck's glyphs (`--lang`), and records the
+text/ground contrast pairs; `style` and `check` refuse a DRAFT or a kit edited after `confirm`. Record
+`"brand": {"file": "brand.json"}` at the TOP LEVEL of `.codex-deck-evidence.json` (the `--init`
+scaffold shows the key): `codex_delivery_gate.py` then fails on `COLOUR OFF BRAND` · `FONT OFF BRAND` ·
+`LOGO MISSING` · `LOGO GROUND` · `NO CJK FACE`, each naming slide and shape. Tints and shades of brand
+colours, achromatic greys and pictures pass by construction; a co-branded deck records
+`"entity": "multi"` in that object (no logo rule). Waive with `{"brand": {"waived": "<which slides,
+whose palette, who approved>", "waived_category": "co-branded | user-approved-deviation |
+third-party-material"}}`. No `brand` key means no brand gate.
 
 **Two gates the TEMPLATE branch adds, both shared with `render_deck.py --gate-check`** (they run on
 every deck, and they are the two that most often fire on a Codex run because they need no recorded
@@ -421,8 +525,7 @@ interview answer at all — each reads the built file itself):
    `imagery` is `series`) is refused as a contradiction. With pictures, at least ONE candidate is a visual language
    (`visual_languages.direction("<name>")`: photos → editorial / soft / collage, illustrations → storybook),
    or the gate holds the deck; the set's named `waived` is the escape.
-   With `images: none`, at least ONE candidate is a native language (`visual_languages.direction("<a native language>")` — `ink`, `poster`,
-   `cutpaper`, `drafting`, `starlit`, `broadsheet`, `journal`, `tally`, `chalkboard`, `interface` or `wayfinding`) and the record carries `native_fit` BESIDE `images`; `codex_delivery_gate.py`
+   With `images: none`, at least ONE candidate is a native language (`visual_languages.direction("<a native language>")` — <!-- vl:list-drawn -->`ink` · `poster` · `cutpaper` · `drafting` · `starlit` · `broadsheet` · `journal` · `tally` · `chalkboard` · `interface` · `wayfinding` · `herbarium` · `airmail` · `vinyl` · `receipt` · `comic` · `pixel` · `bricks` · `boardgame` · `circuit` · `topo` · `scoreboard` · `periodic` · `recipe` · `stainedglass` · `calendar`<!-- /vl -->) and the record carries `native_fit` BESIDE `images`; `codex_delivery_gate.py`
    holds a set without it:
 
    ```json
@@ -502,6 +605,19 @@ interview answer at all — each reads the built file itself):
    `--nudge-again "<why>"` runs it and records the reason. A runtime that hand-runs
    `python3 build.py` then `lint_deck.py` gets neither the round-trip saving nor the guard, and the
    uncapped nudge loop is the one loop in this pipeline with no other ceiling.
+3c. **Versions — the same commands as the shared path.** Every build `deck_cycle.py` completes is
+   snapshotted into `<deck-dir>/.versions/vNNN/` (it prints `── versions` and the version name).
+   - Before showing the user a version: `python3 "$SKILL/scripts/deck_versions.py" snapshot "<deck folder>" --keep`.
+   - After a critic round or a feedback rebuild: `python3 "$SKILL/scripts/deck_versions.py" diff "<deck folder>"`
+     (default: the last two; or name `vA vB`). It prints the changed NUMBERS first — re-check each one
+     against its source — then every slide (an inserted, removed, moved or retitled slide is one row),
+     and writes `versions-diff_vA_vB.html` in the deck folder; give the user that file:// link.
+   - Go back: `… restore "<deck folder>" vNNN` (whole deck; the current state is snapshotted first) or
+     `… restore "<deck folder>" vNNN --slides 7` (slide numbers as in vNNN; needs one `def slide_NN(prs)`
+     per slide, called once from `main()`; it replaces that function in the build script and prints the
+     `deck_cycle.py` rebuild line to run next). A refusal names the cause and the alternative.
+   - `… list "<deck folder>"` ends with `HAND-OFF LINE: version: …` — paste it into the hand-off note.
+   No gate reads versions; nothing blocks without them.
 4. **Make component decisions auditable.** Run `component_audit.py --json` after the build. For every
    detected cluster, use one of the audit's suggested components in the mapped slide builder or record
    a waiver with the exact slide, pattern, and bespoke reason. A real component emitter is accepted when
@@ -555,9 +671,11 @@ interview answer at all — each reads the built file itself):
    normal two focused critics separately: content/fidelity and design/layout/legibility. Each final
    review is a separate JSON file, has full-deck coverage, declares its lens, consents, and records the
    SHA-256 of the final PPTX it reviewed. The review must also record `reviewer: {origin, identity,
-   fresh_context}`. `origin: isolated` or `human` is the normal path; `self-review` is allowed only
-   with a named `critic-independence` waiver and must be reported as self-audit, never as independent
-   consent. The design review's `probes` must include one `hotspot_checks` row for every visual-contract
+   fresh_context}`. `origin: isolated` or `human` is the normal path, with `fresh_context: true`;
+   `self-review` is allowed only with a named `critic-independence` waiver — `waivers[]: {"kind":
+   "critic-independence", "lens": "<content|design|general>", "reason": "<12+ characters>"}` — records
+   `fresh_context: false` (the builder has the build context; say so), and must be reported as
+   self-audit, never as independent consent. The design review's `probes` must include one `hotspot_checks` row for every visual-contract
    zone and one `icon_checks` row for every semantic icon, each with an observed-pixels note. A review
    that lists both lenses is not a substitute for two independent records in this adapter. For a full
    `thorough` panel, also preserve the arbiter's final fix-confirmation JSON; the original skill's
@@ -638,13 +756,18 @@ provenance gate, the critic, and fifteen `ok` self-check verdicts. No independen
 runtime? REPLACE `answers` and `findings` with `{"waived": "<why no independent reader read this deck>",
 "waived_category": "no-reader"}` (both keys; a category beside unanswered `answers` is not a waiver) — it
 records that the deck shipped **unread**, which is a different statement from claiming it was read.
-🔴 **The taste ledger is consulted at design time** — `scripts/taste_ledger.py list --binds-at
+🔴 **Memory on any runtime: `scripts/memory.py recall --step <step>`** is the one entry point — profile,
+dials, no-gos, taught rules and cached brand/venue facts for that step, ending in its `NEXT:` commands
+(`references/user-taste.md` → Memory). 🔴 **The taste ledger is consulted at design time** — `scripts/taste_ledger.py list --binds-at
 design --format prompt` prints what THIS user has already corrected by hand on earlier decks, and
 `design_plan.taste_applied` records one row per active entry (`applied: true`, or `applied: false`
 with `why_not`). An empty ledger asks nothing, which is the normal fresh-install case. The gate
 checks that each rule was CONSIDERED, never that it was obeyed — a taught rule can be right to
 break, and a written deviation is design. Entries leave the ledger by being **promoted** to a
 deterministic gate (`retire <id> --gate <CODE>`), never by being forgotten.
+An argument deck with evidence also records `content.counter_evidence` — the results that WEAKEN its
+claims, each `shown on slide N` or `omitted — why`; advisory, printed by the gate, never an error
+(`scripts/counter_evidence.py`).
 🔴 **EVERY deck carries `content.open_ledger`** — one row per claim the SOURCE ITSELF marks as not
 yet established (future work · an open gate · "cannot establish" · a roadmap item · a TODO), each with
 the locator that says so, and none of them may appear on a slide in the ESTABLISHED voice. This is a
@@ -737,3 +860,15 @@ required, disclose it as an **unverified draft — Codex gate not applicable**, 
 clean render or generic PPTX inspection as equivalent proof.
 
 This command is **not** part of Claude Code's hand-off and must not be added to its default pipeline.
+
+
+## Codex PPTX routing — HARD RULE
+
+**Codex PPTX routing — HARD RULE.** In the `codex` profile, a deck that is presented as a
+Codex-verified delivery **MUST** use this skill's DeckKit build path and its corresponding render,
+lint, component-audit, visual-contract, critic, and delivery-gate artifacts. A generic PPTX helper
+or another presentation skill may inspect or convert the resulting file, but **MUST NOT replace the
+DeckKit build path**. If the user or host requires a different build backend, label the result
+**unverified draft — Codex gate not applicable** and do not claim a Codex-verified hand-off. This
+rule resolves any conflicting generic presentation instruction in favour of the active
+`slide-maker` skill.

@@ -11,7 +11,9 @@ all handle non-Latin text. The deck won't break. The things that make it look *g
 - CJK typography habits (so it reads like a native deck, not translated)
 - Write like a human — kill the "AI taste" in the copy (voice; most acute in 中文)
 - Equations & figures
-- Right-to-left scripts (Arabic / Hebrew) — limited
+- The deck's language tag, and French spacing
+- Arabic, Hebrew, Hindi, Thai — set the complex-script font
+- Right-to-left scripts (Arabic / Hebrew) — paragraphs yes, layout no
 - Verify
 
 ## One language, consistently (the default)
@@ -50,8 +52,12 @@ without a good fallback). So for a CJK deck, set the East-Asian font explicitly:
 ```python
 import deckkit
 deckkit.FONT   = "Calibri"      # Latin letters + numbers
-deckkit.EAFONT = "Hiragino Sans GB"  # CJK glyphs (macOS render-loop-safe; or "Microsoft YaHei" / "Noto Sans CJK SC")
+deckkit.EAFONT = "Hiragino Sans GB"  # Chinese (macOS render-loop-safe; or "Microsoft YaHei" / "Noto Sans CJK SC")
+# Japanese: "Hiragino Sans" (Yu Gothic / Noto Sans CJK JP) · Korean: "Apple SD Gothic Neo" (Malgun Gothic / Noto Sans CJK KR)
 ```
+
+A Chinese face on a Japanese deck renders — it has kana — but its kana sit low and its kanji take Chinese
+shapes; `lint_layout` warns **`JA_IN_CHINESE_FACE`** and names the Japanese face.
 
 `EAFONT` makes every run carry **both** `<a:latin>` (for Latin/numbers) **and** `<a:ea>`
 (for CJK) — so PowerPoint/Keynote render Chinese with *your* chosen font while English
@@ -276,6 +282,31 @@ language but is **most visible and most damaging in Chinese**, so check 中文 c
   众所周知、由此可见". → Vary the structure; trust the reader; cut connectors a person wouldn't say aloud.
 - **节奏单一 + 破折号成瘾** — every sentence the same length, "X —— Y" on every line. → Vary length (let some
   lines be short fragments — slides aren't prose); use 破折号 sparingly.
+- **否定式对比 + 页页金句** — "它不是给 I/O 做加法，是做乘法", "一块板子的价值，取决于什么能接上来": a slogan
+  built for quoting, on page after page. → Keep at most one for the hook or the close; elsewhere state the
+  finding plainly with its number ("I/O 带宽是上一代的 2–3 倍"). If a line sounds like it wants to be quoted, rewrite it.
+- **页面上的自我声明** — "本 deck 计算", "非本文档计算", "公司未作因果表述（本 deck 观察）" written on the slide.
+  The honesty is right; the placement is wrong — a presenter defending the deck against a reviewer, not talking
+  to the room. → Keep the slide's one source line short; mark a derived figure with a single symbol (`*` 推算)
+  defined once on the sources page, and put the method and caveats in the speaker notes. Nothing is dropped —
+  every derived number still says it is derived; it says so in one place.
+- **元标签** — copy describing the slide instead of the subject: "十二项指标 · 一屏可查", "先说清楚对标的是谁". → Cut;
+  the page shows it.
+- **视觉意象渗进文案** — the deck's motif turned into metaphors in the words ("下一格刻度", "两级台阶" on a
+  stair-motif deck). → The motif lives in the picture; the copy says the number.
+- **中英夹杂的眉题和正文** — "IN-LINE WITH GUIDANCE", "CORE ELECTRONICS 实测", "accounted for" inside a Chinese
+  sentence. → The kicker is written in the deck's language; only names, units and established terms stay
+  in English (the one-language rule above). A half-width , ; : ! ? after a Chinese word is converted by `text()` and
+  `table()` automatically (`dk.cjk_punct`); after a Latin word or a number it is left alone, because a
+  full-width mark there opens a renderer gap ("11.7% ；") — reword so a Chinese word carries the mark.
+
+The three you can decide from the text alone — on-slide self-reference, a second not-X-but-Y line, an English
+caps kicker in a Chinese deck — are named by slide in `preflight_check.py` (copy tells) and in the render-time
+lint (`COPY TELLS`), as an advisory: read each one and fix it, or keep it when it is a proper name or the one hook.
+
+**Fewer tells is not the goal — a better deck is.** These cures must never cost accuracy or force: a
+derived number keeps its mark, a real hook keeps its edge, a figure the audience needs stays on the
+slide. Rewrite the wording; never delete a fact to sound more human.
 
 **Do (any language):** concrete nouns + active verbs over abstract nouns; the specific number/name over a
 vague claim; vary sentence length and structure; cut every adjective not doing work; match the **register
@@ -292,11 +323,35 @@ fast-paced world / it's worth noting", reflexive triadic lists, em-dash overuse 
 - Reuse the source's figures whole as always; if a figure has burned-in text in another
   language, that's the source's, not yours.
 
-## Right-to-left scripts (Arabic / Hebrew) — limited
-deckkit lays out left-to-right and doesn't handle RTL reordering or right alignment of
-flow. You can set an Arabic/Hebrew font, but bidi layout, RTL bullet/indent direction,
-and mirrored chrome are **not** supported well — treat RTL as a known limitation, flag it
-to the user, and keep such decks very simple (or build RTL-critical slides by hand).
+## The deck's language tag, and French spacing
+Every run is saved with the deck's language (`lang="fr-FR"`, `"ja-JP"` …), which is what PowerPoint spell-checks
+in — without it a French deck is proofed as English. It is read from the slides' text at save: Chinese, Japanese,
+Korean, Russian / Ukrainian, Arabic / Persian / Urdu, Hebrew, Hindi, Thai, Greek, Vietnamese, French, Spanish
+(es-ES), Portuguese (pt-BR) and German. For any other language, or a regional variant, set it before saving:
+`deckkit.LANG = "it-IT"` / `"pt-PT"` / `"es-MX"`. An English deck is left as it was. A French deck also gets a
+non-breaking space before `; : ! ? »` and after `«` (where the text already has a space), so the mark never starts a
+line.
+
+## Arabic, Hebrew, Hindi, Thai — set the complex-script font
+The Latin face has none of these scripts, so without a face of their own each machine picks a fallback — a Hindi
+title and body came out in two different designs. Set it like `EAFONT`:
+
+```python
+deckkit.CSFONT = "Geeza Pro"   # Arabic (Arial on Windows, Noto Sans Arabic on Linux)
+# Hebrew "Arial Hebrew" · Hindi "Kohinoor Devanagari" (Nirmala UI) · Thai "Thonburi" (Leelawadee UI)
+```
+
+Every run then carries `<a:cs>`; a face that cannot draw the run's script yields to that script's face. The theme's
+script slots take it too. `lint_layout` warns **`CS_NO_FONT`** for such text with no face, naming it. Line counts in
+these scripts are measured in the Latin face and come out about one line high per paragraph (two for Thai), so
+boxes err roomy, never overflow.
+
+## Right-to-left scripts (Arabic / Hebrew) — paragraphs yes, layout no
+At save, every paragraph that reads right to left (more Arabic/Hebrew letters than Latin) gets `rtl="1"` and right
+alignment where it was left; `bullet()` puts its marker on the right for such an item. So text, bullets and table
+cells read correctly. The **layout is not mirrored**: a title's accent rule, a chart's axis and category order, a
+table's column order and any left-anchored decoration stay where a left-to-right deck puts them. For an
+RTL-critical deck, place those by hand (or right-anchor them) and check the render.
 
 ## Verify
 The critic already flags tofu/missing glyphs — so render and **look**: every glyph is a

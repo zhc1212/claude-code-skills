@@ -3,6 +3,7 @@
 the first four, every page × ground × canvas × script composes, nothing leaves the page or trips PowerPoint, and the
 words only the caller can give are never invented."""
 from __future__ import annotations
+import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
 import contextlib, io, re, sys, tempfile, zipfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -179,6 +180,82 @@ _sr, _sd = v2.stack(kx, kx.new_slide(), "cover", 1.0, 8.0, 1.0, 6.5,
 check(set(_sr) == {"title", "subtitle"} and _sr["subtitle"][1] - (_sr["title"][1] + _sr["title"][3]) >= 0.59
       and abs((_sr["title"][1] - 1.0) - (6.5 - (_sr["subtitle"][1] + _sr["subtitle"][3]))) < 0.05,
       "stack(): the gap after a group is kept, an empty group is skipped, the stack is centred: {}".format(_sr))
+# stack(anchor="middle" | "bottom") is the plan anchor="top" makes, moved down: a stack that fits from the top fits
+# centred and at the foot too, at the same sizes. pixel's 3:4 cover was refused centred though it fitted from the top:
+# the joint plan set the title at 57.7pt in three lines (2.95in), planned alone it took 49.4pt in two (1.71in); the
+# centring pass kept reserving the joint heights under the kicker but moved it down by half the SHORTER real room, and
+# left the kicker a 0.14in column ("column is 0.14in … kicker"). A generated corpus (8 languages × 5 canvases × en / zh
+# / ja / ko / digits × 4 windows) found 37 such refusals and 2 shrunk kickers (16 → 10.3pt); "bottom" was silently top.
+import vl_native as _vn0
+
+
+def _stack_or_err(k_, groups_, x_, w_, y0_, y1_, anchor_, start_):
+    try:
+        r_, d_ = v2.stack(k_, k_.new_slide(), "cover", x_, w_, y0_, y1_, groups_, anchor=anchor_, align="c", start=start_)
+        return r_, [dict(getattr(dd, "sizes", {})) for dd in d_]
+    except vl.VLTextOverflow as e_:
+        return e_
+
+
+def _moved_plan(top_, got_, want_):
+    """'' when got_ is top_'s plan moved down by want_ (same sizes, same boxes), else why not."""
+    if isinstance(got_, Exception):
+        return "refused: " + str(got_)[:90]
+    (rt_, zt_), (rg_, zg_) = top_, got_
+    if zg_ != zt_ or set(rg_) != set(rt_):
+        return "planned again: {} vs {}".format(zg_, zt_)
+    dys_ = [rg_[f_][1] - rt_[f_][1] for f_ in rt_]
+    if any(abs(rg_[f_][i_] - rt_[f_][i_]) > 1e-6 for f_ in rt_ for i_ in (0, 2, 3)) or max(dys_) - min(dys_) > 1e-6:
+        return "boxes changed: {}".format({f_: tuple(round(v_, 3) for v_ in rg_[f_]) for f_ in rg_})
+    return "" if abs(dys_[0] - want_) < 0.005 else "moved {:.3f}in, want {:.3f}in".format(dys_[0], want_)
+
+
+with contextlib.redirect_stdout(io.StringIO()):
+    kp = vl.use("pixel", dk.blank_deck(7.5, 10), ground="arcade")
+_sp = _vn0.ctx(kp)[2]
+_pg = [([("kicker", "Spring game jam")], 0.14 * _sp), ([("title", "Build a game in one weekend")], 0.24 * _sp),
+       ([("subtitle", "Teams of three, one theme, Friday to Sunday")], 0.0)]
+_top = _stack_or_err(kp, _pg, 0.6, 6.3, 1.69, 6.92, "top", {"title": 64})
+check(not isinstance(_top, Exception), "pixel 3:4 cover: the stack fits from the top ({})".format(_top))
+if not isinstance(_top, Exception):
+    _ft = max(v_[1] + v_[3] for v_ in _top[0].values())
+    for _an, _want in (("middle", (6.92 - _ft) / 2.0), ("bottom", 6.92 - _ft)):
+        _why = _moved_plan(_top, _stack_or_err(kp, _pg, 0.6, 6.3, 1.69, 6.92, _an, {"title": 64}), _want)
+        check(not _why, "pixel 3:4 cover: stack(anchor={!r}) is the top plan moved {:.2f}in down (the column the kicker "
+                        "was refused in, 0.14in) — {}".format(_an, _want, _why or "ok"))
+_bad6, _n6 = [], 0
+_COPY6 = {"en": ("Spring game jam", "Build a game in one weekend", "Teams of three, one theme, Friday to Sunday"),
+          "zh": ("春季游戏创作营", "一个周末，做出一款游戏", "三人一组，一个主题，周五到周日"),
+          "ko": ("봄 게임 잼", "주말 동안 게임 하나 만들기", "세 명이 한 팀, 주제 하나, 금요일부터 일요일까지"),
+          "digits": ("2026", "1,250,000 visitors in 12 months", "Up 38% from 905,000 in 2025")}
+for _ln6 in ("pixel", "chalkboard", "starlit"):
+    for _W6, _H6 in ((10.0, 7.5), (7.5, 7.5), (7.5, 10.0)):
+        with contextlib.redirect_stdout(io.StringIO()):
+            _k6 = vl.use(_ln6, dk.blank_deck(_W6, _H6))
+        _s6 = _vn0.ctx(_k6)[2]
+        for _c6, (_a6, _b6, _t6) in _COPY6.items():
+            _g6 = [([("kicker", _a6)], 0.14 * _s6), ([("title", _b6)], 0.24 * _s6), ([("subtitle", _t6)], 0.0)]
+            # the last window runs into the footer band (H - 0.55in): moved down, the words still stop above it
+            for _y0, _y1 in ((0.20 * _H6, 0.62 * _H6), (0.05 * _H6, 0.45 * _H6), (0.10 * _H6, _H6 - 0.3)):
+                for _st6 in (None, {"title": 64 * _s6}):
+                    _tp6 = _stack_or_err(_k6, _g6, 0.08 * _W6, 0.84 * _W6, _y0, _y1, "top", _st6)
+                    if isinstance(_tp6, Exception):
+                        continue
+                    _n6 += 1
+                    _ft6 = max(v_[1] + v_[3] for v_ in _tp6[0].values())
+                    _use6 = min(_y1, _H6 - vl._FOOT)
+                    for _an, _want in (("middle", min((_y1 - _ft6) / 2.0, _use6 - _ft6)), ("bottom", _use6 - _ft6)):
+                        _why = _moved_plan(_tp6, _stack_or_err(_k6, _g6, 0.08 * _W6, 0.84 * _W6, _y0, _y1, _an, _st6),
+                                           max(0.0, _want))
+                        if _why:
+                            _bad6.append("{} {}x{} {} [{:.2f},{:.2f}] {}: {}".format(_ln6, _W6, _H6, _c6, _y0, _y1, _an, _why))
+check(_n6 >= 100 and not _bad6, "stack(): every one of {} stacks that fit from the top fits centred and at the foot, "
+      "at the same sizes, moved down by the room it leaves ({} not: {})".format(_n6, len(_bad6), _bad6[:3]))
+try:
+    v2.stack(kp, kp.new_slide(), "cover", 0.6, 6.3, 1.69, 6.92, _pg, anchor="center")
+    check(False, "stack(anchor='center') is refused, not silently set from the top")
+except ValueError as _e6:
+    check("anchor" in str(_e6), "stack(anchor='center') is refused, not silently set from the top ({})".format(_e6))
 # a deck that never picks a native language still imports nothing new
 import subprocess
 probe = subprocess.run([sys.executable, "-c",
@@ -321,7 +398,8 @@ s = k.new_slide(); k.cover(s, title="Every street needs a night for fixing thing
 check(strip_texts(s) == ["PAGE 1"], "broadsheet: no masthead, no kicker → no name, no date, only the page ({})".format(strip_texts(s)))
 prs, k = use("broadsheet")
 s = k.new_slide(); k.cover(s, title="每条街，都需要一个修东西的夜晚", masthead="街坊修理周报")
-check("第 1 版" in strip_texts(s), "broadsheet: a Chinese paper numbers its pages 第 n 版 ({})".format(strip_texts(s)))
+check("第1版" in [t.replace(" ", "") for t in strip_texts(s)],   # CJK spacing: the renderer spaces 第1版
+      "broadsheet: a Chinese paper numbers its pages 第 n 版 ({})".format(strip_texts(s)))
 # a long CJK masthead on 4:3 and square fits or is refused — never runs into the headline (Review Focus 1)
 for W, H in ((10.0, 7.5), (7.5, 7.5)):
     prs, k = use("broadsheet", W, H)
@@ -333,18 +411,55 @@ for W, H in ((10.0, 7.5), (7.5, 7.5)):
     with contextlib.redirect_stdout(io.StringIO()):
         crit = [f_ for f_ in dk.lint_layout(prs, verbose=False) if f_[1] == "CRITICAL"]
     check(not crit, "broadsheet {}x{}: a long CJK masthead never runs into the headline: {}".format(W, H, crit[:2]))
-# columns: a raised initial opens a Latin body, none on CJK; rules between columns never cross words
+# columns: a raised initial opens a Latin body of two or more lines, none on CJK; rules between columns never cross words
 for W, H in ((13.333, 7.5), (10.0, 7.5), (7.5, 13.333)):
     prs, k = use("broadsheet", W, H)
     s = k.new_slide()
     k.points(s, title="How a repair evening works", tags=["The idea", "The evening", "Next"],
-             items=[("Bring it broken", "Anything that switches on is welcome."), ("Fix it together", "A volunteer sits beside you."),
-                    ("Take it home", "What could not be fixed goes on a list.")])
+             items=[("Bring it broken", "Anything that switches on, unzips, rattles or wobbles is welcome at the door, "
+                                        "and nobody is ever turned away."),
+                    ("Fix it together", "A volunteer sits beside you and explains each step, but your own hands do all "
+                                        "of the work."),
+                    ("Take it home", "What could not be fixed tonight goes on a list, and someone brings the right part "
+                                     "next month.")])
     firsts = [sh.text_frame.paragraphs[0].runs[0] for sh in texts(s) if txt_of(sh).startswith(("Anything", "A volunteer", "What"))]
     check(len(firsts) == 3 and all(len(r.text) == 1 and r.font.size.pt > 30 for r in firsts),
           "broadsheet {}x{}: each Latin column opens on a raised initial".format(W, H))
     hit = [g for g in segs_of(s) for sh in texts(s) if crosses(g, rect_of(sh))]
     check(not hit, "broadsheet {}x{}: no column rule crosses words".format(W, H))
+# short columns (the library page's demo copy, 2026-10-22): a ONE-line body is set plain — a raised initial on one line
+# reads as a typo ("S ay what is broken") — and the head with its columns sits balanced between the masthead strip
+# and the page foot instead of filling the top half and leaving 40% of the page empty under it
+SHORT = [("Sign in", "Say what is broken"), ("Sit down", "A volunteer joins you"), ("Fix it", "You hold the screwdriver")]
+LONG4 = [("Share the tools", "One drawer of screwdrivers feeds three tables."),
+         ("Open the door", "No booking, no fee, no questions about the object."),
+         ("Keep it walkable", "Ten minutes on foot is the limit we keep."),
+         ("Write every repair down", "A notebook per bench becomes next year's manual.")]
+
+
+def bs_gaps(W, H, items, title):
+    prs, k = use("broadsheet", W, H)
+    strip = v2.bs_strip(k, k.new_slide(), {})              # where the page's own strip ends (drawn on a spare slide)
+    s = k.new_slide()
+    k.points(s, kicker="Three steps", title=title, items=items)
+    head = min(sh.top for sh in texts(s) if sh.top >= 0 and txt_of(sh) in (title, "Three steps", "THREE STEPS")) / EMU
+    bodies = [sh for sh in texts(s) if txt_of(sh) in [b for _h, b in items]]
+    foot = max((sh.top + sh.height) / EMU for sh in texts(s) if sh.top >= 0)
+    return head - strip, (H - 0.6) - foot, bodies          # the head's top is its kicker's
+
+
+for W, H in ((13.333, 7.5), (10.0, 7.5)):
+    above, below, bodies = bs_gaps(W, H, SHORT, "How every repair begins")
+    check(len(bodies) == 3 and all(len(sh.text_frame.paragraphs[0].runs[0].text) > 1 for sh in bodies),
+          "broadsheet {}x{}: short bodies open plain, all of them alike ({})".format(
+              W, H, [sh.text_frame.paragraphs[0].runs[0].text for sh in bodies]))
+    check(below <= 0.25 * H and above >= 0.5,
+          "broadsheet {}x{}: short columns sit balanced on the page ({:.2f}in above the head, {:.2f}in under the "
+          "columns)".format(W, H, above, below))
+    check(above <= below + 0.2, "broadsheet {}x{}: the block sits at the optical centre, not low ({:.2f} above, "
+                                "{:.2f} below)".format(W, H, above, below))
+above, below, _b = bs_gaps(10.0, 7.5, LONG4, "Why every street deserves a place to fix what it owns")
+check(above <= 0.2, "broadsheet 10x7.5: columns that fill the page stay under the strip ({:.2f}in above)".format(above))
 prs, k = use("broadsheet")
 s = k.new_slide()
 k.points(s, title="修理之夜怎么进行", items=[("带着坏东西来", "能开机的都欢迎。"), ("一起动手修", "动手的是你。")])
@@ -463,7 +578,7 @@ check(pic.crop_left == 0 and pic.crop_right == 0 and pic.crop_top == 0 and pic.c
       "journal: the figure is placed whole, never cropped")
 prs, k = use("journal")
 s = k.new_slide(); k.image_text(s, image=PHOTO, title="一服のお茶", body="図の説明。")
-check(any(txt_of(sh) == "図 1" for sh in texts(s)), "journal: a Japanese figure reads 図 1")
+check(any(txt_of(sh).replace(" ", "") == "図1" for sh in texts(s)), "journal: a Japanese figure reads 図 1")
 # section: § only before a numeral or roman numeral
 for num, want in (("2", "§ 2"), ("IV", "§ IV"), ("Part two", "Part two")):
     prs, k = use("journal")
@@ -619,7 +734,7 @@ for W, H in ((13.333, 7.5), (7.5, 7.5)):
 # measure (sample render: "科学课 · 第 3 讲" ran past its box) — every CJK character an em, every other at least 0.55 em
 prs, k = use("chalkboard")
 s = k.new_slide(); k.cover(s, kicker="科学课 · 第 3 讲", title="光合作用是怎么回事")
-kt = [sh for sh in texts(s) if txt_of(sh) == "科学课 · 第 3 讲"][0]
+kt = [sh for sh in texts(s) if txt_of(sh).replace(" ", "") == "科学课·第3讲"][0]   # CJK spacing may drop "第 3 讲"'s
 ksz = kt.text_frame.paragraphs[0].runs[0].font.size.pt
 floor_w = sum(1.0 if dk._has_cjk(ch) else 0.55 for ch in "科学课 · 第 3 讲") * ksz / 72.0
 kb = [rect_of(sh) for sh in s.shapes if sh._element.xpath(".//a:custGeom") and len(sh._element.xpath(".//a:lnTo")) == 4][0]
@@ -795,7 +910,7 @@ check(any(txt_of(sh).startswith("図") for sh in texts(s)) and not any(txt_of(sh
 prs, k = use("journal")
 k.cover(k.new_slide(), title="心脏电影重建")
 s = k.new_slide(); k.image_text(s, image=PHOTO, title="重建误差")
-check(any(txt_of(sh).startswith("图 1") for sh in texts(s)), "journal: a Chinese deck's figure stays 图 1")
+check(any(txt_of(sh).replace(" ", "").startswith("图1") for sh in texts(s)), "journal: a Chinese deck's figure stays 图 1")
 # a short Chinese label stays on one line rather than leaving a bracketed tail alone ("…的订单 / （单）", the docs-only run)
 prs, k = use("tally")
 s = k.new_slide(); k.data(s, number="1,240", label="本季按时送达的订单（单）", note="按签收记录统计。")

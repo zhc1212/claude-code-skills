@@ -3,6 +3,7 @@
 with room to spare and by script (Latin words never split), no caller's words or pictures dropped, photos upright,
 the kit's own pages clear of its own gates, and the image-led languages level with the drawn ones."""
 from __future__ import annotations
+import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
 import contextlib, io, re, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -667,6 +668,877 @@ for name in ("editorial", "soft", "collage", "storybook", "ink", "poster", "cutp
             stack = name == "poster" and len(full) >= 2 and len(full[-2].split()) == 1   # poster's word stack, by design
             check(len(full) < 2 or len(full[-1].split()) > 1 or stack,
                   "{} {}x{}: {!r} has no lone last word at the width it is drawn ({})".format(name, W, H, t[:30], full[-2:]))
+
+# ── boardgame's quote: the rule between the quote and its attribution stays between them on any face metrics ──
+# GitHub's Linux runner (stand-in faces) measured the quote's foot lower than macOS; the attribution was only ever
+# pulled UP to it, never pushed down, so the rule set halfway between them crossed the attribution (felt/4:3/zh,
+# RULE_THROUGH_TEXT, 2026-10-22). Simulated here by moving the quote's foot 0.5in lower.
+import vl_langs as _vll
+_bg = _vll.load()["boardgame"]
+_foot0 = _bg._lint_foot
+_bg._lint_foot = lambda sh: _foot0(sh) + 0.5
+try:
+    for _g in ("light", "felt"):
+        _prs, _k = use("boardgame", 10.0, 7.5, _g)
+        _k.quote(_k.new_slide(), quote="来访者握着螺丝刀，志愿者只在旁边指导，这就是整个夜晚的意义所在。", attribution="志愿者手册")
+        with contextlib.redirect_stdout(io.StringIO()):
+            _crit = [f_ for f_ in dk.lint_layout(_prs, verbose=False) if f_[1] == "CRITICAL"]
+        check(not _crit, "boardgame/{} quote: the rule clears the attribution when the quote measures taller ({})".format(
+            _g, [(c_[2], c_[3][:60]) for c_ in _crit[:2]]))
+finally:
+    _bg._lint_foot = _foot0
+
+# ── C1 (2026-10-22): a line that mixes CJK and Latin is measured as LibreOffice sets it ──
+# calendar on 10x5.625 measured "用 GPT-5 做 3 件事" (31.5pt bold, Times New Roman + Songti SC) at 3.67in in a 3.79in
+# measure and planned one line; LibreOffice set 4.04in and put 事 alone on a second line. Measured (a PDF read back with
+# PyMuPDF): a space or a mark of no script is set in the face of the script BEFORE it, and every change between CJK and
+# Latin adds 0.24 em of autospace — four changes here, 0.41in.
+import display_type as _dt
+check(_dt.script_runs("用 GPT-5 做 3 件事") == [("用 ", "a"), ("GPT-5 ", "l"), ("做 ", "a"), ("3 ", "l"), ("件事", "a")],
+      "a space takes the script before it; digits and '-' are Latin ({})".format(_dt.script_runs("用 GPT-5 做 3 件事")))
+check(_dt.script_runs(" 用“中”") == [(" 用“中”", "a")] and _dt.script_runs("“A”中") == [("“A”", "l"), ("中", "a")],
+      "a leading weak mark takes the first script; quotation marks take their neighbour's")
+for _name in ("calendar", "journal", "chalkboard"):
+    _p, _k = use(_name, 10.0, 5.625)
+    for _f in ("title", "body"):
+        if _f not in vl.TYPE[_name]:
+            continue
+        for _a, _b in (("GPT-5", "做三件事"), ("Claude", "与模型"), ("2026", "年计划")):
+            for _sz in (14.0, 31.5):
+                _w_ab = vl._line_width(_k, _f, _a + _b, _sz)
+                _w_a, _w_b = vl._line_width(_k, _f, _a, _sz), vl._line_width(_k, _f, _b, _sz)
+                check(_w_ab >= _w_a + _w_b + 0.235 * _sz / 72.0,
+                      "{} {} {}pt: {!r} measures its parts plus the autospace between them ({:.3f} < {:.3f} + {:.3f} + "
+                      "{:.3f})".format(_name, _f, _sz, _a + _b, _w_ab, _w_a, _w_b, 0.24 * _sz / 72.0))
+# a run that carries CJK is set UPRIGHT (Kit.run), so a Latin part of it is measured upright too: measured in the quote's
+# italic, "v2 2026" read 6% narrow in Didot Italic and "v2 2026 道具" was planned as two lines that render as three
+_n_up = 0
+for _name in vl.LANGS:
+    for _f, _spec in vl.TYPE[_name].items():
+        if not _spec[4]:
+            continue
+        for _fonts in ("both", "mac"):
+            _p = dk.blank_deck(13.333, 7.5)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                try:
+                    _k = vl.use(_name, _p, fonts=_fonts)
+                except ValueError:
+                    continue                                   # a mac face not installed here
+            _sz, _t = _spec[0] * 0.8, "v2 2026 道具"
+            _role, _b = _spec[1], vl._weight(_k, _f, _t)
+            for _w in (1.0, 1.2, 1.4, 1.8):
+                for _l in vl._break_lines(_k, _f, _t, _sz, _w):
+                    if " " not in _l.strip():
+                        continue                               # one unit: nothing to break
+                    _n_up += 1
+                    _up = max(_dt.line_width(_l, _sz, _k.face(_role), _k.ea_face(_role, _t), _b),
+                              _dt.em_width(_l, _sz, _k.face(_role), _b))
+                    check(_up <= _w - vl._INSET + 1e-6, "{} {} {}: {!r} is planned on one line of {:.2f}in and measures "
+                                                        "{:.3f}in upright, as it renders".format(
+                                                            _name, _fonts, _f, _l, _w - vl._INSET, _up))
+check(_n_up > 0, "the upright check ran ({} lines)".format(_n_up))
+_p, _k = use("calendar", 10.0, 5.625)
+_t = "用 GPT-5 做 3 件事"
+if not (dk._font_substituted("Times New Roman") or dk._font_substituted("Songti SC")):
+    _w = vl._line_width(_k, "title", _t, 31.5)
+    check(4.035 <= _w <= 4.04 * 1.04, "calendar's title is measured as LibreOffice set it (4.04in, rendered "
+                                      "2026-10-22): {:.3f}in".format(_w))
+_lines = vl._break_lines(_k, "title", _t, 31.5, 3.96 * vl.HEADROOM)
+check(len(_lines) == 2, "calendar's mixed title is planned on the two lines LibreOffice set it in ({})".format(_lines))
+check(vl._field_height(_k, "title", _t, 31.5, 3.96 * vl.HEADROOM) >= 2 * 31.5 / 72.0 * dk._LINT_LINE_H,
+      "…and its box is two lines tall")
+
+# ── C2 (2026-10-22): one word or figure gets the same headroom as every line of words ──
+# _widest_word_fits let a single word fill the whole column while _field_height measured in HEADROOM of it: periodic
+# planned "1,250" at 108.1pt measuring 3.75in in a 3.81in column (a 3.754in inner width) and LibreOffice set "1,25 / 0";
+# where the word fell between the two widths, the box was planned a line taller than the figure (calendar: "1,250" at the
+# top of a box twice its height). LibreOffice keeps a word whole only once the box holds its full advance width
+# (measured 2026-10-22: at -0.1% "1,25 / 0", at +0.1% whole), so the word is held to the measure the lines are.
+_n_flow = 0
+for _name in vl.LANGS:
+    if "number" not in vl.TYPE[_name]:
+        continue
+    for _txt, _start, _cw in (("1,250", 147.0, 3.81), ("1,250,000", 120.0, 3.81), ("42", 200.0, 0.9)):
+        _p, _k = use(_name)
+        _s = _k.new_slide()
+        try:
+            _r, _d = vl._flow(_k, _s, "data", (0.5, 0.5, _cw, 6.0), [("number", _txt)], anchor="top", align="l",
+                              start={"number": _start})
+        except vl.VLTextOverflow:
+            continue
+        if vl._outlinable(_k, _txt):
+            continue                                  # drawn as a picture of its own size
+        _n_flow += 1
+        _sz = _d.sizes["number"]
+        _gw = _dt._glyph_width(_txt, _sz, _k.face("numeral"), vl._weight(_k, "number", _txt)) or 0.0
+        _floor = max(9.0, vl.TYPE[_name]["number"][5] * 1.0)
+        # above its floor a figure keeps HEADROOM of the column; AT its floor one word may take the whole column, less
+        # WORD_HEADROOM, in a box exactly the column wide — never more
+        _meas = _cw * (vl.HEADROOM if _sz > _floor + 0.1 else vl.WORD_HEADROOM) - vl._INSET
+        check(_gw <= _meas + 1e-6 and _r["number"][2] <= _cw + 1e-6,
+              "{}: {!r} planned at {}pt measures {:.3f}in — within the {:.3f}in measure of its {}in column, in a box no "
+              "wider ({:.3f}in)".format(_name, _txt, _sz, _gw, _meas, _cw, _r["number"][2]))
+        _one = _sz / 72.0 * dk._LINT_LINE_H + 0.06                 # _field_height's one Latin line
+        check(_r["number"][3] <= _one + 1e-6, "{}: {!r}'s box is one line tall ({:.3f} for {:.3f}in)".format(
+            _name, _txt, _r["number"][3], _one))
+check(_n_flow >= 20, "the one-figure flow ran on the languages ({})".format(_n_flow))
+# …and at its floor a figure that misses HEADROOM but fits the column (with WORD_HEADROOM to spare) is SET, on one line,
+# not refused: "1,250,000" at 56pt in herbarium's 2.60in cabinet column (the generality corpus)
+_n_floor = 0
+for _name in ("herbarium", "periodic", "editorial", "calendar"):
+    _p, _k = use(_name)
+    _fl = max(9.0, vl.TYPE[_name]["number"][5])
+    if vl._outlinable(_k, "1,250,000"):
+        continue
+    _gw = _dt._glyph_width("1,250,000", _fl, _k.face("numeral"), vl._weight(_k, "number", "1,250,000"))
+    _cw = (_gw + vl._INSET) / 0.98                     # the figure fills 98% of the column at its floor
+    try:
+        _r, _d = vl._flow(_k, _k.new_slide(), "data", (0.5, 0.5, _cw, 6.0), [("number", "1,250,000")], anchor="top",
+                          align="l", start={"number": _fl})
+    except vl.VLTextOverflow as e:
+        check(False, "{}: a figure that fits its column at the floor is set, not refused ({})".format(_name, str(e)[:90]))
+        continue
+    _n_floor += 1
+    check(abs(_r["number"][2] - _cw) < 1e-6 and _r["number"][3] <= _fl / 72.0 * dk._LINT_LINE_H + 0.06 + 1e-6,
+          "{}: at its floor '1,250,000' takes the whole {:.2f}in column on one line ({})".format(_name, _cw, _r["number"]))
+check(_n_floor >= 3, "the floor case ran ({})".format(_n_floor))
+
+# ── C3 (2026-10-22): a picture credit's chip holds its words by the render AND by the lint ──
+# the chip was 1.3 em a CJK line; LibreOffice sets 1.344 em (1.2 x CJK_LS 1.12, every face measured) and the delivery
+# lint reads 1.4 em — a two-line Chinese credit at 13pt+ (chalkboard image_text, 10x7.5) and a one-line one tall enough to
+# be a card (A4, 15.4pt) were each "cramped against the card bottom" of their own chip.
+_CJK_CREDIT = "摄影：张三，CC BY 4.0 授权，来源：维基共享资源"
+_LAT_CREDIT = "Photo: Jane Doe, CC BY 4.0, via Wikimedia Commons"
+for _name, _W, _H in (("chalkboard", 10.0, 7.5), ("chalkboard", 8.27, 11.69), ("chalkboard", 13.333, 7.5),
+                      ("editorial", 13.333, 7.5), ("editorial", 7.5, 10.0), ("journal", 10.0, 7.5)):
+    for _cr in (_CJK_CREDIT, _LAT_CREDIT):
+        _p, _k = use(_name, _W, _H)
+        _s = _k.new_slide()
+        try:
+            _k.image_text(_s, title="每张桌上都有工具", body="志愿者坐在你身边。", image=img_for(_name), credit=_cr)
+        except ValueError as e:
+            check("shorten" in str(e), "{} {}x{}: a credit is placed or refused asking to shorten it ({})".format(
+                _name, _W, _H, str(e)[:60]))
+            continue
+        _path = td / "credit_{}_{}_{}.pptx".format(_name, _W, "zh" if dk._has_cjk(_cr) else "en")
+        _p.save(str(_path))
+        _buf = io.StringIO()
+        with contextlib.redirect_stdout(_buf), contextlib.redirect_stderr(io.StringIO()):
+            _ld.lint(str(_path), static_ok=True)
+        _pad = [l_.strip()[:120] for l_ in _buf.getvalue().splitlines() if "TEXT PADDING" in l_ and _cr[:8] in l_]
+        check(not _pad, "{} {}x{}: the credit is not cramped in its own chip ({})".format(_name, _W, _H, _pad[:1]))
+        _tb = [x for x in texts(_s) if x.text_frame.text.replace(" ", "") == _cr.replace(" ", "")][0]  # CJK spacing
+        _z = _tb.text_frame.paragraphs[0].runs[0].font.size.pt
+        _pitch = _z / 72.0 * dk._LINT_LINE_H * (dk.CJK_LS if dk._has_cjk(_cr) else 1.0)
+        _n = round((_tb.height / EMU) / _pitch) if _tb.height / EMU >= 1.5 * _pitch else 1
+        check(_tb.height / EMU >= _n * _pitch - 1e-3, "{} {}x{}: the credit's box holds the lines LibreOffice sets "
+                                                        "({:.3f}in)".format(_name, _W, _H, _tb.height / EMU))
+
+# ── D1 (2026-10-23): figures are measured in the face they are DRAWN in ──
+# Kit.runs sets a figure run of an old-style face (Didot, Hoefler Text, Georgia …) in a lining one (Times New Roman), but
+# the flow measured those figures in the role's own face: Didot's "214" (73.7pt) read 1.29in for the 1.54in Times New
+# Roman draws, in a 1.457in box — LibreOffice set "21 / 4" (stainedglass, fonts="mac"); airmail's Didot numeral "1:250"
+# (130pt, 13.333x7.5) rendered "1:25 / 0" (rendered 2026-10-23). Every measure now takes the face of each run Kit.runs
+# draws — never under the render — floored by the run's own face's reading, which is what both lints read (one face a
+# paragraph): Georgia's figures, wider than Times New Roman's, keep that width where the lints read Georgia.
+def _drawn_w(k, field, t, sz):
+    """The width (in) of `t` as Kit.runs draws it in `field`: each run in its own face (Latin text)."""
+    _, role, _b, _c, it, _f = vl.TYPE[k.name][field]
+    b = vl._weight(k, field, t)
+    return sum(_dt._glyph_width(r[0], sz, r[5], r[3], r[4]) or 0.0 for r in k.runs(t, sz, None, b, role, it))
+def _need_w(k, field, t, sz):
+    """…or, when wider, `t` read whole in its run's own face (Kit.run's face: the lining one for a run of figures)."""
+    _, role, _b, _c, it, _f = vl.TYPE[k.name][field]
+    r = k.run(t, sz, None, vl._weight(k, field, t), role, it)
+    return max(_drawn_w(k, field, t, sz), _dt._glyph_width(t, sz, r[5], r[3], r[4]) or 0.0)
+_n_d1 = 0
+for _name in vl.LANGS:
+    for _fonts in ("both", "mac"):
+        _p = dk.blank_deck(13.333, 7.5)
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                _k = vl.use(_name, _p, fonts=_fonts)
+            except ValueError:
+                continue                                       # a mac face not installed here
+        for _f, _spec in vl.TYPE[_name].items():
+            if not isinstance(_spec, tuple) or not dk.has_oldstyle_figures(_k.face(_spec[1])):
+                continue
+            for _t in ("214", "1:250", "$4.2M", "The 2026 plan in 12 steps", "Q3 2025: 1,250 visitors"):
+                _sz = 40.0
+                _n_d1 += 1
+                _want, _need, _got = _drawn_w(_k, _f, _t, _sz), _need_w(_k, _f, _t, _sz), vl._line_width(_k, _f, _t, _sz)
+                check(abs(_got - _need) < 1e-6 and _got >= _want - 1e-9,
+                      "{} {} {}: {!r} measures {:.3f}in — never under the {:.3f}in it is drawn in ({}), and the run's "
+                      "own face's {:.3f}in".format(_name, _fonts, _f, _t, _got, _want,
+                                                   "+".join(sorted({r[5] for r in _k.runs(_t, _sz, None, False, _spec[1])})),
+                                                   _need))
+                for _word in vl._words(_t):        # the widest-word test and the line breaks use the same widths
+                    _dw, _nw = _drawn_w(_k, _f, _word, _sz), _need_w(_k, _f, _word, _sz)
+                    check(vl._widest_word_fits(_k, _f, _word, _sz, _nw + vl._INSET + 1e-4)
+                          and not vl._widest_word_fits(_k, _f, _word, _sz, _dw + vl._INSET - 1e-3),
+                          "{} {} {}: {!r} fits its measure, never one narrower than it is drawn ({:.3f}in)".format(
+                              _name, _fonts, _f, _word, _dw))
+                _one = vl._break_lines(_k, _f, _t, _sz, _need + vl._INSET + 1e-4)
+                check(len(_one) == 1, "{} {} {}: {!r} is one line in a measure as wide as it is read ({})".format(
+                    _name, _fonts, _f, _t, _one))
+                if len(vl._words(_t)) > 1:          # (one word is never broken by the plan: it is held to the measure)
+                    _less = vl._break_lines(_k, _f, _t, _sz, _want + vl._INSET - 1e-3)
+                    check(len(_less) >= 2, "{} {} {}: …and two in one a hair narrower ({})".format(
+                        _name, _fonts, _f, _less))
+check(_n_d1 >= 40, "the drawn-face check ran ({} cases)".format(_n_d1))
+# the reported page: a figure in a Didot numeral is held to its box as Times New Roman draws it (fonts="mac")
+_n_d1p = 0
+for _name, _num in (("airmail", "1:250"), ("airmail", "214"), ("calendar", "1:250"), ("calendar", "214"),
+                    ("calendar", "1,250,000")):
+    for _W, _H in ((13.333, 7.5), (7.5, 7.5), (5.625, 10.0)):
+        _p = dk.blank_deck(_W, _H)
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                _k = vl.use(_name, _p, fonts="mac")
+            except ValueError:
+                break
+        if not dk.has_oldstyle_figures(_k.face("numeral")):
+            continue
+        for _cw, _start in ((1.6, 200.0), (2.4, 220.0), (3.81, 220.0)):
+            _s = _k.new_slide()
+            try:
+                _r, _d = vl._flow(_k, _s, "data", (0.5, 0.5, _cw, 6.0), [("number", _num)], anchor="top", align="l",
+                                  start={"number": _start})
+            except vl.VLTextOverflow:
+                continue
+            _d()
+            _tb = [x for x in _s.shapes if getattr(x, "has_text_frame", False) and x.text_frame.text == _num]
+            if not _tb:
+                continue
+            _n_d1p += 1
+            _tb = _tb[0]
+            _drawn = sum(_dt._glyph_width(r.text, r.font.size.pt, r.font.name, bool(r.font.bold)) or 0.0
+                         for r in _tb.text_frame.paragraphs[0].runs)
+            check(_drawn <= _tb.width / EMU - vl._INSET + 1e-6,
+                  "{} mac {}x{} {}in column: {!r} as drawn ({:.3f}in in {}) fits its box's {:.3f}in".format(
+                      _name, _W, _H, _cw, _num, _drawn, _tb.text_frame.paragraphs[0].runs[0].font.name,
+                      _tb.width / EMU - vl._INSET))
+check(_n_d1p >= 10 or not any(dk.has_oldstyle_figures(f) for f in ("Didot",)),
+      "the Didot figure flow ran ({})".format(_n_d1p))
+
+# ── D2 (2026-10-23): CJK line ends as LibreOffice sets them, measured on renders ──
+# Rendered 2,256 boxes (calendar body/title, journal body; 20/36pt; Songti SC, Hiragino Sans GB, Hiragino Sans with
+# Arial / Times New Roman / Georgia), each at the width that puts one mark — or the space before it — at the line end,
+# read back with PyMuPDF:
+#  * a SPACE that itself overflows is a break, whatever follows: "螺丝刀握 / ，在来访" (the mark starts the line);
+#    when the space fits, a mark after an ideograph and a space hangs ("螺丝刀握 ，"), a closing bracket there starts the
+#    next line ("螺丝刀握 / 」在来访"), and after a Latin word and a space the word goes down with the mark ("螺丝刀握 /
+#    GPT，在来访") — the model hung the mark, or carried one letter ("螺丝刀握 GP / T，");
+#  * an opening quote or bracket never ends a line — “ ‘ ( as well as （「 — even with a space after it, unless that
+#    space is what overflows;
+#  * a closing mark (or ” ’) that cannot start a line takes the WHOLE word before it down: "螺丝刀握 / WikiGPT-5，在来访"
+#    (the carry took one character: "螺丝刀握WikiGPT- / 5，"); with nothing on the line to move back to, the line
+#    breaks at the measure: "「Claude / 」在来访";
+#  * one mark hangs after an ideograph even when the line or the text has Latin elsewhere ("AB螺丝刀，" on one line,
+#    "在来访者。 / AB螺丝"), and a half-width , . ! ; : ? after an ideograph hangs as the full-width ones do; nothing
+#    hangs right after a Latin letter or digit.
+_p, _k = use("calendar")
+_role = vl.TYPE["calendar"]["body"][1]
+for _t, _prefix, _slack, _want in (
+        ("螺丝刀握 ，在来访者", "螺丝刀握", 0.1, ["螺丝刀握", "，在来访", "者"]),
+        ("螺丝刀握 GPT ，在来访者", "螺丝刀握 GPT", 0.1, ["螺丝刀握 GPT", "，在来访者"]),
+        ("螺丝刀握在来访“者手里”修好", "螺丝刀握在来访“", 0.1, ["螺丝刀握在来访", "“者手里”修好"]),
+        ("螺丝刀握(在来访)者手", "螺丝刀握(", 0.1, ["螺丝刀握", "(在来访)", "者手"]),
+        ("螺丝刀握WikiGPT-5，在来访者", "螺丝刀握WikiGPT-5", 0.1, ["螺丝刀握", "WikiGPT-5，在来访", "者"]),
+        ("螺丝刀握Claude。在来访者", "螺丝刀握Claude", 0.1, ["螺丝刀握", "Claude。在来访", "者"]),
+        ("ドライバーは来Claude、訪者の手", "ドライバーは来Claude", 0.1, ["ドライバーは来", "Claude、訪者の手"]),
+        ("螺丝刀握在”来访者", "螺丝刀握", 1.3, ["螺丝刀握", "在”来访者"]),
+        ("螺丝刀握「Claude」在来访", "螺丝刀握「", 0.1, ["螺丝刀握", "「Claude", "」在来访"]),
+        ("螺丝刀握在（ 握在来", "螺丝刀握在（", 0.05, ["螺丝刀握在（", "握在来"]),
+        ("螺丝刀握 ，在来访者", "螺丝刀握 ", 0.15, ["螺丝刀握 ，", "在来访者"]),
+        ("螺丝刀握 GPT ，在来访者", "螺丝刀握 GPT ", 0.15, ["螺丝刀握", "GPT ，在来访", "者"]),
+        ("螺丝刀握 」在来访者", "螺丝刀握 ", 0.15, ["螺丝刀握", "」在来访", "者"]),
+        ("螺丝刀握（ 在来访者", "螺丝刀握（ ", 0.15, ["螺丝刀握", "（ 在来访者"]),
+        ("螺。", None, 1.02, ["螺。"]),
+        ("螺」。", None, 1.02, ["螺", "」。"]),
+        ("AB螺丝刀，握在来访", "AB螺丝刀", 0.1, ["AB螺丝刀，", "握在来访"]),
+        ("螺丝刀握在,握在来访", "螺丝刀握在", 0.1, ["螺丝刀握在,", "握在来访"]),
+        ("螺丝刀握在来访者手里修好带走。AB螺丝", None, 7.02, ["螺丝刀握在来访", "者手里修好带走。", "AB螺丝"]),
+        ("螺丝刀握在A。", None, 3.02, ["螺丝刀", "握在", "A。"])):
+    for _sz in (20.0, 36.0):
+        _em = _sz / 72.0
+        _b = vl._weight(_k, "body", _t)
+        _w = (_slack * _em if _prefix is None else
+              _dt.line_width(_prefix, _sz, _k.face(_role), _k.ea_face(_role, _t) or _k.face(_role), _b) + _slack * _em)
+        _got = [l_.replace(" ", "") for l_ in vl._break_lines(_k, "body", _t, _sz, _w + vl._INSET)]
+        check(_got == [l_.replace(" ", "") for l_ in _want], "{}pt {!r}: lines as LibreOffice set them ({} — rendered "
+                                                             "{})".format(_sz, _t, " / ".join(_got), " / ".join(_want)))
+
+# ── D3 (2026-10-23): a regular Futura run is measured in the faces it is DRAWN in ──
+# Futura on macOS has Medium, Bold and two condensed faces — no Regular. LibreOffice 26.2 draws a regular (b=0) run in
+# Futura-BOLD (read from the PDF: its rule scores every face of Medium weight or heavier alike for a regular run, and a
+# tie goes to the heaviest — YuGothic, YuKyokasho and YuMincho behave the same), PowerPoint and Keynote in Futura-Medium.
+# Measured in the Medium, airmail's section titles (fonts="mac") planned as "The 2026 plan in / 12 steps" set three
+# lines and fell below their box on all five canvases (7 of 10 titles a canvas). A Futura box must hold its words, wrapped
+# at its spaces in EITHER face, in the lines its height was planned for (the flow's 1.2 em a line + 0.06in).
+_fut = {}
+if not dk._font_substituted("Futura"):
+    from PIL import ImageFont as _IF
+    for _b in (False, True):
+        _pth = dk._font_face("Futura", _b)[0]
+        for _fm in dk._face_meta(_pth):
+            if _fm["ps"] in ("Futura-Medium", "Futura-Bold"):
+                _fut[_fm["ps"]] = (_pth, _fm["i"])
+_n_d3 = 0
+if len(_fut) == 2:
+    def _fut_w(t, sz):
+        """`t` at `sz` in the wider of Futura-Bold (LibreOffice) and Futura-Medium (PowerPoint, Keynote), inches."""
+        return max(_IF.truetype(p_, int(sz * 20), index=i_, layout_engine=_IF.Layout.BASIC).getlength(t) / 20 / 72.0
+                   for p_, i_ in _fut.values())
+    for _W, _H in ((13.333, 7.5), (10.0, 5.625), (7.5, 7.5), (5.625, 10.0), (11.69, 8.27)):
+        for _t in ("The 2026 plan in 12 steps", "12 steps to 2026", "What we fixed together",
+                   "Bring it broken, take it home working", "Every street deserves a repair café"):
+            for _page, _kw in (("section", dict(number="02", kicker="Part 2", title=_t)),
+                               ("cover", dict(title=_t, subtitle="A plan for 2026 and 2027"))):
+                _p = dk.blank_deck(_W, _H)
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    _k = vl.use("airmail", _p, fonts="mac")
+                    _s = _k.new_slide()
+                    try:
+                        getattr(_k, _page)(_s, **_kw)
+                    except vl.VLTextOverflow:
+                        continue
+                for _tb in texts(_s):
+                    _runs = [r for pp in _tb.text_frame.paragraphs for r in pp.runs if r.text.strip()]
+                    if not _runs or any(r.font.name != "Futura" for r in _runs):
+                        continue
+                    _n_d3 += 1
+                    _room = _tb.width / EMU - vl._INSET
+                    _sz = max(r.font.size.pt for r in _runs if r.font.size)
+                    _set = []                                  # the lines a renderer sets, greedily at the spaces
+                    for pp in _tb.text_frame.paragraphs:
+                        _cur = ""
+                        for _wd in "".join(r.text for r in pp.runs).split():
+                            if _cur and _fut_w(_cur + " " + _wd, _sz) > _room + 1e-6:
+                                _set.append(_cur)
+                                _cur = _wd
+                            else:
+                                _cur = (_cur + " " + _wd).strip()
+                        if _cur:
+                            _set.append(_cur)
+                    _plan = round((_tb.height / EMU - 0.06) / (dk._LINT_LINE_H * _sz / 72.0))
+                    check(len(_set) <= _plan and all(_fut_w(l_, _sz) <= _room + 1e-6 for l_ in _set),
+                          "airmail mac {}x{} {}: {!r} ({:.1f}pt) sets {} in the faces it is drawn in (Futura-Bold, "
+                          "-Medium), within its box's {:.3f}in and the {} line(s) planned".format(
+                              _W, _H, _page, _tb.text_frame.text, _sz, " / ".join(_set), _room, _plan))
+check(_n_d3 >= 40 or len(_fut) < 2, "the Futura title check ran ({} boxes)".format(_n_d3))
+
+# ── D4 (2026-10-23): the last measures that read figures in the role's face ──
+# Kit.runs draws the figure runs of an old-style face in a lining one (D1); four more measures still read them in the
+# role's own face: poster's display() widest-word test, drafting's dimension line beside the figure's ink, chalkboard's
+# chalk box and ring (vl_native2.ink_w), comic's model of the lint's wrap (_lint_tail). None meets an old-style face
+# with the faces the languages ship (poster Impact / Arial / Helvetica Neue, drafting's numeral Times New Roman,
+# chalkboard Chalkboard SE / Trebuchet MS, comic Impact / Avenir Next / Chalkboard SE: each reads the same as it draws),
+# so each is pinned with an old-style face set in its role — as a caller choosing faces, or a future manifest, would.
+import vl_native as _vn, vl_native2 as _vn2, native_art as _na
+from vl_langs import comic as _comic
+import lint_deck as _ld
+
+
+def _patched(name, **faces):
+    _pp = dk.blank_deck(13.333, 7.5)
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        _kk = vl.use(name, _pp, fonts="mac")
+    _kk._fonts.update(faces)
+    return _pp, _kk
+
+
+def _box_drawn(tb):
+    """The widest paragraph of a text box as its runs are drawn (each run in its own face), inches."""
+    return max(sum(_dt._glyph_width(r.text, r.font.size.pt, r.font.name, bool(r.font.bold)) or 0.0 for r in pp.runs)
+               for pp in tb.text_frame.paragraphs)
+
+
+def _words_drawn(tb):
+    """[(word, inches)]: every word of a text box (cut at its spaces) as its runs draw it, each part in its run's face."""
+    out = []
+    for pp in tb.text_frame.paragraphs:
+        parts = [(r.text, r.font.name, r.font.size.pt, bool(r.font.bold)) for r in pp.runs]
+        txt, pos = "".join(x[0] for x in parts), 0
+        for wd in txt.split(" "):
+            a, b, c, ww = pos, pos + len(wd), 0, 0.0
+            for tx, fn, sz, bd in parts:
+                lo, hi = max(a, c), min(b, c + len(tx))
+                if lo < hi:
+                    ww += _dt._glyph_width(tx[lo - c:hi - c], sz, fn, bd) or 0.0
+                c += len(tx)
+            out.append((wd, ww))
+            pos = b + 1
+    return out
+
+
+if not dk._font_substituted("Hoefler Text") and dk.has_oldstyle_figures("Hoefler Text"):
+    # poster.display(): every word must fit the line, measured in the faces it is drawn in. With Hoefler Text in its
+    # display role, "2025–2026" (Times New Roman as drawn) was measured in Hoefler Text and planned one line in a
+    # 3.2in box — rendered (13.333x7.5): LibreOffice set "2025– / 2026", and "THE 2025 / –2026 SEASON"
+    _p, _k = _patched("poster", display="Hoefler Text", numeral="Hoefler Text")
+    _n_d4a = 0
+    for _t in ("2025–2026", "THE 2025–2026 SEASON", "1,250,000", "IN 1,250,000 HOMES", "98.6% OF THEM"):
+        for _f, _w, _h in (("title", 3.2, 2.0), ("title", 3.2, 3.5), ("label", 2.0, 1.2), ("label", 2.0, 3.5),
+                           ("title", 2.0, 2.0), ("number", 2.6, 2.0)):
+            _s = _k.new_slide()
+            try:
+                _r, _z, _draw = _vn.display(_k, _s, (0.5, 0.5, _w, _h), _t, _f, caps=False)
+            except vl.VLTextOverflow:
+                continue
+            _draw()
+            _tb = [x for x in _s.shapes if getattr(x, "has_text_frame", False) and x.text_frame.text.strip()][-1]
+            _n_d4a += 1
+            _room = _tb.width / EMU - dk.TEXT_INSET_LR
+            check(all(ww <= _room + 1e-6 for _wd, ww in _words_drawn(_tb)),
+                  "poster display=Hoefler Text {} {}x{}in: every word of {!r} at {:.0f}pt fits its {:.3f}in box as "
+                  "drawn ({})".format(_f, _w, _h, _t, _z, _room, ", ".join("{} {:.3f}in".format(a, b)
+                                                                          for a, b in _words_drawn(_tb))))
+    check(_n_d4a >= 15, "the poster display() figure check ran ({})".format(_n_d4a))
+
+if not dk._font_substituted("Didot") and dk.has_oldstyle_figures("Didot"):
+
+    # drafting.data(): the dimension line stands 0.3in (scaled) clear of the figure's DRAWN ink
+    _rec = []
+    _real_dim = _vn.na.dimension_line
+    _vn.na.dimension_line = lambda slide, x, y0, y1, **kw: (_rec.append((x, y0, y1)), _real_dim(slide, x, y0, y1,
+                                                                                                 **kw))[1]
+    try:
+        for _W, _H in ((13.333, 7.5), (7.5, 7.5), (5.625, 10.0)):
+            for _num in ("1,250", "3,400", "1:250", "98.6%", "1,250,000", "2025–2026"):
+                _p = dk.blank_deck(_W, _H)
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    _k = vl.use("drafting", _p, fonts="mac")
+                _k._fonts.update(numeral="Didot")
+                _s = _k.new_slide()
+                del _rec[:]
+                with contextlib.redirect_stdout(io.StringIO()):
+                    _k.data(_s, number=_num, label="the scale of the plan", note="drawn in 2026")
+                _tb = [x for x in _s.shapes if getattr(x, "has_text_frame", False) and x.text_frame.text == _num]
+                if not _tb:
+                    continue
+                _tb = _tb[0]
+                _t0, _t1 = _tb.top / EMU, (_tb.top + _tb.height) / EMU      # the number's own line: beside its box
+                _mine = [x for x, y0, y1 in _rec if _t0 - 1e-6 <= y0 and y1 <= _t1 + 1e-6]
+                check(len(_mine) == 1, "drafting {}x{} {!r}: one dimension line beside the figure ({})".format(
+                    _W, _H, _num, _rec))
+                if len(_mine) != 1:
+                    continue
+                _ink_r = _tb.left / EMU + _tb.width / EMU / 2.0 + _box_drawn(_tb) / 2.0
+                _sc = min(_W, _H) / 7.5
+                check(_mine[0] >= _ink_r + 0.3 * _sc - 1e-6,
+                      "drafting numeral=Didot {}x{} {!r}: the dimension line at {:.3f}in stands {:.2f}in clear of the "
+                      "figure's drawn ink (ends {:.3f}in)".format(_W, _H, _num, _mine[0], 0.3 * _sc, _ink_r))
+    finally:
+        _vn.na.dimension_line = _real_dim
+
+    # vl_native2.ink_w with the faces SHIPPED: airmail's and calendar's numeral is Didot on a Mac — "214" read 2.27in,
+    # drawn 2.71in in Times New Roman (130pt); on 10x5.625 airmail's stamp, cut to that reading, kept 0.17in a side of
+    # its designed 0.34in
+    for _name in ("airmail", "calendar"):
+        _p, _k = _patched(_name)
+        _role, _bb = vl.TYPE[_name]["number"][1], vl.TYPE[_name]["number"][2]
+        for _t in ("214", "12", "1,250", "1:250", "3,400", "98.6%", "2026", "+38%", "$4.2M"):
+            for _sz in (40.0, 90.0, 130.0):
+                _dw = sum(_dt._glyph_width(r[0], _sz, r[5], r[3], r[4]) or 0.0 for r in _k.runs(_t, _sz, None, _bb, _role))
+                check(_vn2.ink_w(_k, "number", _t, _sz) >= _dw - 1e-9,
+                      "{} mac number {!r} {:.0f}pt: ink_w {:.3f}in, never under the {:.3f}in drawn".format(
+                          _name, _t, _sz, _vn2.ink_w(_k, "number", _t, _sz), _dw))
+
+    # chalkboard: the chalk box round the kicker, and the ring round the figure, are as wide as the words DRAWN
+    _p, _k = _patched("chalkboard", body="Didot", display="Didot", numeral="Didot")
+    for _f, _t in (("kicker", "Lesson 12 · 2026"), ("kicker", "2025–2026"), ("number", "1,250,000"),
+                   ("number", "98.6%"), ("number", "3,400")):
+        for _sz in (20.0, 44.0):
+            _role, _bb = vl.TYPE["chalkboard"][_f][1], vl.TYPE["chalkboard"][_f][2]
+            _dw = sum(_dt._glyph_width(r[0], _sz, r[5], r[3], r[4]) or 0.0 for r in _k.runs(_t, _sz, None, _bb, _role))
+            check(_vn2.ink_w(_k, _f, _t, _sz) >= _dw - 1e-9,
+                  "chalkboard {}=Didot {!r} {:.0f}pt: ink_w {:.3f}in, never under the {:.3f}in drawn".format(
+                      _f, _t, _sz, _vn2.ink_w(_k, _f, _t, _sz), _dw))
+
+    # comic._lint_tail models the DELIVERY LINT's wrap, which reads a box in the face of most of its characters — not
+    # the faces drawn: a run Kit.runs sets wholly in the lining face ("共1250000位", mostly figures) is read in that face
+    for _patch in ({"letter": "Didot", "display": "Didot"}, {"letter": "Georgia", "display": "Georgia"}):
+        _p, _k = _patched("comic", **_patch)
+        for _t in ("共1250000位来访者", "2026年3400位", "1250000", "12,500,000位"):
+            for _f in ("body", "caption"):
+                _role, _it = vl.TYPE["comic"][_f][1], vl.TYPE["comic"][_f][4]
+                _bb = vl._weight(_k, _f, _t)
+                for _sz in (18.0, 28.0):
+                    _cnt = {}
+                    for r in _k.runs(_t, _sz, None, _bb, _role, _it):          # the lint's face: most characters
+                        _cnt[r[5]] = _cnt.get(r[5], 0) + len(r[0])
+                    _lf = max(_cnt, key=_cnt.get)
+                    for _wd in (0.9, 1.4, 2.2):
+                        _ln = _ld._wrap_para([(_t, _sz)], _wd, _lf, _bb)
+                        _got = _comic._lint_tail(_k, _f, _t, _sz, _wd)
+                        check(_got == (len(_ln), _ln[-1].strip()),
+                              "comic {} {!r} {:.0f}pt in {}in: _lint_tail {} = the lint's wrap in {} ({} / {})".format(
+                                  _patch["letter"], _t, _sz, _wd, _got, _lf, len(_ln), " / ".join(_ln)))
+
+# ── D5 (2026-10-23): ONE rule set for the three CJK line models ──
+# The layout's line model (_break_lines), the delivery lint's (lint_deck._wrap_para) and deckkit's measure
+# (_measure_lines, what every box height is planned from) each carried their own copy of the CJK line-end rules, and
+# the copies disagreed with each other and with LibreOffice: the lint refused a hang on any line with Latin in it,
+# split a Latin word before a mark ("Claud / e。") and let ( [ { end a line; deckkit refused every hang in mixed text
+# (ink's 16:9 quote page planned three lines for the two it renders) and left a mark after a Latin word on a line of
+# its own (two lines counted, three rendered). The rules now live in deckkit (cjk_units, cjk_may_break, cjk_break) and
+# the other two import them. Every expectation below is a LibreOffice render of exactly this box (journal body,
+# Georgia + Songti SC, (n + 0.1) em of measure, 20 and 36pt; lines read back from the PDF): the ellipsis pair never
+# splits and a break moved back passes it ("在来 / 访……"), the em-dash pair does split ("在来访— / —").
+import lint_deck as _L
+check(not any(hasattr(vl, _n) for _n in ("_HANG_MARKS", "_NO_LINE_START", "_NO_LINE_END", "_may_break", "_latin_end",
+                                          "_tokens"))
+      and not any(hasattr(_L, _n) for _n in ("_HANG_MARKS", "_NO_LINE_START", "_NO_LINE_END", "_PAIRED")),
+      "the CJK line rules are deckkit's, imported by the layout and the lint (no copies left to drift)")
+_p, _k = use("journal")
+_role = vl.TYPE["journal"]["body"][1]
+_hang0 = (dk.HANG_PUNCT, _L._HANG_PUNCT)
+try:
+    for _t, _n, _hang, _want in (
+            ("螺丝刀握在来访者手里。", 5, True, ["螺丝刀握在", "来访者手里。"]),
+            ("螺丝刀握在来访者手里」", 5, True, ["螺丝刀握在", "来访者手", "里」"]),
+            ("螺丝刀握在来访者手里。」", 5, True, ["螺丝刀握在", "来访者手", "里。」"]),
+            ("螺丝刀握在来访者手里！？", 5, True, ["螺丝刀握在", "来访者手", "里！？"]),
+            ("螺丝刀握在，来访者手里修好。带走它", 5, True, ["螺丝刀握在，", "来访者手里", "修好。带走", "它"]),
+            ("他说：「先从一个花盆开始。」然后笑了。", 1.25, True, ["他", "说：", "「", "先", "从", "一", "个", "花", "盆",
+                                                         "开", "始", "。", "」", "然", "后", "笑", "了。"]),
+            ("螺丝刀握在来访……", 4, True, ["螺丝刀握", "在来", "访……"]),
+            ("螺丝刀握在来访——", 4, True, ["螺丝刀握", "在来访—", "—"]),
+            ("螺丝刀握在来访……好", 4, True, ["螺丝刀握", "在来", "访……好"]),
+            ("螺丝刀握“来访者手里”", 5, True, ["螺丝刀握", "“来访者手", "里”"]),
+            ("螺丝刀握（来访者手里）", 5, True, ["螺丝刀握", "（来访者手", "里）"]),
+            ("ドライバーは来訪者の手の中。", 5, True, ["ドライバー", "は来訪者の", "手の中。"]),
+            ("螺丝刀握在来访者手里”。", 5, True, ["螺丝刀握在", "来访者手", "里”。"]),
+            ("螺。", 1, True, ["螺。"]),
+            ("螺丝刀握在来访者手里～", 5, True, ["螺丝刀握在", "来访者手", "里～"]),
+            ("螺丝刀握在来访者手里，GPT 只是来访者的帮手。", 10, True, ["螺丝刀握在来访者手里，", "GPT只是来访者的帮", "手。"]),
+            ("螺丝刀握在来访者手里，WikiGPT-5 只是帮手。", 10, True, ["螺丝刀握在来访者手里，", "WikiGPT-5只是帮手。"]),
+            ("螺丝刀握在来访者手里修好带走它又能用了。", 6, True, ["螺丝刀握在来", "访者手里修好", "带走它又能用", "了。"]),
+            ("螺丝刀握在来访者手里。", 5, False, ["螺丝刀握在", "来访者手", "里。"]),
+            ("螺丝刀握在来访者手里，修好带走。", 5, False, ["螺丝刀握在", "来访者手", "里，修好带", "走。"])):
+        dk.HANG_PUNCT = _L._HANG_PUNCT = _hang
+        for _sz in (20.0, 36.0):
+            _w = (_n + 0.1) * _sz / 72.0 + vl._INSET
+            _ea = _k.ea_face(_role, _t)
+            _lv = [l_.replace(" ", "") for l_ in vl._break_lines(_k, "body", _t, _sz, _w)]
+            _ll = [l_.replace(" ", "") for l_ in _L._wrap_para([(_t, _sz)], _w, _k.face(_role))]
+            _nd = dk._measure_lines([(_t, False)], _sz, _w - dk.TEXT_INSET_LR, font=_ea)
+            check(_lv == _want and _ll == _want and _nd == len(_want),
+                  "{}pt {!r} (hangingPunct={}): the layout, the lint and deckkit set the rendered {} (layout {}; lint "
+                  "{}; deckkit {} lines)".format(_sz, _t, int(_hang), " / ".join(_want), " / ".join(_lv),
+                                                 " / ".join(_ll), _nd))
+finally:
+    dk.HANG_PUNCT, _L._HANG_PUNCT = _hang0
+
+
+# ── D6 (2026-10-23): a field is planned in the faces its run is DRAWN in ──
+# deckkit's measure (the height every box is planned at) read a CJK run's Latin words and figures in the East-Asian
+# face it was handed; LibreOffice draws them in the run's Latin face (and an old-style face's figures in a lining one).
+# Songti SC's figures are narrow, so a big figure that breaks in the render ("1,250,0 / 00", "3,40 / 0", "Claud / e",
+# "202 / 6") fitted the plan: 22 field heights went a line short with 1516431 (6 Korean ones were short before it). Each
+# row below is a LibreOffice render of exactly that box (the field's run via Kit.runs in a 4.0in box, lines read back
+# from the PDF — the 2,499-box field-height probe); the field height must plan at least the lines it renders. Three
+# carry a LEADING space, which LibreOffice draws (" 1:250 门 / …"; the page functions strip a field, the measure must
+# not assume it). And a Latin field that is mostly figures is drawn in the lining face entirely (dk.numeral_run_face):
+# airmail mac's "98.6%" read in Didot was a word wider than its line and got a two-line box (3.66in) for the one line
+# Times New Roman draws.
+def _vl_mac(name, fonts):
+    """The kit, or None where fonts="mac" names faces this machine lacks (vl.use refuses them — every Linux runner)."""
+    _pp = dk.blank_deck(13.333, 7.5)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            return vl.use(name, _pp, fonts=fonts)
+    except ValueError as e:
+        if "not installed here" not in str(e):
+            raise
+        print("  skip D6 {} fonts={}: {}".format(name, fonts, str(e)[:90]))
+        return None
+
+
+_D6 = (('editorial|both|number|周见带上一位邻居志愿者坐在你身边每张桌 Claude 上都有工具，，', 90.0, 11),
+       ('recipe|mac|number|周见带上一位邻居志愿者坐在你身边每张桌 Claude 上都有工具，，', 90.0, 11),
+       ('calendar|mac|number|位邻居志，3,400愿者坐在', 132.0, 6),
+       ('calendar|both|number|位邻居志，3,400愿者坐在', 132.0, 6),
+       ('journal|both|number|周 1,250,000 见带「上」、', 84.0, 5),
+       ('calendar|mac|number|周 1,250,000 见带「上」、', 132.0, 7),
+       ('drafting|both|number|周 1,250,000 见带「上」、', 198.0, 10),
+       ('calendar|both|number|里修好带走它，」又能用了 1,250,000 今年、的', 132.0, 12),
+       ('calendar|both|number|来访1,250,000者手里修。好带走它又、能用了今年', 132.0, 12),
+       ('calendar|both|title| 1:250 门口，、点数下周！见带上', 48.0, 4),
+       ('stainedglass|mac|title| 1:250 门口，、点数下周！见带上', 48.0, 4),
+       ('tally|both|number|가져간다 드라이버는 방문자의 손에 2026', 120.0, 10),
+       ('cutpaper|mac|number|가져간다 드라이버는 방문자의 손에 2026', 120.0, 10),
+       ('tally|both|number|고쳐서 고장난 드라이버는 2026', 120.0, 9),
+       ('tally|both|number|드라이버는 고장난 있다 고쳐서 방문자의 2026', 120.0, 12))
+for _key, _sz, _rendered in _D6:
+    _name, _fonts, _f, _t = _key.split("|", 3)
+    _k6 = _vl_mac(_name, _fonts)
+    if _k6 is None:
+        continue
+    _role = vl.TYPE[_name][_f][1]
+    _faces = [_k6.face(_role), _k6.ea_face(_role, _t)] + [x_ for x_ in vl._run_faces(_k6.face(_role), _t) if x_]
+    if any(dk._font_substituted(x_) for x_ in _faces if x_):
+        print("  skip D6 {}: a face of {} is not installed here".format(_key, _faces))
+        continue
+    _lh = dk._LINT_LINE_H * (dk.CJK_LS if dk._has_cjk(_t) else 1.0)
+    _plan = (vl._field_height(_k6, _f, _t, _sz, 4.0) - 0.06) / (_sz / 72.0 * _lh)
+    check(round(_plan, 2) >= _rendered, "{} {} {:g}pt {!r}: the field height plans the {} lines it renders (planned "
+          "{:.2f})".format(_name, _fonts, _sz, _t, _rendered, _plan))
+_k6 = _vl_mac("airmail", "mac")
+if _k6 is not None and not any(dk._font_substituted(x_) for x_ in ("Didot", "Times New Roman")):
+    _sz, _wc = 107.9, 4.1665
+    for _w in (_wc, _wc * vl.HEADROOM, _wc * vl.WORD_HEADROOM):
+        _fh = vl._field_height(_k6, "number", "98.6%", _sz, _w)
+        check(abs(_fh - (_sz / 72.0 * dk._LINT_LINE_H + 0.06)) < 1e-6,
+              "airmail mac '98.6%' at {:g}pt in {:.3f}in: one line, as Times New Roman draws it (field height {:.2f}in"
+              ")".format(_sz, _w, _fh))
+# every measure of a field hands deckkit the faces Kit.runs draws its run in: latin= the run's Latin face, figures= the
+# lining face of an old-style one (the field height, the imposed lines, the clause lines and the balanced measure)
+_seen = []
+_real_ml = dk._measure_lines
+
+
+def _spy_ml(runs, size_pt, avail_in, font=None, latin=None, figures=None):
+    _seen.append(("".join(t_ for t_, _b in dk._as_runs(runs)), font, latin, figures))
+    return _real_ml(runs, size_pt, avail_in, font=font, latin=latin, figures=figures)
+
+
+_k6 = _vl_mac("calendar", "mac") or _vl_mac("calendar", "both")     # the faces named, whichever set is installed
+try:
+    dk._measure_lines = _spy_ml
+    for _t in ("我们每月 2026 年开一次修理咖啡馆，带上 Claude 一起来。", "Repair café 2026, every month"):
+        _seen.clear()
+        vl._field_height(_k6, "title", _t, 40.0, 6.0)
+        vl._lines_hold(_k6, "title", _t, vl._break_lines(_k6, "title", _t, 40.0, 6.0), 40.0, 6.0)
+        vl._one_line(_k6, "title", _t, 40.0, 6.0)
+        vl._balanced_width(_k6, "title", _t, 40.0, 6.0)
+        _role = vl.TYPE["calendar"]["title"][1]
+        _lat, _fig = vl._run_faces(_k6.face(_role), _t)
+        # a part (a line, a clause) names a Latin face, and is read in its East-Asian face when it carries CJK
+        _off = [s_ for s_ in _seen if not s_[2] or s_[1] != (_k6.ea_face(_role, s_[0]) if dk._has_cjk(s_[0]) else s_[2])]
+        _whole = [s_ for s_ in _seen if s_[0] == _t]
+        check(_seen and not _off and any(s_[2] == _lat and s_[3] == _fig for s_ in _whole),
+              "calendar title {!r}: every measure names the faces it is drawn in (the whole: latin={} figures={}; "
+              "off: {})".format(_t[:16], _lat, _fig, _off[:2]))
+finally:
+    dk._measure_lines = _real_ml
+
+# ── F1 (2026-10-23): the Mac faces stainedglass and comic were designed in ──
+# stainedglass was designed in Didot (display and numeral) and comic's lettering in Chalkboard SE; on the day each was
+# built the face was swapped out (Baskerville; Trebuchet MS) for a measuring bug fixed since: Didot's old-style figures,
+# drawn in Times New Roman, were measured in Didot (D1: "214" read 1.29in, drawn 1.54in — LibreOffice set "21 / 4" on
+# the data pane, rendered on ea35c56), and Chalkboard SE's bold, one face of a .ttc, was measured as its regular
+# ("CHAPTER TWO" 17pt read 1.615in for the bold's 1.676in on 18fd17a). With the faces back, every page of both builds on
+# a Mac at three canvases in English and Chinese, every Latin word and figure as drawn inside its box, delivery-lint clean.
+_F1 = {"stainedglass": {"display": "Didot", "numeral": "Didot"}, "comic": {"letter": "Chalkboard SE"}}
+_F1_ZH = [("cover", dict(kicker="年度回顾", title="每条街都需要一个修东西的夜晚", subtitle="它是怎么运作的")),
+          ("section", dict(number="02", kicker="第二章", title="那个晚上")),
+          ("image_text", dict(kicker="在大厅里", title="每张桌上都有工具", body="志愿者坐在你身边。", caption="活动大厅")),
+          ("points", dict(kicker="三个步骤", title="怎么参加", items=[("带来", "任何能通电的东西。"), ("修好", "你自己动手。")])),
+          ("quote", dict(quote="螺丝刀握在来访者手里。", attribution="一位志愿者")),
+          ("data", dict(number="1,250,000", label="今年修好的东西", note="在门口点的数。")),
+          ("closing", dict(title="下周见", line="带上一位邻居。"))]
+_F1_EN = [(p_, dict(kw_, number="214") if p_ == "data" else
+           dict(kw_, kicker="Chapter two") if p_ == "section" else kw_) for p_, kw_ in FULL]
+for _name, _want in _F1.items():
+    check(all(vl.LANGS[_name]["fonts"]["mac"].get(r_) == f_ for r_, f_ in _want.items()),
+          "{}: its Mac faces are the ones it was designed in ({})".format(_name, _want))
+
+
+def _f_lint(path):
+    """(hard findings, their lines) of the delivery lint on a saved deck."""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+        hard = _ld.lint(str(path), static_ok=True)
+    return hard, [l_.strip()[:110] for l_ in buf.getvalue().splitlines()
+                  if re.match(r"\s+slide \d+: [A-Z]", l_) and "[warn]" not in l_ and "[stats]" not in l_]
+
+
+def _f_stand_in(k):
+    """True off macOS where the language's faces are stand-ins (the ubuntu runner's DejaVu, ~10-15% wider): there the
+    F checks run on the one canvas the all-language lint tests cover, and a page the kit refuses is a printed skip."""
+    return sys.platform != "darwin" and any(dk._font_substituted(k.face(r)) for r in ("display", "body"))
+
+
+def _f_build(k, slide_fn, tag):
+    """Run one page; a refusal fails on a Mac, and is a printed skip on stand-in faces. True when it was built."""
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            slide_fn()
+        return True
+    except vl.VLTextOverflow as e:
+        if _f_stand_in(k):
+            print("  skip {} (stand-in faces): {}".format(tag, str(e)[:100]))
+            return False
+        check(False, "{}: builds ({})".format(tag, str(e)[:100]))
+        return False
+
+
+_n_f1, _f1_mac = 0, 0
+for _name in _F1:
+    _fonts = "mac"
+    try:
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            vl.use(_name, dk.blank_deck(13.333, 7.5), fonts="mac")
+    except ValueError as e:                               # a Mac face not installed here (every Linux runner):
+        if "not installed here" not in str(e):            # the same pages in the faces it has
+            raise
+        print("  F1 {}: {} — checked with fonts='both'".format(_name, str(e)[:90]))
+        _fonts = "both"
+    # (the stand-in faces of a Linux runner are checked on the canvas the other all-language lint tests cover)
+    for _W, _H in ((13.333, 7.5), (7.5, 7.5), (5.625, 10.0)) if _fonts == "mac" else ((13.333, 7.5),):
+        for _lang, _copy in (("en", _F1_EN), ("zh", _F1_ZH)):
+            _p = dk.blank_deck(_W, _H)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                _k = vl.use(_name, _p, fonts=_fonts)
+            for _page, _kw in _copy:
+                _kw = dict(_kw, image=PHOTO) if _page == "image_text" else dict(_kw)
+                _f_build(_k, lambda: getattr(_k, _page)(_k.new_slide(), **_kw),
+                         "{} {} {}x{} {} {}".format(_name, _fonts, _W, _H, _lang, _page))
+            _past = []
+            for _s in _p.slides:
+                for _tb in texts(_s):
+                    _room = _tb.width / EMU - dk.TEXT_INSET_LR
+                    _past += ["{} {:.3f}in > {:.3f}in".format(w_, d_, _room) for w_, d_ in _words_drawn(_tb)
+                              if w_ and not dk._has_cjk(w_) and d_ > _room + 1e-6]
+            _n_f1 += 1
+            _f1_mac += _fonts == "mac"
+            check(not _past, "{} {} {}x{} {}: every Latin word and figure, as drawn, fits its box ({})".format(
+                _name, _fonts, _W, _H, _lang, _past[:3]))
+            _path = td / "f1_{}_{}_{}x{}_{}.pptx".format(_name, _fonts, _W, _H, _lang)
+            _p.save(str(_path))
+            _hard, _why = _f_lint(_path)
+            check(_hard == 0, "{} {} {}x{} {}: no hard delivery-lint finding ({})".format(_name, _fonts, _W, _H,
+                                                                                             _lang, _why[:2]))
+check(_n_f1 >= 4 and (_f1_mac >= 12 or any(dk._font_substituted(f_) for f_ in ("Didot", "Chalkboard SE"))),
+      "the decks were built ({}, {} in the Mac faces)".format(_n_f1, _f1_mac))
+
+# ── F2 (2026-10-23): comic's snug boxes are cut to their lines, a hung closing mark included ──
+# comic cut a caption, balloon or title box to its widest line plus one em when that line ended in a closing mark: room
+# for the delivery lint, which wrapped a hung mark onto a line of its own ('手里 / 。') until it learnt LibreOffice's
+# line ends (1516431). Over 100 generated comic decks (English, Chinese, Japanese, Korean and long copy; five canvases)
+# that em decided 545 box widths, each box an em wider than its words; without it the same decks stay delivery-lint
+# clean and render the same hung marks, inside their boxes.
+_p, _k = use("comic")
+for _f, _t, _z in (("caption", "螺丝刀握在来访者手里。", 20.0), ("title", "我们修好了什么？", 54.0),
+                   ("quote", "「先从一个花盆开始。」他说。", 32.0), ("body", "ドライバーは来訪者の手の中。", 18.0),
+                   ("caption", "드라이버는 방문자의 손에 있다.", 20.0), ("body", "The visitor holds it.", 18.0)):
+    _need = _comic._widest(_k, [(_f, _t)], {_f: _z}, 9.0, {_f: (0.0, 0.0, 9.0, 3.0)})
+    _want = (vl._line_width(_k, _f, _t, _z) + vl._INSET + 0.03) / vl.HEADROOM
+    check(len(vl._break_lines(_k, _f, _t, _z, 9.0 * vl.HEADROOM)) == 1 and abs(_need - _want) < 1e-6,
+          "comic {} {:g}pt {!r}: the snug column is its line's width ({:.3f}in), no em kept for a hung mark "
+          "({:.3f}in)".format(_f, _z, _t, _want, _need))
+_F2 = {"zh": [("cover", dict(kicker="年度回顾", title="我们修好了什么？", subtitle="螺丝刀握在来访者手里。")),
+              ("image_text", dict(kicker="在大厅里", title="下周见", body="按门口登记的数量统计。步行十分钟是我们坚持的距离。",
+                                  caption="步行十分钟是我们坚持的距离。")),
+              ("quote", dict(quote="「先从一个花盆开始。」他说。", attribution="一位志愿者")),
+              ("closing", dict(title="修好的不只是东西。", line="带上一位邻居，也带上坏掉的东西。"))],
+       "ja": [("cover", dict(kicker="持ち帰る", title="直したのは物だけではない。", subtitle="毎月一回、角の公民館で。")),
+              ("image_text", dict(kicker="ドアを開ける", title="また来週", body="三煎目で、ちょうどよくなる。",
+                                  caption="毎月一回、角の公民館で。")),
+              ("quote", dict(quote="自分の手で直します。", attribution="茶の時間")),
+              ("closing", dict(title="参加のしかた", line="直すことは、物語を残すことです。"))]}
+for _W, _H in ((13.333, 7.5),) if _f_stand_in(_k) else ((13.333, 7.5), (7.5, 7.5), (5.625, 10.0)):
+    for _lang, _copy in _F2.items():
+        _p, _k = use("comic", _W, _H, "light" if _lang == "zh" else "noir")
+        for _page, _kw in _copy:
+            _kw = dict(_kw, image=PHOTO) if _page == "image_text" else dict(_kw)
+            _f_build(_k, lambda: getattr(_k, _page)(_k.new_slide(), **_kw),
+                     "comic {}x{} {} {}".format(_W, _H, _lang, _page))
+        _path = td / "f2_{}x{}_{}.pptx".format(_W, _H, _lang)
+        _p.save(str(_path))
+        _hard, _why = _f_lint(_path)
+        check(_hard == 0, "comic {}x{} {}: snug boxes round lines that end in a closing mark are delivery-lint clean "
+                          "({})".format(_W, _H, _lang, _why[:2]))
+
+# ── F3 (2026-10-23): bricks' quote tile is cut to its words without slack ──
+# The tile was cut 0.35in wider than the narrowest measure that keeps the quote's sizes and height, so no CJK line was
+# set to the hair: the lint read a hung 。 as one more line (4:3, '螺丝刀握在来访者手里。' — ORPHANED PUNCTUATION, TEXT
+# PADDING, TEXT COLLISION). The lint hangs it now (1516431); quotes whose lines end in a closing mark, on the landscape
+# pages that cut the tile, stay clean with the tile cut to the hair.
+_p, _k = use("bricks")
+for _W, _H in ((13.333, 7.5),) if _f_stand_in(_k) else ((13.333, 7.5), (10.0, 7.5), (10.0, 5.625), (11.69, 8.27)):
+    _p, _k = use("bricks", _W, _H, "blue")
+    for _q, _a in (("螺丝刀握在来访者手里。", "一位志愿者"), ("你自己动手（我们只在旁边看着）。", "志愿者"),
+                   ("在门口点的数。", "三个步骤"), ("入口で数えました。", "茶の時間"), ("自分の手で直します。", "ドアを開ける"),
+                   ("志愿者坐在你身边，把螺丝刀递给你。", "社区修理网络 · 年度回顾")):
+        _f_build(_k, lambda: _k.quote(_k.new_slide(), quote=_q, attribution=_a), "bricks {}x{} {}".format(_W, _H, _q))
+    _path = td / "f3_{}x{}.pptx".format(_W, _H)
+    _p.save(str(_path))
+    _hard, _why = _f_lint(_path)
+    check(_hard == 0, "bricks {}x{}: CJK quotes on a tile cut to their words are delivery-lint clean ({})".format(
+        _W, _H, _why[:2]))
+
+
+# ── D7 (2026-10-23): the spaces at a line break go where LibreOffice puts them ──
+# After a mark that HANGS past the line no space stays behind it: LibreOffice starts the next line with it, where it
+# takes its room (and the autospace where the script changes), and sets it on a line of its own when what follows does
+# not fit after it ("手里， / ␣ / GPT"). A run of spaces keeps the ones that fit, and one more, on the line; the rest
+# start the next ("带走␣ / ␣␣能"). All three line models — the layout's (_break_lines), the delivery lint's
+# (lint_deck._wrap_para, read at the measure) and deckkit's measure (_lines_read, what the field height is planned
+# from) — dropped every one of them (cjk_break) and read these boxes a line or two short. Each row is a LibreOffice
+# render of exactly that field: the body run via Kit.runs in a box that wide, lines read back from the PDF.
+_D7 = (("journal", "修好带走、 1,250 能用了今年", 20, 0.7227, 7),       # 修好 / 带走、 / ␣ / 1,250 / 能用 / 了今 / 年
+       ("journal", "修好带走, 能用了今年的夜晚", 36, 1.0810, 7),        # 修好 / 带走, / ␣能 / 用了 / …
+       ("journal", "修好带走。 （能用）了今年", 20, 0.6254, 7),         # 修好 / 带走。 / ␣ / （能 / 用） / …
+       ("journal", "修好带走   能用了今年的夜晚", 36, 1.0810, 7),       # 修好 / 带走␣ / ␣␣能 / …
+       ("journal", "螺丝刀握在来访者手里， GPT 只是帮手。", 20, 0.6254, 9),  # … / 手里， / ␣ / GPT / 只是 / 帮手。
+       ("editorial", "修好带走, 能用了今年的夜晚", 20, 0.6254, 7),
+       ("editorial", "修好带走。 （能用）了今年", 36, 1.0810, 7),
+       ("editorial", "修好带走   能用了今年的夜晚", 20, 0.6254, 7),
+       ("editorial", "螺丝刀握在来访者手里， GPT 只是帮手。", 36, 1.2560, 9))
+_hang0 = (dk.HANG_PUNCT, _L._HANG_PUNCT)
+try:
+    dk.HANG_PUNCT = _L._HANG_PUNCT = True
+    for _name, _t, _sz, _w, _rendered in _D7:
+        _p, _k = use(_name)
+        _role = vl.TYPE[_name]["body"][1]
+        _bold = vl._weight(_k, "body", _t)
+        if any(dk._font_substituted(x_) for x_ in (_k.face(_role), _k.ea_face(_role, _t))):
+            print("  skip D7 {} {!r}: a face is not installed here".format(_name, _t))
+            continue
+        _lv = vl._break_lines(_k, "body", _t, _sz, _w)
+        _ll = _L._wrap_para([(_t, _sz)], _w - dk.TEXT_INSET_LR, _k.face(_role), _bold)
+        _nd = vl._lines_read(_k, _role, _t, _sz, _w - vl._INSET, _bold)
+        _lh = dk._LINT_LINE_H * dk.CJK_LS
+        _plan = (vl._field_height(_k, "body", _t, _sz, _w) - 0.06) / (_sz / 72.0 * _lh)
+        check(len(_lv) == len(_ll) == _nd == _rendered and round(_plan, 2) >= _rendered,
+              "{} {:g}pt {!r} in {}in: the layout, the lint and deckkit set the {} lines it renders, spaces where "
+              "LibreOffice puts them (layout {}; lint {}; deckkit {}; field height {:.2f} lines)".format(
+                  _name, _sz, _t, _w, _rendered, " / ".join(repr(l_) for l_ in _lv),
+                  " / ".join(repr(l_) for l_ in _ll), _nd, _plan))
+    # a line of spaces alone is never imposed as a paragraph of its own (the lines after it are set without them)
+    _p, _k = use("journal")
+    _t = "螺丝刀握在来访者手里， GPT 只是帮手。"
+    _role = vl.TYPE["journal"]["title"][1]
+    if any(dk._font_substituted(x_) for x_ in (_k.face(_role), _k.ea_face(_role, _t))):
+        print("  skip D7 journal title: a face is not installed here")
+    else:
+        _ls = vl._break_lines(_k, "title", _t, 20, 0.6254)
+        _set = vl._set_lines(_k, "title", _t, 20, 0.6254)
+        check(any(not l_.strip() for l_ in _ls) and (_set is None or all(l_.strip() for l_ in _set)),
+              "journal title {!r}: the layout counts the line the space takes alone ({}) and never imposes it ({})"
+              .format(_t, " / ".join(repr(l_) for l_ in _ls), _set))
+    # on every machine (no face needed): the layout's line model hands the breaker the room carried spaces take, and
+    # sets a line of spaces alone as an empty line — the lint's and deckkit's models do the same (test_lint_regressions,
+    # test_measure_contracts)
+    _seen7 = []
+    _real_cb = dk.cjk_break
+
+    def _spy_cb(*a_, **kw_):
+        _seen7.append(callable(kw_.get("carry")))
+        return _real_cb(*a_, **kw_)
+    try:
+        dk.cjk_break = _spy_cb
+        vl._break_lines(_k, "body", "修好带走、 report 能用了今年", 20, 0.6254)
+        vl._break_lines(_k, "body", "Bring it  home now", 20, 0.6254)
+    finally:
+        dk.cjk_break = _real_cb
+    check(_seen7 and all(_seen7), "the layout's line model passes cjk_break the room carried spaces take ({})".format(
+        _seen7))
+finally:
+    dk.HANG_PUNCT, _L._HANG_PUNCT = _hang0
 
 for line in ok:
     print("  ok   " + line)

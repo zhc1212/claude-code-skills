@@ -28,6 +28,7 @@ are two multipliers and it passed only one.
 
 Run:  python3 tests/test_measure_contracts.py
 """
+import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
 import pathlib
 import sys
 
@@ -265,19 +266,175 @@ def main():
     # an opening bracket never ends a line (corpus render: "数据显示，/ 参与者的满 / 意度很高 / （详见附 / 录）。")
     n = dk._measure_lines([("数据显示，参与者的满意度很高（详见附录）。", False)], 48, 3.57, font="Songti SC")
     check("measure_text moves an opening bracket down to its text (five lines, as rendered)", n == 5, n)
-    # a line carrying Latin never hangs (autospace fills it) — both rendered in LibreOffice, corpus 2026-10-03
+    # mixed lines: autospace (0.25 em at each change of script) fills them, and nothing hangs right after Latin
+    # ('87%。') — both rendered in LibreOffice, corpus 2026-10-03, again 2026-10-23 ('读取 / CSV 、清洗')
     n = dk._measure_lines([("用 Python 写一个脚本：读取 CSV、清洗数据、画图。工具其实很少：一把小铲、一个喷壶、一卷麻绳。",
                             False)], 28, 2.14, font="Hiragino Sans GB")
-    check("measure_text does not hang a mark on a line that carries Latin (10 lines, as rendered)", n == 10, n)
+    check("a mixed paragraph measures with its autospace (10 lines, as rendered)", n == 10, n)
     n = dk._measure_lines([("2026年的数据（n=120）显示，满意度为 87%。", False)], 28, 7.75, font="Songti SC")
     check("a full stop after '87%' does not hang (two lines, as rendered)", n == 2, n)
-    # one ideograph per line (a 60pt line in a 1-1.9in column) — the renderer cannot hang there; rendered
-    # 17 lines at all three widths, and an under-count is the direction that hides a real overflow
+    # one ideograph per line (a 60pt line in a 1-1.9in column): rendered 17 lines at all three widths — a mark
+    # still hangs there ('说：', '了。'), but not before 」('始 / 。 / 」', re-rendered 2026-10-23); an under-count
+    # is the direction that hides a real overflow
     for w_ in (1.04, 1.38, 1.62):
         n = dk._measure_lines([("他说：「先从一个花盆开始。」然后笑了。", False)], 60, w_, font="Songti SC")
         check("a one-ideograph column never under-counts (>= 17 rendered lines at %.2fin)" % w_, n >= 17, n)
     n = dk._measure_lines([("一二三四五六。」七八九十一二", False)], 24, 6 * em24 + 0.02, font="Songti SC")
     check("after the push the next line holds 六。」 + four ideographs, then wraps (three lines)", n == 3, n)
+    # Mixed Chinese + Latin: the SAME line rules as the layout's and the delivery lint's (one rule set, 2026-10-23).
+    # Every count below is a LibreOffice render of the same text (Songti SC + Arial/Georgia, the box as wide as the
+    # prefix measures plus the slack, lines read back from the PDF). A mark hangs after an ideograph whatever Latin the
+    # text carries (the measure refused every hang in mixed text, so ink's 16:9 quote page planned three lines for
+    # the two it renders and set its attribution a line low); after a Latin word nothing hangs and the WHOLE word goes
+    # down with the mark (the measure left the mark on a line of its own: two lines counted, three rendered).
+    if not dk._font_substituted("Songti SC"):
+        q = "螺丝刀握在来访者手里，WikiGPT-5 只是帮手。"
+        for b_ in (False, True):
+            n = dk._measure_lines([(q, b_)], 54.8, 8.266 - dk.TEXT_INSET_LR, font="Songti SC")
+            check("ink's mixed quote measures the two lines it renders (bold=%s)" % b_, n == 2, n)
+        for t_, pre_, want_ in (("AB螺丝刀，握在来访", "AB螺丝刀", 2),
+                                ("螺丝刀握WikiGPT-5，在来访者", "螺丝刀握WikiGPT-5", 3),
+                                ("螺丝刀握Claude。在来访者", "螺丝刀握Claude", 3),
+                                ("螺丝刀握 GPT ，在来访者", "螺丝刀握 GPT ", 3)):
+            for sz_ in (20.0, 36.0):
+                av_ = dk._natural_width_in([(pre_, False)], sz_, "Songti SC") + 0.6 * sz_ / 72.0
+                n = dk._measure_lines([(t_, False)], sz_, av_, font="Songti SC")
+                check("%gpt %r measures the %d lines it renders" % (sz_, t_, want_), n == want_, n)
+        # what a move-back takes down is set again: "「 1,250" went down whole, past the measure (rendered 7 lines)
+        for sz_ in (24.0, 40.0):
+            n = dk._measure_lines([("又「 1,250 」」能！用了今年的）夜晚", False)], sz_, 3.2 * sz_ / 72.0, font="Songti SC")
+            check("%gpt what a move-back takes down is set again (7 lines, as rendered)" % sz_, n == 7, n)
+    else:
+        print("  skip mixed CJK line counts: Songti SC is not installed here")
+
+    # A CJK run's Latin words and figures are DRAWN in the run's LATIN face (<a:latin>), not in its East-Asian one, and
+    # the measure reads them there when the caller names it (latin=): handed only the East-Asian face it read Songti
+    # SC's narrow figures, so "1,250,000" at 84pt fitted a 4in line it breaks in ("1,250,0 / 00", five lines rendered,
+    # four planned — 22 field heights a line short after 1516431). Every count is a LibreOffice render of this exact box
+    # (2026-10-23, lines read back from the PDF): the break inside the figure follows the Latin face (Arial Black sets
+    # "1,250, / 000"), never the East-Asian one; a word between the two readings goes down as the Latin face says.
+    _need = ("Songti SC", "Hiragino Sans GB", "Times New Roman", "Arial", "Arial Black", "Georgia")
+    if not any(dk._font_substituted(f_) for f_ in _need):
+        for lat_ in ("Times New Roman", "Arial", "Arial Black"):
+            for ea_ in ("Songti SC", "Hiragino Sans GB"):
+                n = dk._measure_lines([("周 1,250,000 见带「上」、", False)], 84, 4.0 - dk.TEXT_INSET_LR, font=ea_,
+                                      latin=lat_)
+                check("84pt '周 1,250,000 见带「上」、' in %s + %s measures the 5 lines it renders" % (lat_, ea_), n == 5, n)
+        for t_, sz_, w_, lat_ in (("螺丝刀握在Claude来访者手里", 24, 2.9149, "Arial Black"),
+                                  ("螺丝刀握在Claude来访者手里", 40, 4.8229, "Arial Black"),
+                                  ("螺丝刀握在2026来访者手里", 24, 2.4514, "Times New Roman"),
+                                  ("螺丝刀握在2026来访者手里", 40, 4.0486, "Times New Roman"),
+                                  ("螺丝刀握在GPT-5来访者手里", 24, 2.7533, "Arial"),
+                                  ("螺丝刀握在GPT-5来访者手里", 40, 4.5484, "Arial"),
+                                  ("螺丝刀握在Wiki来访者手里", 24, 2.467, "Georgia"),
+                                  ("螺丝刀握在Wiki来访者手里", 40, 4.0868, "Georgia")):
+            n = dk._measure_lines([(t_, False)], sz_, w_ - dk.TEXT_INSET_LR, font="Songti SC", latin=lat_)
+            check("%gpt %r: the Latin word measured in %s goes down (3 lines, as rendered)" % (sz_, t_, lat_), n == 3, n)
+        # the other way, Hiragino's figures are WIDER than the Latin face draws them: LibreOffice sets one line where the
+        # East-Asian reading has two — and that reading is what deckkit's lint reads (a paragraph in its first run's
+        # face), so the measure never goes under it (the floor 794a43f / 89e1f3f keep): two lines planned, one rendered
+        for t_, sz_, w_, lat_ in (("螺丝刀握在2026", 24, 2.5764, "Times New Roman"), ("螺丝刀握在1,250", 40, 4.4618, "Arial")):
+            av_ = w_ - dk.TEXT_INSET_LR
+            n = dk._measure_lines([(t_, False)], sz_, av_, font="Hiragino Sans GB", latin=lat_)
+            lint_ = dk._measure_lines([(t_, False)], sz_, av_, font="Hiragino Sans GB")
+            check("%gpt %r: never under the lint's East-Asian reading (%d), never under the render (1)" % (sz_, t_, lint_),
+                  n == lint_ == 2, (n, lint_))
+        check("measure_text hands latin= to the measure",
+              dk.measure_text([("周 1,250,000 见带「上」、", False)], 4.0, 84, font="Songti SC", latin="Times New Roman")
+              >= 4.9 * 84 / 72.0 * dk._LINT_LINE_H)
+        # figures= — the lining face an old-style Latin face's figures are cut out into (display_type.figure_runs):
+        # Didot's "3,400" fits the line, the Times New Roman it is drawn in does not ("3,40 / 0", rendered 2026-10-23)
+        if not dk._font_substituted("Didot"):
+            n = dk._measure_lines([("位邻居志，3,400愿者坐在", True)], 132, 4.0 - 0.056, font="Songti SC", latin="Didot",
+                                  figures="Times New Roman")
+            check("132pt '位邻居志，3,400愿者坐在': its figures measured in their lining face (6 lines, as rendered)",
+                  n == 6, n)
+    else:
+        print("  skip Latin-face CJK counts: one of %s is not installed here" % (_need,))
+    # A paragraph's LEADING spaces take room on its first line (LibreOffice renders, 2026-10-23: " Bring it home" in a
+    # box that holds "Bring it home" and half a space sets " Bring it / home"; " 1:250 门口，、…" at 48pt sets
+    # " 1:250 门 / 口，、点数 / …", four lines for the three of "1:250 门口，、…"); only a WRAPPED line's spaces vanish.
+    # When the first word does not fit after them they are a line of their own (" / Bring / it / hom / e",
+    # " / 1:250 / 门口 / …", " / Donaudamp / fschifffahrt is / long": the word moves down to the break the space offers).
+    if not dk._font_substituted("Arial"):
+        for sz_, w_ in ((24, 2.061), (40, 3.403)):
+            for t_, want_ in ((" Bring it home", 2), ("   Bring it home", 2), ("Bring it home", 1)):
+                n = dk._measure_lines([(t_, False)], sz_, w_ - dk.TEXT_INSET_LR, font="Arial")
+                check("%gpt %r measures the %d line(s) it renders" % (sz_, t_, want_), n == want_, n)
+        for t_, sz_, w_, want_ in ((" Bring it home", 24, 0.877, 5), (" Bring it home", 40, 1.431, 5),
+                                   (" Donaudampfschifffahrt is long", 24, 1.955, 4),
+                                   (" Donaudampfschifffahrt is long", 40, 3.236, 4)):
+            n = dk._measure_lines([(t_, False)], sz_, w_ - dk.TEXT_INSET_LR, font="Arial")
+            check("%gpt %r in %.3fin: the space alone on line 1 (%d lines, as rendered)" % (sz_, t_, w_, want_),
+                  n == want_, n)
+    if not any(dk._font_substituted(f_) for f_ in ("Songti SC", "Times New Roman")):
+        for t_, want_ in ((" 1:250 门口，、点数下周！见带上", 4), ("1:250 门口，、点数下周！见带上", 3)):
+            n = dk._measure_lines([(t_, True)], 48, 4.0 - dk.TEXT_INSET_LR, font="Songti SC", latin="Times New Roman")
+            check("48pt %r measures the %d lines it renders" % (t_, want_), n == want_, n)
+        for sz_, w_ in ((24, 0.858), (40, 1.389)):
+            n = dk._measure_lines([(" 1:250 门口点数下周见带上", False)], sz_, w_ - dk.TEXT_INSET_LR, font="Songti SC",
+                                  latin="Times New Roman")
+            check("%gpt ' 1:250 门口点数下周见带上' in %.3fin: the space alone on line 1 (7 lines, as rendered)" % (sz_, w_),
+                  n == 7, n)
+
+    # The SPACES AT A LINE BREAK go where LibreOffice puts them (renders 2026-10-23: 4,029 boxes — Songti SC, PingFang SC,
+    # Hiragino Sans GB, Hiragino Mincho ProN, Apple SD Gothic Neo with Times New Roman, Arial, Georgia; 24 and 40pt;
+    # hangingPunct on and off; lines read back from the PDF, spaces kept). After a mark that HANGS past the line no space
+    # stays behind it: the separator starts the next line and takes its room there, with the autospace where the
+    # script changes (" 1,250 / 能用了今", where "1,250 能" fits without it), and is a line of its own when what follows
+    # does not fit after it ("修好、 / ␣ / report"); a paragraph ending so ends in a line of spaces. Elsewhere a run of
+    # spaces keeps the ones that fit, and one more, on the line; the rest start the next ("修好带走␣ / ␣␣能用了").
+    # The measure dropped them all: one line short each. Every row is that exact box (text, pt, box width, faces,
+    # hangingPunct, the lines it rendered).
+    _space_rows = (
+        ("修好、 report 能用了今年", 24, 0.8889, "Songti SC", "Times New Roman", True, 6),     # 修好、 / ␣ / report / …
+        ("修好带走、 1,250 能用了今年", 24, 1.4056, "Songti SC", "Times New Roman", True, 4),  # 修好带走、 / ␣1,250 / 能用了今 / 年
+        ("修好、 （能用）了今年", 24, 0.7389, "Songti SC", "Times New Roman", True, 6),        # 修好、 / ␣ / （能 / 用） / …
+        ("修好带、 Donaudampfschifffahrt 能用", 24, 1.0722, "Songti SC", "Times New Roman", True, 7),
+        ("修好带、 ", 24, 1.0722, "Songti SC", "Times New Roman", True, 2),                   # 修好带、 / ␣
+        ("修好,  ", 24, 0.8889, "Songti SC", "Times New Roman", True, 2),                    # 修好,␣ / ␣
+        ("修好,  能用了今年的夜晚", 24, 0.8889, "Songti SC", "Times New Roman", True, 5),      # 修好,␣ / ␣能用 / …
+        ("修好带走, 能用了今年的夜晚", 40, 2.3056, "Songti SC", "Arial", True, 4),             # 修好带走, / ␣能用了 / …
+        ("修好带， 1,250 能用了今年", 24, 1.0722, "PingFang SC", "Arial", True, 5),           # 修好带， / ␣ / 1,250 / …
+        ("修好带走,   能用了今年的夜晚", 24, 1.4056, "Hiragino Sans GB", "Arial", True, 4),    # 修好带走, / ␣␣␣能用 / …
+        ("修好带走   能用了今年的夜晚", 40, 2.3194, "Songti SC", "Times New Roman", True, 4),   # 修好带走␣ / ␣␣能用了 / …
+        ("修好带走  report 能用了今年", 24, 1.4472, "Songti SC", "Times New Roman", True, 4),   # 修好带走␣ / ␣report / …
+        ("修好、  能用了今年的夜晚", 24, 0.7389, "Songti SC", "Times New Roman", False, 7))     # 修 / 好、␣ / ␣能 / …
+    if not any(dk._font_substituted(f_) for r_ in _space_rows for f_ in r_[3:5]):
+        _hp = dk.HANG_PUNCT
+        try:
+            for t_, sz_, w_, ea_, lat_, hang_, want_ in _space_rows:
+                dk.HANG_PUNCT = hang_
+                n = dk._measure_lines([(t_, False)], sz_, w_ - dk.TEXT_INSET_LR, font=ea_, latin=lat_)
+                check("%gpt %r in %.4fin (%s + %s, hangingPunct=%d): the spaces at its breaks go where they render "
+                      "(%d lines)" % (sz_, t_, w_, ea_, lat_, hang_, want_), n == want_, n)
+        finally:
+            dk.HANG_PUNCT = _hp
+    else:
+        print("  skip spaces at a line break: one of their faces is not installed here")
+    # … and the rule itself, in the ONE breaker all three line models share (deckkit.cjk_break), on widths that need no
+    # font (every unit one em, a space a quarter, no autospace) — so it is checked on every machine
+    def _synthetic(t_, limit_, carry_=True):
+        u_ = dk.cjk_units(t_)
+        wd = lambda a, b: sum(len(s_) * 0.25 + (1.0 if v_ else 0.0) for s_, v_ in u_[a:b]) - len(u_[a][0]) * 0.25
+        sp = lambda a, b, n_=None: wd(a, b) + 0.25 * (len(u_[b][0]) if n_ is None else n_)
+        cr = (lambda a, n_: 0.25 * n_) if carry_ else None
+        return [("".join(v_ for _s, v_ in u_[a:b]) or "␣") for a, b in
+                dk.cjk_break(u_, wd, limit_, sp, hang=True, carry=cr)]
+    for t_, limit_, want_ in (("修好带走、 能用了今", 4.05, ["修好带走、", "能用了", "今"]),   # the space starts line 2
+                              ("修、 能用", 1.05, ["修、", "␣", "能", "用"]),             # … alone: 能 does not fit after it
+                              ("修好带走   能用了今", 4.1, ["修好带走", "能用了", "今"]),    # 1 of 3 stays, 2 go down
+                              ("修好带走   能用了今年", 4.3, ["修好带走", "能用了今", "年"]),  # 2 stay (1 fits), 1 goes
+                              ("修好带走 能用了今", 4.3, ["修好带走", "能用了今"]),         # one space at the break stays
+                              ("修好、 ", 2.05, ["修好、", "␣"])):                         # the spaces it ends in
+        got = _synthetic(t_, limit_)
+        check("cjk_break %r at %g em: %s (one em a unit, a quarter a space)" % (t_, limit_, " / ".join(want_)),
+              got == want_, got)
+    try:
+        _synthetic("修好带走、 能用了今", 4.05, carry_=False)
+        check("cjk_break refuses a model that cannot place carried spaces (no carry=)", False, "no error")
+    except TypeError as e:
+        check("cjk_break refuses a model that cannot place carried spaces (no carry=)", "carry" in str(e), str(e))
 
     # hanging is the DECK's declaration, not an assumption (final review, 2026-10-04): with hangingPunct="0", or
     # absent everywhere in the inheritance chain, LibreOffice does not hang and "一二三四五六。" renders on 2 lines
@@ -308,6 +465,13 @@ def main():
         check("an over-wide Korean word breaks between syllables: {} (>= two lines, as rendered)".format(t_), 2 <= n <= 3, n)
     n = dk._measure_lines([("옥상에서도 채소가 자란다", False)], 24, 7 * em24 + 0.02, font="Apple SD Gothic Neo")
     check("Korean breaks at the space (two lines, as rendered)", n == 2, n)
+    # ... and an over-wide word goes to a line of its own before it breaks (rendered 2026-10-23, 24 and 40pt, a
+    # 2.5 em measure: "물건 / 을 / 고장 / 난 / 고쳐 / 서" — "을 고" would have fitted; the measure counted 5 and 6)
+    for sz_ in (24.0, 40.0):
+        for t_, want_ in (("물건을 고장난 고쳐서", 6), ("을 고장난 드라이버는 있다", 7)):
+            n = dk._measure_lines([(t_, False)], sz_, 2.5 * sz_ / 72.0, font="Apple SD Gothic Neo")
+            check("%gpt an over-wide Korean word starts its own line: %s (%d lines, as rendered)" % (sz_, t_, want_),
+                  n == want_, n)
     for t_, sz_, w_, want in (("동네 수리 카페는 한 달에 한 번 저녁에 열립니다. 동네 수리 카페는 한 달에 한 번 저녁에 열립니다.", 40, 3.72, 10),
                               ("작은 화분 하나로 시작하면 충분합니다. 고장 난 물건을 가져오세요. 고쳐서 가져가세요.", 24, 2.29, 8)):
         if dk._font_substituted("AppleMyungjo"):   # rendered on macOS; its spaces are AppleMyungjo's 0.4 em

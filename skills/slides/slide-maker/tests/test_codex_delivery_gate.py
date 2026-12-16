@@ -6,6 +6,7 @@ Run with: python3 tests/test_codex_delivery_gate.py
 
 from __future__ import annotations
 
+import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
 import pathlib
 
 import hashlib
@@ -505,7 +506,110 @@ def fixture(root: Path) -> tuple[dict, dict, dict, Path]:
     # The Codex schema calls the design block `design`, not `design_plan` — the contract digs for
     # both, and this fixture is the one that would catch it if that ever stopped being true.
     evidence.setdefault("design", {})["composition"] = _composition_ok()
+    # the art director's plan, recorded the way design_plan_record.py records it (the shared record)
+    from _ad_plan import with_ad_plan
+    write_json(root / ".deck-gates.json", with_ad_plan({"design_plan": {}}, root))
     return evidence, lint, components, build
+
+
+def _design_plan_parity(gate, base: Path) -> list[str]:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+    import deckkit as dk
+    import design_plan_record as dpr
+    import scene
+    from _ad_plan import AD_PLAN
+    out = []
+
+    def deck(name, n, world_on=(), eyebrow=False):
+        d = base / name
+        d.mkdir()
+        prs = dk.blank_deck()
+        for i in range(1, n + 1):
+            s = dk.add_slide(prs)
+            if eyebrow:
+                dk.text(s, 0.6, 0.45, 6, 0.3, [[("SECTION %d · CONTEXT" % i, 11, dk.DEEP, True, False)]])
+            dk.text(s, 0.6, 0.8, 8.8, 0.7, [[("A page about the street, part %d" % i, 26, dk.DEEP, True, False)]])
+            if i in world_on:
+                w = scene.World()
+                w.rect("road", -5, 6.0, 30, 2, fill="DAD7CF", bleed=True)
+                for k in range(6):
+                    w.rect("house_%d" % k, k * 1.5, 4.4, 1.2, 1.6, fill="8C939A")
+                w.shoot(s, cx=4.5, view_w=12, ground=(6.0, 4.0))
+        prs.save(str(d / "deck.pptx"))
+        return d, d / "deck.pptx"
+
+    def plan(d, world_line):
+        f = base / (d.name + "-plan.md")
+        f.write_text(AD_PLAN.replace("world: none — template-locked: CI fixture", world_line), encoding="utf-8")
+        dpr.record(str(f), str(d), False, waived="Codex host without a subagent tool", category="no-dispatch-on-host")
+
+    def errs(d, pptx, evidence=None):
+        e = []
+        gate.check_design_plan(evidence or {}, d, pptx, e)
+        return e
+
+    d, x = deck("noplan", 2)
+    e = errs(d, x)
+    if not any("no art-director plan" in m and "no-dispatch-on-host" in m for m in e):
+        out.append("Codex: a deck with no recorded design plan was not refused with both routes named: %s" % e)
+    d, x = deck("worldmissing", 3)
+    plan(d, "world: the street — slides 2-3 — one place, camera per slide")
+    if not any("camera on the world" in m for m in errs(d, x)):
+        out.append("Codex: a planned world the deck never draws passed: %s" % errs(d, x))
+    d, x = deck("worldbuilt", 3, world_on=(2, 3))
+    plan(d, "world: the street — slides 2-3 — one place, camera per slide")
+    if errs(d, x):
+        out.append("Codex: a world drawn on its planned slides, recorded self-authored, was refused: %s" % errs(d, x))
+    d, x = deck("eyebrows", 6, eyebrow=True)
+    plan(d, "world: none — template-locked: CI fixture")
+    if not any("MACHINE LOOK" in m for m in errs(d, x)):
+        out.append("Codex: an eyebrow over every title passed the hand-off")
+    kept = {"design": {"machine_look": {"kept": "the client's house style sets a section label over each title"}}}
+    if any("MACHINE LOOK" in m for m in errs(d, x, kept)):
+        out.append("Codex: a machine look KEPT with a written reason was still refused")
+
+    # the plan says the host cannot dispatch, but an ISOLATED critic reviewed the deck
+    d, x = deck("dispatched", 3)
+    plan(d, "world: none — template-locked: CI fixture")
+    (d / "crit.json").write_text(json.dumps({"reviewer": {"origin": "isolated", "identity": "critic-a"}}))
+    ev = {"critics": [{"lens": "design", "review": "crit.json"}]}
+    if not any("CAN" in m and "dispatch" in m for m in errs(d, x, ev)):
+        out.append("Codex: a no-dispatch-on-host plan beside an isolated critic passed: %s" % errs(d, x, ev))
+    (d / "crit.json").write_text(json.dumps({"reviewer": {"origin": "self-review", "identity": "builder"}}))
+    if any("dispatch" in m for m in errs(d, x, ev)):
+        out.append("Codex: a no-dispatch-on-host plan beside an honest self-review was refused")
+
+    # FORM REACH: a build of raw box/text with no recorded decision
+    (d / "build_deck.py").write_text("import deckkit as dk\ndk.box(s, 1, 1, 2, 2)\ndk.text(s, 1, 1, 2, 1, [])\n")
+    if not any("form reach" in m for m in errs(d, x)):
+        out.append("Codex: an all-box/text build with no form-reach decision passed")
+    fr = {"design": {"form_reach": {"waived": "a hand-ruled ledger page that no component draws"}}}
+    if any("form reach" in m for m in errs(d, x, fr)):
+        out.append("Codex: a form-reach decision recorded with a reason was still refused")
+
+    # DENSITY: a wall of words on every slide; only the USER's text-heavy choice waives it
+    d2 = base / "dense"
+    d2.mkdir()
+    prs = dk.blank_deck()
+    for i in range(3):
+        sl = dk.add_slide(prs)
+        dk.text(sl, 0.6, 0.6, 8.8, 4.5, [[(" ".join(["word"] * 110), 14, dk.DEEP, False, False)]])
+    prs.save(str(d2 / "deck.pptx"))
+
+    def dens(ev):
+        e = []
+        gate.check_density(dict(ev, delivery="presented"), d2 / "deck.pptx", e)
+        return e
+    if not any("text budget" in m for m in dens({})):
+        out.append("Codex: three 110-word slides passed the presented text budget")
+    w = {"kind": "density", "reason": "the reader takes this deck home to read"}
+    if not any("does not apply" in m for m in dens({"waivers": [w], "interview": {"density": "balanced"}})):
+        out.append("Codex: a density waiver on a BALANCED interview was honoured")
+    user = {"waivers": [w], "interview": {"density": "text-heavy",
+                                          "picks": [{"axis": "density", "source": "user"}]}}
+    if dens(user):
+        out.append("Codex: the user's own text-heavy choice did not waive density: %s" % dens(user))
+    return out
 
 
 def main() -> int:
@@ -804,6 +908,45 @@ def main() -> int:
         errs = gate.evaluate(lint, components, build, placeholder_ev, root)
         if not any("placeholder" in e for e in errs):
             failures.append("a raw --template placeholder in a candidate field passed the codex gate")
+
+        # An unattested icon names WHICH icon and the row that attests it — a docs-only run spent
+        # seven gate runs guessing the row shape and finally emptied the declared icons to pass.
+        _msgs = gate.attestation_faults({"z1"}, {"icon-bike"}, [], [{"id": "icon-bike", "result": "pass"}])
+        _icon = " ".join(m for m in _msgs if "icon" in m)
+        if not ("icon-bike" in _icon and '"result": "pass"' in _icon and '"observed"' in _icon):
+            failures.append("an unattested icon does not name the icon and the icon_checks row shape: " + _icon[:300])
+        _zone = " ".join(m for m in _msgs if "hotspot" in m)
+        if not ("z1" in _zone and "hotspot_checks" in _zone):
+            failures.append("an unattested hotspot does not name the zone and the row: " + _zone[:300])
+        if gate.attestation_faults({"z1"}, {"i"}, [{"id": "z1", "result": "pass", "observed": "the label clears the bar"}],
+                                   [{"id": "i", "result": "pass", "observed": "a bicycle for the rides KPI"}]):
+            failures.append("fully attested zones and icons were refused")
+
+        # A self-review cannot have a fresh context. The gate used to demand fresh_context: true of
+        # EVERY reviewer while allowing self-review under a waiver — so a run with no subagents had
+        # to write a false record to pass (a real docs-only run did exactly that).
+        rf = gate.reviewer_faults
+        if rf({"origin": "isolated", "identity": "critic-a", "fresh_context": True}, waived=False):
+            failures.append("an isolated reviewer with a fresh context was refused")
+        if not rf({"origin": "isolated", "identity": "critic-a", "fresh_context": False}, waived=False):
+            failures.append("an isolated reviewer WITHOUT a fresh context passed")
+        if rf({"origin": "self-review", "identity": "the builder", "fresh_context": False}, waived=True):
+            failures.append("an honest self-review (fresh_context false) under a waiver was refused: "
+                            + "; ".join(rf({"origin": "self-review", "identity": "the builder",
+                                            "fresh_context": False}, waived=True)))
+        if not rf({"origin": "self-review", "identity": "the builder", "fresh_context": True}, waived=True):
+            failures.append("a self-review claiming a fresh context passed — that record is false")
+        if not rf({"origin": "self-review", "identity": "the builder", "fresh_context": False}, waived=False):
+            failures.append("a self-review with no critic-independence waiver passed")
+
+        # PARITY with render_deck --gate-check (2026-12-14): the art director's plan — world, hero,
+        # grounds, headlines — and the MACHINE LOOK block reach the Codex hand-off too, through the
+        # same design_plan_record / check_design_tells code, recorded the way a Codex host can.
+        failures += _design_plan_parity(gate, root)
+        _sm = json.loads(json.dumps(evidence))
+        _sm["design"]["signature_move"] = "a nice gradient"
+        if not any("SAFE CATALOGUE" in m for m in gate.evaluate(lint, components, build, _sm, root)):
+            failures.append("Codex: `a nice gradient` passed as the signature move")
 
         if failures:
             print("\n".join("FAIL: " + failure for failure in failures))

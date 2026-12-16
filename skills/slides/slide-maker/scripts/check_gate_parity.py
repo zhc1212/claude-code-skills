@@ -45,7 +45,12 @@ CODEX = SKILL / "scripts" / "codex_delivery_gate.py"
 # Contracts both paths must read from ONE module rather than re-implementing. Each of these exists
 # because the two paths had already disagreed about the thing it owns.
 CONTRACTS = ("anchor_proof", "material_probe", "audience_brief", "blind_read", "taste_ledger",
-             "composition_probe", "delegated_picks")
+             "composition_probe", "delegated_picks",
+             # the art director's plan against the built deck (world, hero, grounds, headlines) and the
+             # machine look: shared-path-only until 2026-12-14, invisible here because neither is a section
+             "design_plan_record", "check_design_tells",
+             # ...and the safe-catalogue move, form reach and the text budget, read from render_deck itself
+             "SAFE_CATALOGUE", "_report_form_reach", "_density_stats")
 
 # 🔴 Gate sections whose CHECK IS FED by something extracted from the record — as opposed to the
 # ~19 shared / 11 Codex reads that only look up a WAIVER, which is absent from a scaffold by design.
@@ -60,7 +65,7 @@ CONTRACTS = ("anchor_proof", "material_probe", "audience_brief", "blind_read", "
 # names, which no regex reads.
 RECORD_FED = ("purpose", "surface", "content.audience_brief", "checkpoints", "design_plan",
                "talk_time", "qa_backup", "citations", "image_series",
-               "visual_language")
+               "visual_language", "brand")
 
 REACH_SUITE = "tests/test_schema_reach.py"
 

@@ -34,6 +34,7 @@ from svg_to_pptx.drawingml.converter import convert_svg_to_slide_shapes  # noqa:
 NS = {
     'a': 'http://schemas.openxmlformats.org/drawingml/2006/main',
     'm': 'http://schemas.openxmlformats.org/officeDocument/2006/math',
+    'mc': 'http://schemas.openxmlformats.org/markup-compatibility/2006',
     'p': 'http://schemas.openxmlformats.org/presentationml/2006/main',
 }
 EMU_PER_PX = 9525
@@ -242,6 +243,38 @@ class TextBaselineTests(unittest.TestCase):
         self._assert_top(shape, 161.3333333333)
         self.assertEqual(shape.find('.//a:rPr', NS).get('sz'), '3000')
 
+    def test_consecutive_bullets_start_native_paragraphs_in_one_frame(self) -> None:
+        for flow in ('preserve', 'reflow'):
+            for marker in '·•●▪■◆◇◦‣':
+                with self.subTest(flow=flow, marker=marker):
+                    slide = self._export(
+                        '<text x="100" y="200" font-size="40">'
+                        f'<tspan x="100" dy="0">{marker} First</tspan>'
+                        f'<tspan x="100" dy="48">{marker}Second</tspan></text>',
+                        text_flow=flow,
+                    )
+                    paragraphs = self._single_shape(slide).findall('p:txBody/a:p', NS)
+                    self.assertEqual(len(paragraphs), 2)
+                    expected = '•' if marker == '·' else marker
+                    for paragraph, text in zip(paragraphs, ('First', 'Second')):
+                        bullets = paragraph.findall('a:pPr/a:buChar', NS)
+                        self.assertEqual([node.get('char') for node in bullets], [expected])
+                        self.assertEqual(paragraph.findtext('a:r/a:t', namespaces=NS), text)
+
+    def test_other_list_markers_still_start_paragraphs_without_promotion(self) -> None:
+        for marker in ('・', '- ', '– ', '— ', '* ', '2. ', '2) ', '2、 ', '(2)', '（2）'):
+            with self.subTest(marker=marker):
+                slide = self._export(
+                    '<text x="100" y="200" font-size="40">First'
+                    f'<tspan x="100" dy="48">{marker}Second</tspan></text>',
+                    text_flow='reflow',
+                )
+                paragraphs = self._single_shape(slide).findall('p:txBody/a:p', NS)
+                self.assertEqual(len(paragraphs), 2)
+                self.assertIsNone(paragraphs[1].find('a:pPr/a:buChar', NS))
+                text = paragraphs[1].findtext('a:r/a:t', namespaces=NS)
+                self.assertEqual(text, marker + 'Second')
+
     def test_extracted_bullet_size_does_not_move_the_text_baseline(self) -> None:
         for marker_size in (40, 80):
             with self.subTest(marker_size=marker_size):
@@ -333,6 +366,8 @@ class TextBaselineTests(unittest.TestCase):
             '<text x="100" y="200" font-size="40" font-family="Microsoft YaHei">'
             'Hg<tspan data-pptx-inline-formula="x">x</tspan>pq</text>'
         )
-        shape = self._single_shape(slide)
+        shapes = slide.findall('.//mc:Choice/p:sp', NS)
+        self.assertEqual(len(shapes), 1)
+        shape = shapes[0]
         self._assert_top(shape, 166)
         self.assertIsNotNone(shape.find('.//m:oMath', NS))

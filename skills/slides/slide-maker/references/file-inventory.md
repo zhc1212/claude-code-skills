@@ -135,6 +135,9 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   and so does painting a surface before `presets.apply()` has set the palette (it used to die on a
   blend deep inside a builder, with a TypeError that named nothing the caller could fix). Both gates NOTE a deck that declared a kitted register and used
   none of it.
+- `register_surface.grain_background(slide, color, strength=)` (was `surfaces.py`) — grounds that are not
+  flat colour: sets a deterministic tiled grain/paper tile as the slide's real background (`<p:bg>`), never a
+  picture shape, amplitude capped so text contrast holds.
 - `register_surface.load_kits(dir)` — imports a deck's own `surface_*.py` kits so its INVENTED
   registers exist in THIS process. Registration happens at import time and the gates run in a fresh
   process after the build, so without it a bespoke register's declared prohibitions were enforced
@@ -231,6 +234,21 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   registered templates use all of them), falls back to the profile's backticked hex tokens, and
   LEAVES OUT what it cannot derive. It refuses a palette that is just deckkit's defaults (it would
   match every stock deck) and refuses to overwrite an existing contract without `--force`.
+- `brand_kit.py` — the user's brand files -> one REVIEWED brand spec -> the deck's palette and
+  faces -> a check of the built deck. `extract` reads logos (SVG declared fills/strokes, else the
+  render; PNG/JPG clustered pixels with the transparent or plate background left out, and which
+  ground each logo reads on), brand-guide PDFs (hex/RGB codes and font names in the text, embedded
+  faces; a Pantone/CMYK line with no hex is UNDECIDED, never converted), .pptx/.potx themes (via
+  `lint_deck._theme_resolver` and `check_fonts_resolve._theme_of`) and typed `--hex`/`--font`, each
+  value with its `source`, into a DRAFT `brand.json`. `review` prints the table (and, `--auto`, the
+  delegated-pick row); `confirm` sets the roles, checks each face is installed (fallback named and
+  marked) and a CJK face covers `--lang`, records contrast pairs, and signs a digest — `style` and
+  `check` refuse a draft or an edited kit. `style` writes `brand_style.py` (the presets' keys, style.py's
+  names, `apply()` like `presets.apply()`). `check` reads text, fills, lines, table cells and native
+  chart SERIES (pictures and chart chrome ignored) against the brand colours' tint/shade ramps in
+  CIEDE2000 (TOLERANCE_DE, calibrated on four invented brands — numbers in the constant's comment),
+  faces against the brand faces + fallbacks, and the logo rule on a single-entity deck. `save` /
+  `list` / `use` keep kits under `<registry>/brands/`. Gate section `brand` on both runtimes.
 - `purposes.py` + `check_purpose.py` — a deck's GENRE declares content it is not finished without,
   checked against the built file on both gate paths. `references/design-by-purpose.md` carried nine
   purpose recipes and, measured by grep, NOTHING consumed it — so every per-purpose rule there was
@@ -419,7 +437,8 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   vertical margin label is measured exactly), the exact intersection of two tilted rectangles, and
   point-in-polygon. The one definition both geometry gates (`lint_deck.py`, `deckkit.lint_layout`)
   import — before it, both read the unrotated frame and were wrong in both directions.
-- **`sigs.py`** — one lookup, many helpers: exact signature + docstring head for every named deckkit/designed_charts helper, plus the run-tuple and RGBColor call-shape contracts. `--search TERM` to find one, `--list` for all, `--full` for whole docstrings. Use it BEFORE writing a build script; reading deckkit.py one function at a time costs a round-trip per question.
+- **`scene.py`** — the deck's WORLD: `World()` holds one space or object drawn once in world inches (`rect`, `disc`, `text`, `picture`, `line`; `lod=` detail that appears only up close; `bleed=True` for what continues past the frame), `shoot(slide, cx, view_w)` places a camera's view of it on a slide (cut shapes clipped to the page, small cut units dropped), `callout` labels a point in it, `morph_in` joins consecutive cameras with Morph. The plan's `world:` line names the slides; `design_plan_record.world_faults` checks they draw it. Worked example: `slide_world_*` in references/examples/build_example_generic.py.
+- **`sigs.py`** — one lookup, many helpers: exact signature + docstring head for every named deckkit/designed_charts helper, plus the run-tuple and RGBColor call-shape contracts. `--search TERM` to find one, `--list` for all, `--full` for whole docstrings, `--example X --in LANGUAGE [--ground G]` for a scaffold placed in that visual language's content rect (`placed_example`). Use it BEFORE writing a build script; reading deckkit.py one function at a time costs a round-trip per question.
 - `lint_deck.py` — deterministic **render-time** layout lint and complement to deckkit's build-time
   `lint_layout`: re-checks geometry on the final file (off-slide overflow · block/image collision
   [containment excluded] · footer-zone intrusion · text-past-card · uneven rows) AND adds the
@@ -469,9 +488,10 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   an explicit `SLIDES` registry, falls back to source order; names any module it could not import
   instead of failing the run, because a partial map still beats grepping.
 - `dispatch_brief.py` — write the deck brief ONCE, point every dispatch at it. `init --deck <dir>`
-  creates the skeleton (in a scratch path, never the deck folder); `check --brief <p>` gates that
-  every required section is filled; `prompt --brief <p> --role critic|section|planner|design
-  [--lens A|B] [--round N] [--section N --slides a-b]` prints the dispatch prompt. Exists because
+  creates the skeleton (in a scratch path, never the deck folder); `check --brief <p> [--role R]` gates that
+  every required section is filled (with `--role design|section`, also that the APPROVED plan files the
+  role reads are named under `## Approved plans` and exist — the prompt names those files); `prompt --brief <p> --role critic|section|planner|design
+  [--lens A|B|AB] [--round N] [--section N --slides a-b]` prints the dispatch prompt. Exists because
   nine dispatches on one measured build cost 41,203 output tokens (~12.5 min) at ~4,600 each, and
   almost all of it was the same interview answers, paths, cap and CONTRACT CARD retyped nine times;
   the generated prompt is ~220 tokens. Second reason: it makes the contract card ONE artifact
@@ -487,6 +507,12 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
 - `formats.py` — named canvas-format registry (16:9 default · 4:3 · square 1:1 · 小红书 3:4 · story
   9:16 · A4 print): dimensions, platform safe zones, chrome policy, density + lint flags, and the
   `band()` safe-rect helper; opt-in — the 16:9 default never touches it (pair `references/canvas-formats.md`).
+- `sci_figs.py` — science figures COMPUTED or CONSTRUCTED, never sketched: native editable diagrams
+  (`encoder_decoder`, `cnn_pipeline`, `transformer_block`, `unrolled_network`, `graph` — layered/force/
+  circular) and transparent-PNG data figures (`kspace_pair`, `undersampling`, `aliasing_1d`,
+  `coil_sensitivity`, `pulse_sequence`, `test_statistic`, `ci_coverage`, `bias_variance`,
+  `optimizer_paths`); themed like `designed_charts`; routed by `references/schematic-diagrams.md` §1,
+  scaffolds via `sigs.py --example`.
 - `designed_charts.py` — raster matplotlib chart recipes (dumbbell, slope, dual_axis, bubble_trend,
   pareto, donut_kpi, **waterfall** — for a chart type with no native equivalent or a deliberate look;
   prefer deckkit's native charts; `references/data-viz.md`). `maps.py` — **choropleth base maps**
@@ -528,6 +554,64 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   rendering on a CRITICAL build fault. Carries the **LOOP BREAKER**: the same fault surviving three
   runs escalates, and the next run is REFUSED if the edit only moved numbers (the build script's AST
   is hashed with numeric literals normalised) — `--nudge-again "<why>"` overrides and records why.
+  After every build that completed it snapshots the deck into `.versions/` (`deck_versions.py`).
+- `progress.py` — the lines a run says to the USER at each stage (brief → plan → preview → fixes → review →
+  done), printed by the commands that mark them: `deck_gates.py interview` (brief), the FIRST full render in
+  `render_deck.py` (the early preview: slide count, the contact sheet's path, the measured time still to go,
+  and, on a desktop session — not CI, not SSH; `SLIDE_MAKER_NO_OPEN=1` turns it off — the contact sheet
+  OPENED on the user's screen, because six real runs showed agents never relay it), `dispatch_brief.py prompt --role critic` (review, on stderr) or the first
+  valid `validate_review.py critic` (review, for hosts with no dispatch script), `render_deck.py --gate-check`
+  and `codex_delivery_gate.py` passing (done). Each is said once, in the
+  interview's language, recorded in `<deck-dir>/.deck-progress.json`; silent outside a real run (no
+  `.deck-gates.json`), never fatal. `progress.py <deck-dir> <stage>` announces one by hand (`--status`).
+- `design_plan_record.py` — records the art director's Design plan as a FILE the hand-off gate re-reads:
+  checks it carries `agents/slide-design.md`'s Output sections (English or Chinese headings) and at least 15
+  of the 19 self-verify checks, then writes `design_plan.plan_file` {path · sha256 · dispatched} into
+  `.deck-gates.json`. `--dispatched` for a plan from a dispatched art director; `--waived "<why>" --category
+  no-dispatch-on-host|tiny-ask` for a self-authored one. `render_deck.py --gate-check` blocks on a missing
+  record, a plan edited after recording, or a self-authored plan without an allowed category.
+  It also reads the plan's `grounds:` line (light/dark pacing: `flips <slides>` — two or more interior pages on
+  the flipped ground — or `single — <conservative | visual-language | template-locked | tiny-deck>`) and the gate
+  checks the rendered pages carry each planned flip (`ground_faults`; at most 3 flips, and a dark deck's flip is a
+  lifted mid tone, luminance ≤0.60, not white).
+  And the `hero:` line (`slide <n>` — its largest type must reach 2.5x the median of every slide's largest type,
+  measured on the built file by `hero_faults` — or `none — <conservative | template-locked | tiny-deck | image-led>`).
+  It also owns the density gate's rule (`density_waiver_allowed`): a `density` waiver counts only when
+  `interview.density` is text-heavy AND the user chose it — balanced (图文均衡, the default) gets no free-text
+  waiver; a deck of 4+ slides under 6 words a slide gets a note (`density_sparse_note`).
+- `design_benchmark.py` — design-strength numbers for one built deck (type drama, size tokens, occupancy,
+  skeleton repetition, card dominance, envelope monoculture, picture/chart share, standout), read from the
+  file and lint's stats; `--compare a.json b.json …` prints decks side by side. ADVISORY and for skill
+  developers: run it after a large change on decks built from the same material, against the gallery
+  decks, to see whether the skill got timid. Not wired into any gate.
+- `source_check.py` — a deck built from the USER'S OWN material, held to that material (local, no network,
+  no model). `numbers <deck-dir>` traces every number on the built slides to the files in `content.sources`
+  (pdf text layer · docx · pptx · xlsx cell values incl. percent formats · csv · md/txt/html); a number not
+  written verbatim there needs a `content.numbers` row — `source_value` (rounded / re-unit, re-checked to
+  round to the slide figure), `derived` (an arithmetic expression over file figures, re-evaluated),
+  `from_image` (counted as NOT machine-checked) or `not_a_claim`; it names the closest file figure for
+  each untraced one (a transposed 3,412 → 3,421), or the unit to declare when a chart shows it in $M / 万
+  (`"unit": "M"`). Scientific notation, 50k / $4.5m, a % against a stored fraction, a %-formatted chart
+  value and a year-month date are each read as one figure; a GBK-encoded csv decodes. `material <deck-dir|files…>` checks the files against
+  THEMSELVES: a total row/column that is not the sum of its parts (a leading total, `费用合计` / `Net total`
+  labels and subtotals included; the header is found above the first data row, so a unit line or year
+  headers do not shift it), shares off 100% (or off 1 when stored as fractions) beyond rounding, the
+  same table in two files with a cell that disagrees — stable `M-xxxxxx` ids, resolved in
+  `content.material_check`. `numbers <deck-dir> --write-rows` records the unambiguous rows itself (ONE source figure
+  that rounds to the slide's, or the same figure in another unit), each tagged `auto` with where it came from;
+  two candidates, a one-significant-digit figure, same-digits and within-2% stay the agent's call. `read <file>` shows what one file yields. Images, scanned PDFs and .doc/.xls
+  are UNREADABLE with the reason, never clean. Both gates run it (`gate_faults`); page chrome, source-note
+  lines, bare integers ≤10 and the cover date are not claims. Limit: a wrong number that happens to equal
+  ANOTHER figure in the files passes — the critic's fidelity item still owns meaning.
+- `deck_versions.py` — deck versions in `<deck-dir>/.versions/vNNN/` (pptx, build sources, renders
+  when they belong to that pptx, `manifest.json`): `snapshot <deck-dir> [--note] [--keep]` (automatic
+  after each `deck_cycle.py` build; unchanged content → no new version; newest 30 kept, `--keep` never
+  pruned) · `list <deck-dir>` (ends with the hand-off `version:` line) · `diff <deck-dir> [vA] [vB]`
+  (slides aligned so an insert/delete/move/retitle reads as one event; every changed NUMBER first;
+  writes `versions-diff_vA_vB.html`, a plain file:// page) · `restore <deck-dir> vNNN` (whole deck,
+  current state snapshotted first) · `restore … --slides 7[,9]` (slide numbers as in vNNN; replaces the
+  `def slide_NN` build function in the current script from vNNN's source via AST, then rebuild —
+  refuses on any ambiguity, never splices slide XML) · `prune <deck-dir> --keep-last N`.
 - `run_eval.py` — score a produced deck against `evals/evals.json`, machine-decidable assertions
   only: `--score <deck-dir> --eval <id>` (+ `--transcript` for `reference_reached`, the only way to
   answer *was that reference actually read*), `--record` to append under the current `VERSION`.
@@ -561,11 +645,12 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
 - `_console.py` — make this toolchain's output survive a console that cannot encode it. The reports
   are full of ✓ · ✗ · → · 🔴, and on a legacy Windows code page encoding those raises
   `UnicodeEncodeError` and kills the tool MID-REPORT.
-- `smoke_component_audit.py` · `smoke_directions.py` · `smoke_render_slides.py` — regressions for
-  three tools whose FALSE-POSITIVE side is the dangerous one: a component's own output must never be
-  reported as a hand-roll (or the audit trains agents to stop using components); the direction gate
-  must move the ink, not just the colourway; and a `--slides` preview must be byte-identical to the
-  same page from a full render, leaving no cache behind.
+- `smoke_directions.py` — regression for a tool whose FALSE-POSITIVE side is the dangerous one: the
+  direction gate must move the ink, not just the colourway. Its two siblings now live in `tests/` and run in CI
+  (until 2026-10-17 they sat here and nothing ran them): `test_smoke_component_audit.py` — a component's own
+  output must never be reported as a hand-roll (or the audit trains agents to stop using components) — and
+  `test_smoke_render_slides.py` — a `--slides` preview must be byte-identical to the same page from a full
+  render, leaving no cache behind.
 - `deckkit.disc()` — the circle primitive. `box(round=True)` is a rounded rectangle at
   every radius, so before this the library could not draw a circle through any public
   helper while using `MSO_SHAPE.OVAL` seventeen times internally. Same fill/line grammar as
@@ -653,10 +738,26 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   **`no-reader`** (records that the deck shipped UNREAD, which is not the same as saying it was
   read) · `tiny-ask` · `user-waived`. It owns the two-schema key lookups (`design_of`,
   `planned_icon_family`) so no gate spells `design_plan`/`design` or `icon_family`/`icons[]` itself.
+  A 4+-page packet also carries three `deck_questions` (the opening's question, the verbatim closing
+  words that answer it, their slide); an opening the close never answers comes back as `READ_CLOSURE`,
+  always a **note** — it blocks nothing and the critic weighs it as a major.
+- `counter_evidence.py` — the COUNTER-EVIDENCE ledger (`content.counter_evidence`): results in the
+  material that WEAKEN the deck's claims, each shown on a slide or omitted with a reason. Scoped to an
+  argument arc carrying evidence (never a teaching deck). **Advisory only**: `notes()` / `summary()`
+  are printed by `render_deck.py --gate-check`, `deck_gates.py check` and the Codex gate; there is no
+  `faults()`. `python3 scripts/counter_evidence.py <record.json>` prints the same lines.
+- `memory.py` — the ONE memory entry point for any runtime: `recall --step <step>` prints what that
+  step should use (PROFILE · DIALS · NO-GOs · last look · taught rules · cached brand/venue facts) ending
+  in `NEXT:` commands; `note` logs a requirement / correction / fact verbatim at any step; `close
+  <deck-dir>` snapshots `taste_applied` and lists proposals; `proposals` · `accept` (PROFILE lines and
+  taught rules need `--confirmed`) · `reject` · `forget` · `ref add|list` · `keys` · `seed [--scan DIR]
+  [--skip]` (once, for a user who built decks before memory existed: reads only past deck records). Data at the registry
+  root `registry.py` resolves (`taste.md` + `observations.jsonl` + `references.jsonl` +
+  `memory-state.json`); no network calls; PII refused. Spec: `references/user-taste.md` → Memory.
 - `taste_ledger.py` — what THIS user has already corrected by hand, so the next deck does not
   relearn it: `add` · `list [--binds-at …] [--format prompt]` · `retire <id> --gate <CODE>` ·
-  `check <deck-dir>`. Data lives OUTSIDE the repo (`~/.slide-maker/taste-ledger.json`, override
-  with `$SLIDE_MAKER_TASTE_LEDGER`) — a user's verbatim words are not repo content. **Self-limiting:
+  `check <deck-dir>`. Data lives OUTSIDE the repo (`~/.slide-maker/taste-ledger.json`; inside
+  `$SLIDE_MAKER_REGISTRY` when that is set; override with `$SLIDE_MAKER_TASTE_LEDGER`) — a user's verbatim words are not repo content. **Self-limiting:
   an entry is RETIRED once it earns a deterministic gate**, so the ledger only ever holds
   taught-but-ungated rules. An empty ledger asks nothing; the gate checks each rule was CONSIDERED,
   never that it was obeyed.
@@ -679,13 +780,15 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   near-duplicates, a possible-watermark heuristic, and EXIF rotation (`--fix` bakes it in). Its
   `--contact-sheet` is ONE labelled PNG of every candidate plus a sha256 — the artifact that makes
   looking cheap, and that a critic's consent can name.
-- `visual_languages.py` — fifteen complete looks: four image-led (editorial, soft, collage, storybook) and eleven
-  drawn (ink, poster, cutpaper, drafting, starlit, broadsheet, journal, tally, chalkboard, interface, wayfinding;
+- `visual_languages.py` — <!-- vl:count-all -->thirty<!-- /vl --> complete looks: <!-- vl:count-image -->four<!-- /vl --> image-led (<!-- vl:list-image-plain -->editorial, soft, collage, storybook<!-- /vl -->) and <!-- vl:count-drawn -->twenty-six<!-- /vl --> drawn (<!-- vl:list-drawn-plain -->ink, poster, cutpaper, drafting, starlit, broadsheet, journal, tally, chalkboard, interface, wayfinding, herbarium, airmail, vinyl, receipt, comic, pixel, bricks, boardgame, circuit, topo, scoreboard, periodic, recipe, stainedglass, calendar<!-- /vl -->;
   their pages live in `vl_native.py` / `vl_native2.py` / `vl_native3.py`): palette with
   text-safe inks, system fonts per platform (`fonts="both"` default) and per SCRIPT (Han / kana / Hangul),
   a surface, image treatments and the page compositions; registered with register_surface for
   ground/card. Never imported by deckkit/presets/register_surface. Its CLI: `--list`, `--gates` (the record
   commands), `--sample` (sample decks; `--refresh-bundled` for maintainers). See references/visual-languages.md.
+  It also holds `collage()` (was `collage.py`): `collage(slide, region, items, seed=, keep_clear=)`: 1-4 images as tilted, white-bordered,
+  taped prints; geometry decided first — a print never enters `keep_clear` and never covers more than
+  25% of its neighbour; deterministic for a seed; slot items keep the image-series tag.
 - `vl_native.py` — page compositions of the native visual languages (`ink`, `poster`, `cutpaper`, `drafting`):
   plans the text first (measured, refused past each field's floor; display type breaks at clause marks, never a
   lone character), draws the art with the text kept clear, then sets the text; the points page; vertical CJK for
@@ -699,15 +802,45 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   dot chips, a device frame fitted to the picture's aspect, initials only from a name. Wayfinding: line colours
   from the section number, station signs, the strip map only when `ordered=True`, the departure board, the
   script-aware way-out label.
-- `collage.py` — `collage(slide, region, items, seed=, keep_clear=)`: 1-4 images as tilted, white-bordered,
-  taped prints; geometry decided first — a print never enters `keep_clear` and never covers more than
-  25% of its neighbour; deterministic for a seed; slot items keep the image-series tag.
+- `vl_contract.py` — the visual-language contract: `validate(spec)` / `validate_all(specs)` check a manifest (identity,
+  offer topics, grounds with their `dark` flag and palette roles, type roles, pages, extras, derived words, samples,
+  painters); pure, imports nothing from the skill. It also holds the component tiers (was `component_tiers.py`):
+  `TIER1` (the 38 general components held to every ground of every language, placed in its content rect),
+  `TIER2_SKIN` (the 15 that also draw cards / rules / markers / numerals in the language's skin, and which roles each
+  draws), `SKIN_VOCAB` / `SKIN_DEFAULT` (the values a manifest's `skin` may pick per role). Read by deckkit's `_skin_*`
+  helpers, `vl_docs`, `check_component_theme`, `vl_library_export` and the tests.
+- `vl_specs/` — one manifest per visual language (`SPEC`), loaded by `vl_specs/__init__.py` (`load()`, ordered by
+  `order`); `visual_languages.py` builds its tables from them: `editorial.py`, `soft.py`, `collage.py`, `storybook.py`,
+  `ink.py`, `poster.py`, `cutpaper.py`, `drafting.py`, `starlit.py`, `broadsheet.py`, `journal.py`, `tally.py`,
+  `chalkboard.py`, `interface.py`, `wayfinding.py`, `herbarium.py`, `airmail.py`, `vinyl.py`, `receipt.py`, `comic.py`,
+  `pixel.py`, `bricks.py`, `boardgame.py`, `circuit.py`, `topo.py`, `scoreboard.py`, `periodic.py`, `recipe.py`,
+  `stainedglass.py`, `calendar.py` (every language after `wayfinding` has its pages in `vl_langs/<name>.py`).
+- `vl_conformance.py` — build-time checks of the contract over any registered language: all seven pages composed,
+  no word on a sample page that is neither the caller's nor declared derived, every extra refused by name off its
+  pages, samples / sigs scaffold / docs rows present, and the build-matrix suites still iterating the registry.
+- `check_vl_contract.py` — `check_vl_contract.py [name …]`: the manifest and the conformance checks for the named
+  languages (all by default), with a NEXT line.
+- `pil_compat.py` — Pillow version shims: `pixels(im)` reads an image's flattened pixel values through `get_flattened_data()`
+  where the installed Pillow has it and `getdata()` otherwise (Pillow 12+ warns getdata is deprecated, Pillow 14 removes it, and
+  requirements allow Pillow 10); `tests/test_pillow_compat.py` names any `getdata()` call added elsewhere.
+- `new_visual_language.py` — `new_visual_language.py <name> [--like <drawn language>]` starts a sixteenth language:
+  writes its manifest (`vl_specs/<name>.py`, drafted from `--like`, default `tally`, with every decision that makes
+  the language itself left as `"FILL: <what to decide>"`) and its code (`vl_langs/<name>.py`: a ground painter, the
+  card, one stub per page); refuses a bad or taken name, an image-led or unknown `--like`, and painter names that
+  collide; prints the `check_vl_contract.py` NEXT line that names what is still to do.
+- `vl_library_export.py` — `vl_library_export.py --site <slides_maker-site> [--no-render] [--only ID …] [--check]`:
+  writes the visual-language library page's data and images (`languages/library.json`, each ground's sample sheet,
+  and the seven page types rendered from one shared demo text) from the manifests; writes only under
+  `<site>/languages/`, removes media of a language that left the skill, keeps each `added_at`; `--check` exits 1
+  naming every stale language (data, sample sheet, or renders older than the demo deck).
+- `vl_docs.py` — `--write` / `--check` the `vl:NAME` marker blocks (counts, the drawn list, the offer
+  guidance in three wordings) in SKILL.md, the references and both READMEs, from the registry; CI runs `--check`.
+- `check_component_theme.py` — no literal colour inside a Tier-1 component body: surfaces, rules, axes and tracks
+  come from `dk._th(role, legacy)` (the active visual language's role, else the old literal); semantic colours
+  allowlisted with reasons.
 - `display_type.py` — display typography: `stacked` (one headline, one line per paragraph, each sized by
   its REAL glyph width to fill the measure), `two_tone` (named words in a second colour, CJK too),
   `outlined` (hollow display marks drawn as a picture — LibreOffice renders a native hollow run filled).
-- `surfaces.py` — grounds that are not flat colour: `grain_background(slide, color, strength=)` sets a
-  deterministic tiled grain/paper tile as the slide's real background (`<p:bg>`), never a picture shape,
-  amplitude capped so text contrast holds.
 - `image_series.py` — the ART-DIRECTED IMAGE SERIES for an image-led deck (`imagery: series`): `check`
   validates `series.json` (every slot's meaning line, REFERENT RULE, the people rule, frames, the chroma
   key vs the palette), `prompts` writes the Codex generator's manifest, `qc` compares every image with
@@ -754,9 +887,9 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
 **Agents** (`agents/`): `content-planner.md` (Step-1 CONTENT deep-understand + claim ledger + per-slide message; the content checkpoint) · `slide-design.md` (the art director — Step-2 design language + per-slide form/layout/rhythm + icons + appear-animation + the Form ledger; the design checkpoint) · `critic.md` (independent critic brief — the two review lenses + JSON schema) · `arbiter.md` (high-stakes finding cross-validation + fix-verification; no-op low-stakes) · `asset-prep.md` (execution-only asset materializer — crops/equations/plates/icons after the design plan is approved; zero design decisions) · `openai.yaml` (Codex display metadata).
 - `blind-reader.md` — the BLIND READER: handed slide PNGs and a fixed question list, never the content record. Reports what a viewer SEES so a machine can compare it against what the authors CLAIM; disagreement is the useful output. Tags each problem with a `kind` when writing in a language outside the triage's English/Chinese keyword sets.
 
-**References** (`references/`, loaded on demand): `auto-delegation-quality-gates.md` (**auto mode rigor enforcement** — "decide yourself" means "you choose", not "skip steps"; checkpoint protocol, image legibility floors, component discipline, critic requirement) · `canvas-formats.md` (per-surface layout DNA for the non-16:9 formats — square/rednote/story/A4 — + the repurpose/batch pattern; pairs `scripts/formats.py`) · `design-principles.md` (the craft / the "why"; incl. the **C.R.A.P. framework** — Contrast · Repetition · Alignment · Proximity) · `design-gallery.md` (style+component catalogue mined from 21 pro decks — pick a preset, reach for the right component) · `semantic-color-contract.md` (bind a hue to a concept deck-wide) · `review-rubrics.md` (universal + per-purpose review criteria) · `design-by-purpose.md` (per-purpose look for "design a clean one") · `form-selection.md` (**content-shape → candidate FORMS** — the single design-decision map; generate a set, pick deliberately) · `schematic-diagrams.md` (**HOW to draw a labelled SCIENCE schematic** — force/ray/circuit/apparatus/vector/wave; matplotlib/domain-lib recipes for precise/label-critical ones, OR the image tool for complex/stylized/template-matched ones with labels overlaid native; + the domain-accuracy fidelity gate) · `clinical-evidence-figures.md` (**the FORMS a clinical / evidence deck is made of**, and the fidelity rule each carries — participant flow whose ARITHMETIC IS ENFORCED · forest (ratios on a LOG axis) · Kaplan–Meier (a STEP from raw times+events, censoring ticks, numbers at risk) · Bland–Altman (bias ± 1.96·SD of the DIFFERENCES, never a correlation) · ROC (square + chance diagonal + AUC); a confusion matrix routes to the existing `heat_matrix`. Exists because `design-by-topic.md` listed Medicine/clinical as a first-class domain while every row in it is an AESTHETIC row, so the skill could STYLE a clinical deck and not DRAW one; it also states what it does NOT supply) · `data-viz.md` (pick the chart type; editable-native vs raster) · `image-generation.md` (when/how; topical, text-free, consistently placed; **TEXT LEGIBILITY floor — scrim required for all text-over-image**) · `visual-languages.md` (**four complete image-led looks** — editorial · soft · collage · storybook: `visual_languages.use()`, the six page functions, fonts per platform and per script, the record fields and the gate) · `icons.md` (one coherent open-licensed icon family, recolored, restrained) · `generated-template.md` (Q1's image-tool template branch) · `style-analysis.md` (mimic a style example, Q4) · `font-guidance.md` (portable fonts, tofu recovery) · `multilingual.md` (non-Latin / CJK / RTL) · `east-asian-aesthetic.md` (Chinese ink / traditional looks — paper · seal · CJK numerals · `ink_wash`/`eastern_traditional`) · `animation.md` (when/why + `anim.py`) · `large-deck-orchestration.md` (section fan-out; default is single-author) · `citations-and-bibliography.md` (**cite from the .bib, never retype it** — BibTeX in, markers + reference page out, the refuse-don't-invent rule, and the marker/list/.bib consistency gate) · `navigation-and-qa.md` (**the deck you PRESENT FROM, not just read** — `link`/`agenda(targets=)`/`back_link`, the link scheme guard, where jumps belong, and the `content.qa` backup-slide gate) · `collaborative-mode.md` (direction→outline→draft gates) · `redesign-existing-deck.md` (diagnose-then-rebuild) · `handoff-and-iteration.md` (delivery + iterate without clobbering edits) · `design-intelligence-addendum.md` (the deck-level design gates Step 2 measures against — rhythm map · block-dependency audit · Concept→Visualization table · semantic-colour ledger · variation floors) · `troubleshooting-faq.md` (**symptom → cause → fix for every error surface** — env · build exceptions · both lints · render · images · CJK — plus the FAQ; consult on any failure, and report findings to the user in its plain-language form) · `user-taste.md` (the registry-root `taste.md` — schema · read protocol · dial-ledger promotion + consented-look write-back) · `interview-protocol.md` (**Step 0 in full** — Q1 template · Q2 purpose/venue · Q3 source material · Q4 style, incl. density levels, mimic modes and the direction-gate scope; opens with the trap that this interview has FIVE lines and a choice widget takes FOUR per call, so batching silently drops one) · `content-plan-spec.md` (the Step-1 plan's required fields — **audience brief first**, then the comprehension brief and the per-slide table) · `deck-setup.md` (Step 3 canvas — the non-default surfaces 4:3 · 小红书 3:4 · 1:1 · story 9:16 · A4 · A0/A1 poster, and §Fonts, which SKILL.md routes to before the first `set_palette`) · `asset-production.md` (the **evidence manifest** — probe asset geometry BEFORE the design plan, so the art director is not blind to a 2400×700 figure headed for a half-column; then crops, equations, plates) · `design-by-topic.md` (the other axis from `design-by-purpose.md`: what the SUBJECT is — finance · engineering · medicine · luxury · gaming · crime · climate — with the ANTI-PICK and the cliché guard) · `critic-panel.md` (the CONTRACT CARD's full field list and the panel/arbiter protocol) · `handoff-checklist.md` (what the hand-off note must carry — caveats and next steps, never a recap) · `runtime-routing.md` (pick a profile from CAPABILITIES first, not from the provider's name — an OpenAI model is not automatically a Codex delivery path) · `security-and-capabilities.md` (the honest inventory of what this skill does to your machine; read before installing, and again if a scanner flags it) · `maintenance-boundaries.md` (**read before merging, removing or simplifying any gate** — what each tempting simplification costs; the half `check_skill_lossless.py` cannot see) · `file-inventory.md` (this file). · `examples/` (`build_example_generic.py`, `style_example.py`, `section_example.py`).
+**References** (`references/`, loaded on demand): `why-log.md` (the measured incidents behind SKILL.md rules, kept for anyone weighing a rule change), `auto-delegation-quality-gates.md` (**auto mode rigor enforcement** — "decide yourself" means "you choose", not "skip steps"; checkpoint protocol, image legibility floors, component discipline, critic requirement) · `canvas-formats.md` (per-surface layout DNA for the non-16:9 formats — square/rednote/story/A4 — + the repurpose/batch pattern; pairs `scripts/formats.py`) · `design-principles.md` (the craft / the "why"; incl. the **C.R.A.P. framework** — Contrast · Repetition · Alignment · Proximity) · `design-gallery.md` (style+component catalogue mined from 21 pro decks — pick a preset, reach for the right component) · `review-rubrics.md` (universal + per-purpose review criteria) · `design-by-purpose.md` (per-purpose look for "design a clean one") · `form-selection.md` (**content-shape → candidate FORMS** — the single design-decision map; generate a set, pick deliberately) · `schematic-diagrams.md` (**HOW to draw a labelled SCIENCE schematic** — force/ray/circuit/apparatus/vector/wave; matplotlib/domain-lib recipes for precise/label-critical ones, OR the image tool for complex/stylized/template-matched ones with labels overlaid native; + the domain-accuracy fidelity gate) · `clinical-evidence-figures.md` (**the FORMS a clinical / evidence deck is made of**, and the fidelity rule each carries — participant flow whose ARITHMETIC IS ENFORCED · forest (ratios on a LOG axis) · Kaplan–Meier (a STEP from raw times+events, censoring ticks, numbers at risk) · Bland–Altman (bias ± 1.96·SD of the DIFFERENCES, never a correlation) · ROC (square + chance diagonal + AUC); a confusion matrix routes to the existing `heat_matrix`. Exists because `design-by-topic.md` listed Medicine/clinical as a first-class domain while every row in it is an AESTHETIC row, so the skill could STYLE a clinical deck and not DRAW one; it also states what it does NOT supply) · `data-viz.md` (pick the chart type; editable-native vs raster) · `image-generation.md` (when/how; topical, text-free, consistently placed; **TEXT LEGIBILITY floor — scrim required for all text-over-image**) · `visual-language-authoring.md` (**adding a NEW visual language** — the two files a language is, the steps from `new_visual_language.py` to shipping, the manifest field by field with the contract's rule for each, composing a page with the `vn` helpers, the rules the first fifteen taught, and the review checklist; its python example is executed by `tests/test_vl_authoring.py`) · `visual-languages.md` (**four complete image-led looks** — editorial · soft · collage · storybook: `visual_languages.use()`, the six page functions, fonts per platform and per script, the record fields and the gate) · `icons.md` (one coherent open-licensed icon family, recolored, restrained) · `generated-template.md` (Q1's image-tool template branch) · `style-analysis.md` (mimic a style example, Q4) · `font-guidance.md` (portable fonts, tofu recovery) · `multilingual.md` (non-Latin / CJK / RTL) · `east-asian-aesthetic.md` (Chinese ink / traditional looks — paper · seal · CJK numerals · `ink_wash`/`eastern_traditional`) · `animation.md` (when/why + `anim.py`) · `large-deck-orchestration.md` (section fan-out; default is single-author) · `citations-and-bibliography.md` (**cite from the .bib, never retype it** — BibTeX in, markers + reference page out, the refuse-don't-invent rule, and the marker/list/.bib consistency gate) · `navigation-and-qa.md` (**the deck you PRESENT FROM, not just read** — `link`/`agenda(targets=)`/`back_link`, the link scheme guard, where jumps belong, and the `content.qa` backup-slide gate) · `collaborative-mode.md` (direction→outline→draft gates) · `redesign-existing-deck.md` (diagnose-then-rebuild) · `handoff-and-iteration.md` (delivery + iterate without clobbering edits) · `design-intelligence-addendum.md` (the deck-level design gates Step 2 measures against — rhythm map · block-dependency audit · Concept→Visualization table · semantic-colour ledger · variation floors; §6.1 is the semantic colour contract: bind a hue to a concept deck-wide) · `troubleshooting-faq.md` (also holds the update/toolchain detail behind Step 0.0/0.0b, the full rules of every hand-off gate — purpose sections, talk slot, coverage, accessibility, build-time lint CRITICALs, deck stats, sameness/timidity, what `--deliverables` requires — and `deck_cycle.py` / `--fast` in full) (**symptom → cause → fix for every error surface** — env · build exceptions · both lints · render · images · CJK — plus the FAQ; consult on any failure, and report findings to the user in its plain-language form) · `user-taste.md` (the registry-root `taste.md` — schema · read protocol · dial-ledger promotion + consented-look write-back) · `interview-protocol.md` (**Step 0 in full** — Q1 template · Q2 purpose/venue · Q3 source material · Q4 style, incl. density levels, mimic modes and the direction-gate scope; opens with the trap that this interview has FIVE lines and a choice widget takes FOUR per call, so batching silently drops one) · `content-plan-spec.md` (also the shared search budget and the PRIMARY-SOURCE GATE — read before any web research) (the Step-1 plan's required fields — **audience brief first**, then the comprehension brief and the per-slide table) · `deck-setup.md` (Step 3 canvas — the non-default surfaces 4:3 · 小红书 3:4 · 1:1 · story 9:16 · A4 · A0/A1 poster, and §Fonts, which SKILL.md routes to before the first `set_palette`) · `asset-production.md` (the **evidence manifest** — probe asset geometry BEFORE the design plan, so the art director is not blind to a 2400×700 figure headed for a half-column; then crops, equations, plates) · `design-by-topic.md` (the other axis from `design-by-purpose.md`: what the SUBJECT is — finance · engineering · medicine · luxury · gaming · crime · climate — with the ANTI-PICK and the cliché guard) · `critic-panel.md` (the CONTRACT CARD's full field list and the panel/arbiter protocol) · `handoff-checklist.md` (what the hand-off note must carry — caveats and next steps, never a recap) · `security-and-capabilities.md` (the honest inventory of what this skill does to your machine; read before installing, and again if a scanner flags it) · `maintenance-boundaries.md` (**read before merging, removing or simplifying any gate** — what each tempting simplification costs; the half `check_skill_lossless.py` cannot see) · `file-inventory.md` (this file). · `examples/` (`build_example_generic.py`, `style_example.py`, `section_example.py`).
 
-`codex-runtime.md` is the **Codex-only** execution adapter: visible design proof, typography/icon/component evidence, and a focused critic-pair gate. It never changes Claude Code's workflow.
+`codex-runtime.md` opens with the runtime routing (pick a profile from CAPABILITIES first, not from the provider's name — an OpenAI model is not automatically a Codex delivery path), then is the **Codex-only** execution adapter: visible design proof, typography/icon/component evidence, and a focused critic-pair gate. It never changes Claude Code's workflow.
 
 **Registry** (NOT part of the skill): resolved by `scripts/registry.py` — `~/.claude/slide-templates/` (Claude Code) · `~/.codex/slide-templates/` (Codex) · `~/.slide-maker/slide-templates/` (host-neutral: every other runtime, and the fallback that guarantees a write target exists) · `$SLIDE_MAKER_REGISTRY` overrides all three — the user's saved templates, **plus `taste.md` at the root** (the portable taste profile — schema + read/write protocol in `references/user-taste.md`); read for choices, write new `profile.md`s to the active host — a freshly-designed look saved at hand-off carries the vetted critic `strengths` distilled into its profile's Notes. Empty for a new user (no templates, no `taste.md` — silently skipped; no write until the first durable signal).
 | `scripts/contact_sheet.py` | Montage every `slideNN.png` onto ONE image so a critic can survey a whole deck in a single look, then open individual slides at full size only where needed. Narrows the COST of a review round, never its scope. |

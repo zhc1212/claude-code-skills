@@ -21,6 +21,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from itertools import product
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -631,6 +632,181 @@ class SameStemProjectImportTests(unittest.TestCase):
         self.assertEqual(len(summary["skipped"]), 1)
         self.assertEqual([Path(path).name for path in summary["markdown"]], ["budget_2.md"])
         self.assertIn("22500", Path(summary["markdown"][0]).read_text(encoding="utf-8"))
+
+
+class TextSourceEncodingTests(unittest.TestCase):
+    def test_gb18030_text_source_is_decoded_not_replaced(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manager = project_cli.ProjectManager(base_dir=root / "projects")
+            with contextlib.redirect_stdout(io.StringIO()):
+                project = Path(manager.init_project("target", quick_generate=True))
+            source = root / "report.txt"
+            source.write_bytes("收入增长和利润说明".encode("gb18030"))
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                result = manager.import_sources(str(project), [str(source)], copy=True)
+            text = Path(result["markdown"][0]).read_text(encoding="utf-8")
+        self.assertIn("收入增长和利润说明", text)
+
+
+class MarkdownDuplicateAssetTests(unittest.TestCase):
+    @contextlib.contextmanager
+    def _companion_import(self, filename: str = "photo.png", data: bytes = b"photo"):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / "projects" / "target"
+            project.mkdir(parents=True)
+            source = root / "projects" / "old" / "article.md"
+            assets = source.with_name("article_files")
+            assets.mkdir(parents=True)
+            (source.parent / "README.md").touch()  # Other projects copy by default.
+            source.write_text(f"![photo](article_files/{filename})", encoding="utf-8")
+            (assets / filename).write_bytes(data)
+            (assets / "image_manifest.json").write_text(json.dumps([{"filename": filename}]), encoding="utf-8")
+            with patch.object(project_cli, "PROJECTS_ROOT", root / "projects"), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                yield project_cli.ProjectManager(), project, source, assets
+
+    def test_explicit_companion_directory_or_bitmap_in_either_order(self) -> None:
+        for move, directory, markdown_first, propagate in product((False, True), repeat=4):
+            with self.subTest(move=move, directory=directory, markdown_first=markdown_first,
+                              propagate=propagate), self._companion_import() as (manager, project, md, assets):
+                explicit = assets if directory else assets / "photo.png"
+                items = [md, explicit] if markdown_first else [explicit, md]
+                result = manager.import_sources(str(project), list(map(str, items)),
+                                                move=move, propagate_images=propagate)
+                self.assertEqual(result["skipped"], [])
+                self.assertEqual(sorted(p.name for p in (project / "images").glob("*.png")), ["photo.png"])
+                self.assertEqual((project / "images/photo.png").read_bytes(), b"photo")
+                self.assertEqual((project / "images/image_manifest.json").exists(), propagate)
+                self.assertEqual((project / "sources/photo.png").exists(), not propagate)
+                self.assertEqual((project / "sources/image_manifest.json").exists(), directory)
+                self.assertTrue((project / "sources/article_files/image_manifest.json").is_file())
+                self.assertEqual((project / "sources/article_files/photo.png").read_bytes(), b"photo")
+                self.assertEqual(assets.exists(), not move)
+                self.assertEqual(md.exists(), not move)
+
+    def test_move_vector_only_companion_directory_in_either_order(self) -> None:
+        svg = b'<svg xmlns="http://www.w3.org/2000/svg"/>'
+        for markdown_first in (True, False):
+            with self.subTest(markdown_first=markdown_first), self._companion_import("diagram.svg", svg) as fixture:
+                manager, project, md, assets = fixture
+                markdown = md.read_text(encoding="utf-8")
+                items = [md, assets] if markdown_first else [assets, md]
+                result = manager.import_sources(str(project), list(map(str, items)), move=True)
+                self.assertEqual(result["skipped"], [])
+                sources = project / "sources"
+                self.assertEqual((sources / md.name).read_text(encoding="utf-8"), markdown)
+                self.assertEqual((sources / "article_files/diagram.svg").read_bytes(), svg)
+                self.assertTrue((sources / "article_files/image_manifest.json").is_file())
+                self.assertEqual((sources / "diagram.svg").read_bytes(), svg)
+                self.assertFalse(md.exists())
+                self.assertFalse(assets.exists())
+
+    def test_move_nested_markdown_bundles_sharing_the_first_input(self) -> None:
+        detail = b"![diagram](detail_files/diagram.svg)"
+        with self._companion_import("detail.md", detail) as (manager, project, md, assets):
+            diagram = assets / "detail_files/diagram.svg"
+            diagram.parent.mkdir()
+            diagram.write_bytes(b"<svg/>")
+            items = [diagram, assets / "detail.md", md]
+            result = manager.import_sources(str(project), list(map(str, items)), move=True, propagate_images=False)
+            self.assertEqual(result["skipped"], [])
+            bundle = project / "sources/article_files"
+            self.assertEqual((bundle / "detail.md").read_bytes(), detail)
+            self.assertEqual((bundle / "detail_files/diagram.svg").read_bytes(), b"<svg/>")
+
+    def test_repeated_explicit_bitmap_without_propagation_is_imported_once(self) -> None:
+        for move, propagate in product((True, False), repeat=2):
+            with self.subTest(move=move, propagate=propagate), self._companion_import() as fixture:
+                manager, project, md, assets = fixture
+                if propagate:
+                    (assets / "image_manifest.json").write_text("{}", encoding="utf-8")
+                items = [assets, md, assets / "photo.png"]
+                result = manager.import_sources(str(project), list(map(str, items)),
+                                                move=move, propagate_images=propagate)
+                self.assertEqual(result["skipped"], [])
+                self.assertEqual(result["images"], [str(project / "images/photo.png")])
+                self.assertEqual(list((project / "images").glob("*.png")), [project / "images/photo.png"])
+                self.assertEqual(list((project / "sources").glob("*.png")), [project / "sources/photo.png"])
+                self.assertEqual((project / "sources/article_files/photo.png").read_bytes(), b"photo")
+
+    def test_unpropagated_explicit_images_still_import(self) -> None:
+        for manifest in (None, "{}", "invalid"):
+            with self.subTest(manifest=manifest), self._companion_import() as (manager, project, md, assets):
+                path = assets / "image_manifest.json"
+                if manifest is None:
+                    path.unlink()
+                else:
+                    path.write_text(manifest, encoding="utf-8")
+                result = manager.import_sources(str(project), [str(assets), str(md)], move=True)
+                self.assertEqual(result["skipped"], [])
+                self.assertEqual(result["images"], [str(project / "images/photo.png")])
+                self.assertEqual((project / "images/photo.png").read_bytes(), b"photo")
+
+    def test_only_same_call_and_resolved_path_overlap_is_suppressed(self) -> None:
+        with self._companion_import() as (manager, project, md, assets):
+            alias = md.parent / "alias.png"
+            alias.symlink_to(assets / "photo.png")
+            standalone = md.parent / "other"
+            standalone.mkdir()
+            (standalone / "photo.png").write_bytes(b"photo")
+            result = manager.import_sources(str(project), list(map(str, [alias, md, standalone])))
+            self.assertEqual(result["images"], [str(project / "images/photo_2.png")])
+            self.assertEqual(sorted(p.name for p in (project / "images").glob("*.png")),
+                             ["photo.png", "photo_2.png"])
+            result = manager.import_sources(str(project), [str(assets / "photo.png"), str(standalone / "photo.png")])
+            self.assertEqual([Path(path).read_bytes() for path in result["images"]], [b"photo", b"photo"])
+            self.assertEqual(len(list((project / "images").glob("*.png"))), 4)
+
+    def test_explicit_nested_bitmap_is_archived_but_needs_standalone_import(self) -> None:
+        with self._companion_import() as (manager, project, md, assets):
+            nested = assets / "raw/detail.png"
+            nested.parent.mkdir()
+            nested.write_bytes(b"detail")
+            result = manager.import_sources(str(project), [str(nested), str(md)], move=True)
+            self.assertEqual(result["skipped"], [])
+            self.assertEqual(result["images"], [str(project / "images/detail.png")])
+            self.assertEqual((project / "sources/article_files/raw/detail.png").read_bytes(), b"detail")
+
+    def test_equivalent_archived_markdown_propagates_the_explicit_image_once(self) -> None:
+        with self._companion_import() as (manager, project, md, assets):
+            manager.import_sources(str(project), [str(md)], propagate_images=False)
+            outside_alias = project.parent.parent / "outside.png"
+            outside_alias.symlink_to(assets / "photo.png")
+            items = [outside_alias, assets / "photo.png", md]
+            result = manager.import_sources(str(project), list(map(str, items)), move=True)
+            self.assertEqual(result["skipped"], [])
+            self.assertEqual(sorted(p.name for p in (project / "images").glob("*.png")), ["photo.png"])
+            self.assertEqual(result["images"], [])
+            self.assertFalse(md.exists())
+            self.assertFalse((assets / "photo.png").exists())
+            self.assertTrue(outside_alias.is_symlink())
+            self.assertEqual((project / "sources/article_files/photo.png").read_bytes(), b"photo")
+
+    def test_same_text_with_different_companion_assets_is_not_a_duplicate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manager = project_cli.ProjectManager(base_dir=root / "projects")
+            with contextlib.redirect_stdout(io.StringIO()):
+                project = Path(manager.init_project("deck", quick_generate=True))
+
+            def export(folder: str, stem: str, revenue: int) -> Path:
+                directory = root / folder
+                (directory / f"{stem}_files").mkdir(parents=True)
+                (directory / f"{stem}_files" / "chart.svg").write_text(
+                    f"<svg><text>Revenue {revenue}</text></svg>", encoding="utf-8")
+                source = directory / f"{stem}.md"
+                source.write_text(f"# R\n\n![chart]({stem}_files/chart.svg)\n", encoding="utf-8")
+                return source
+
+            imports = [export("a", "old", 10), export("b", "new", 20), export("c", "same", 10)]
+            results = []
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                for source in imports:
+                    results.append(manager.import_sources(str(project), [str(source)], copy=True))
+        self.assertEqual([Path(item).name for item in results[1]["markdown"]], ["new.md"])
+        self.assertEqual([Path(item).name for item in results[2]["markdown"]], ["old.md"])
 
 
 class _CurlHeaders(dict):

@@ -130,8 +130,9 @@ def flow(k, slide, page, col, items, **kw):
                         and not (dk._has_cjk(sh.text_frame.text) and dk._font_substituted(face_))):
                     z = sh.text_frame.paragraphs[0].runs[0].font.size
                     if z is not None:
-                        ls = vl._break_lines(k, f_, sh.text_frame.text, z.pt, sh.width / 914400.0 - dw)   # as measured
-                        if len(ls) > 1:
+                        mw = sh.width / 914400.0 - dw                                           # as measured
+                        ls = vl._break_lines(k, f_, sh.text_frame.text, z.pt, mw)
+                        if len(ls) > 1 and vl._lines_hold(k, f_, sh.text_frame.text, ls, z.pt, mw):
                             _split_paragraph(sh.text_frame, ls)
     go.sizes = getattr(draw, "sizes", {})
     go.exact = getattr(draw, "exact", {})
@@ -238,11 +239,32 @@ def _split_paragraph(tf, lines):
     return True
 
 
+def _moved_down(draw, slide, dy):
+    """`draw`, then every shape it added to `slide` moved `dy` inches down; the plan's sizes ride along."""
+    from pptx.util import Emu
+
+    def go():
+        before = set(slide.shapes._spTree)          # the elements themselves: held, their proxies keep their identity
+        draw()
+        for sh in slide.shapes:
+            if sh._element not in before:
+                sh.top = Emu(sh.top + int(round(dy * 914400)))
+    for a in ("sizes", "exact", "headroom"):
+        if hasattr(draw, a):
+            setattr(go, a, getattr(draw, a))
+    return go
+
+
 def stack(k, slide, page, x, w, y0, y1, groups, *, anchor="middle", align="l", **flow_kw):
     """Plan GROUPS of fields one under another — groups = [(items, gap_after_in), …], an empty group skipped — inside
-    [y0, y1], the whole stack anchored top or middle. Two passes: measured at the top, then placed. The gaps give an
-    underline or a rule its own room (flow's own gaps are for type). Returns (rects, draws)."""
+    [y0, y1], the whole stack anchored top, middle or bottom. Planned from the top; "middle" and "bottom" are that SAME
+    plan moved down — centred in [y0, y1] on its real height, or ending at y1 — never into the footer band the flow keeps
+    clear (H - vl._FOOT). So a stack that fits from the top fits centred and at the foot, at the same sizes. The gaps give
+    an underline or a rule its own room (flow's own gaps are for type). Returns (rects, draws)."""
+    if anchor not in ("top", "middle", "bottom"):
+        raise ValueError("stack(): anchor must be 'top', 'middle' or 'bottom', got {!r}".format(anchor))
     groups = [(items, gap) for items, gap in groups if items]
+    reserve = [0.0] * len(groups)
     if len(groups) > 1:
         # size every group TOGETHER first (in the room left after the gaps), then start each group at that size: planned
         # one by one, a long first group kept its full size and left the next none (a square board's closing, 2026-10-08)
@@ -250,19 +272,50 @@ def stack(k, slide, page, x, w, y0, y1, groups, *, anchor="middle", align="l", *
         _r0, d0 = flow(k, slide, page, (x, y0, w, max(0.1, y1 - y0 - gaps)), [it for items, _g in groups for it in items],
                        anchor="top", align=align, **flow_kw)
         flow_kw = dict(flow_kw, start=dict(flow_kw.get("start") or {}, **getattr(d0, "sizes", {})))
+        # each group is planned in what the LATER groups leave it (their heights in the joint plan, and the gaps before
+        # them): planned alone, a grown quote re-decided its lines a little taller and left its attribution a negative
+        # column on a square board (Phase 3, 2026-10-15)
+        hs = []
+        for items, _g in groups:
+            rs = [_r0[f_] for f_, _t in items if f_ in _r0]
+            hs.append((max(v[1] + v[3] for v in rs) - min(v[1] for v in rs)) if rs else 0.0)
+        reserve = [sum(hs[j] + groups[j - 1][1] for j in range(i + 1, len(groups))) for i in range(len(groups))]
 
-    def plan(top):
+    def plan(top, bottom):
         rects, draws, y = {}, [], top
         for i, (items, gap) in enumerate(groups):
-            r, d = flow(k, slide, page, (x, y, w, y1 - y), items, anchor="top", align=align, **flow_kw)
+            r, d = flow(k, slide, page, (x, y, w, max(0.1, bottom - y - reserve[i])), items, anchor="top", align=align,
+                        **flow_kw)
             rects.update(r)
             draws.append(d)
             y = max((v[1] + v[3] for v in r.values()), default=y) + (gap if i < len(groups) - 1 else 0.0)
         return rects, draws, y
-    rects, draws, foot = plan(y0)
-    if anchor == "middle" and groups:
-        rects, draws, foot = plan(y0 + max(0.0, (y1 - foot) / 2.0))
-    return rects, draws
+    rects, draws, foot = plan(y0, y1)
+    if anchor == "top" or not rects:
+        return rects, draws
+    # the top plan, moved down. It used to be planned AGAIN from the moved top, each group still reserving the JOINT
+    # plan's heights below it while the move came from the real ones: a 3:4 pixel cover whose joint plan set the title
+    # at 57.7pt in three lines (2.95in) — planned alone, 49.4pt in two (1.71in) — left its kicker a 0.14in column and
+    # was refused, though it fitted from the top (a generated corpus: 37 such refusals in 1,920 stacks, 2 shrunk kickers)
+    usable = min(y1, vl._canvas(k)[1] - vl._FOOT)
+    dy = max(0.0, min((y1 - foot) / 2.0, usable - foot) if anchor == "middle" else usable - foot)
+    if dy < 1e-6:
+        return rects, draws
+    # planned again in the window moved down with it, every group has the room it had, so it decides the same — then
+    # its draws are its own (and its boxes the very ones a top-set plan at that height would give); only where the
+    # footer band cuts a moved window (the flow never sets words in it) can it decide otherwise: then the top plan's
+    # own shapes are moved
+    try:
+        r2, d2, _f2 = plan(y0 + dy, y1 + dy)
+    except vl.VLTextOverflow:
+        r2 = None
+    if r2 is not None and set(r2) == set(rects) and all(
+            abs(r2[f_][i] - rects[f_][i] - (dy if i == 1 else 0.0)) < 1e-6 for f_ in rects for i in range(4)) and [
+            (getattr(a, "sizes", {}), getattr(a, "exact", {})) for a in d2] == [
+            (getattr(a, "sizes", {}), getattr(a, "exact", {})) for a in draws]:
+        return r2, d2
+    return ({f_: (v[0], v[1] + dy, v[2], v[3]) for f_, v in rects.items()},
+            [_moved_down(d, slide, dy) for d in draws])
 
 
 def meet(a, b, pad=0.0):
@@ -391,6 +444,23 @@ def _st_rule(k, slide, rects, a, b):
     return lambda: na.seg(slide, W / 2 - 0.55 * s, y, W / 2 + 0.55 * s, y, k.P["text_accents"][0], w=1.0)
 
 
+def _st_numeral_glow(k, slide, cx, cy, d):
+    """The glow behind a big numeral, dimmed until the numeral reads on it: at na.radial_glow's own 0.42 the gold figure
+    sat at 3.0:1 over the glow's brightest point (#69635D, dawn 3.04:1). The glow keeps the most of that alpha that holds
+    4.6:1 (4.5 plus a hair for a renderer's rounding) between the numeral's colour and the glow's centre — blended the
+    way a renderer blends it, over the ground."""
+    ground, glow, ink = vl._hex(k.P["ground"]), vl._hex(k.P["glow"]), k.P["text_accents"][0]
+    top = 0.42                                       # native_art.radial_glow's default
+
+    def centre(a):
+        return "".join("{:02X}".format(round((1 - a) * int(ground[i:i + 2], 16) + a * int(glow[i:i + 2], 16)))
+                       for i in (0, 2, 4))
+    a = top
+    while a > 0.02 and vl._contrast(ink, centre(a)) < 4.6:
+        a = round(a - 0.01, 2)
+    return na.radial_glow(slide, cx, cy, d, k.P["glow"], alpha=a)
+
+
 def _st_moon(k, slide, clear):
     """The crescent at the first corner clear of the words — top right, top left, bottom right; none when no corner
     is clear (it is the sky's, not the page's)."""
@@ -433,7 +503,7 @@ def _st_section(k, slide, f, image):
     rects.update(r); draws.append(d)
     _st_sky(k, slide, rects.values(), seed=2)
     if num:
-        na.radial_glow(slide, cx, cy, d0, k.P["glow"])
+        _st_numeral_glow(k, slide, cx, cy, d0)
     _run_all(draws)
     return rects
 
@@ -466,7 +536,8 @@ def _st_image_text(k, slide, f, image):
 @register("starlit", "quote", alts=2)
 def _st_quote(k, slide, f, image):
     W, H, s, o = ctx(k)
-    x, w = (0.20 * W, 0.60 * W) if (o == "land" and alt() == 0) else (0.08 * W, 0.84 * W)
+    # 0.76W like the cover's block: at 0.60W a 34pt line (8.5in) was shrunk to 29pt, and the grown short quote wrapped early
+    x, w = (0.12 * W, 0.76 * W) if (o == "land" and alt() == 0) else (0.08 * W, 0.84 * W)
     r, ds = stack(k, slide, "quote", x, w, 0.10 * H, 0.90 * H,
                   [([("mark", "“")] + fields(f, ("quote",)), 0.40 * s), (fields(f, ("attribution",), ("attribution",)), 0.0)],
                   align="c")
@@ -492,7 +563,7 @@ def _st_data(k, slide, f, image):
     rects.update(r); draws.append(d)
     _st_sky(k, slide, rects.values(), seed=5)
     if num:
-        na.radial_glow(slide, cx, cy, d0, k.P["glow"])
+        _st_numeral_glow(k, slide, cx, cy, d0)
     na.horizon_glow(slide, 0.86 * H, k.P["glow"], k.P["text_accents"][0])
     _run_all(draws)
     return rects
@@ -635,12 +706,30 @@ def _bs_cover(k, slide, f, image):
     lines = inside_lines(f.get("inside"))
     head = ([("kicker", caps(kick))] if kick and not as_name else []) + ([("title", title)] if title else [])
     hh = ((0.50 if o == "land" else 0.36) if alt() == 0 else (0.62 if o == "land" else 0.48)) * H
+    side = bool(lines) and o == "land"
+    sub, foot = text_of(f, "subtitle"), H - 0.6
+
+    def need(items, w_):                  # what fields take at their own sizes in a column w_ wide, flow's gaps included
+        def h_(f_, t_):                   # one paragraph a line, as flow measures the caller's own line breaks
+            z, wm = vl.TYPE[k.name][f_][0] * s, w_ * vl.HEADROOM
+            ls = [l_ for l_ in t_.split("\n") if l_.strip()]
+            return (sum(vl._field_height(k, f_, l_, z, wm) - 0.06 for l_ in ls) + 0.06) if len(ls) > 1 \
+                else vl._field_height(k, f_, t_, z, wm)
+        return (sum(h_(f_, t_) for f_, t_ in items) + vl.GAP * s * max(0, len(items) - 1)) if items else 0.0
+    ins = [("inside_h", caps(label("inside", *lines, k=k, f=f))), ("inside", "\n".join(lines))] if lines else []
+    sub_i = [("subtitle", sub)] if sub else []
+    below = (max(need(sub_i, 0.62 * W), need(ins, 0.24 * W)) if side
+             else need(sub_i, 0.90 * W) + (0.3 * s + need(ins, 0.90 * W) if ins else 0.0))
+    # the headline is planned in what the standfirst and the Inside list leave it: a headline that wraps before it
+    # shrinks kept a mid-length title tall enough on a 10in page to leave the list a 0.72in column (refused), and CI's
+    # wider faces refused sigs.py's own scaffold (GitHub run 38890026577, 2026-10-16)
+    if below:
+        hh = max(0.1, min(hh, foot - top - 0.32 * s - below))
     r, d = flow(k, slide, "cover", (0.05 * W, top, 0.90 * W, hh), head, anchor="top")
     rects, draws = dict(r), [d]
     yr = max((v[1] + v[3] for v in r.values()), default=top) + 0.16 * s
     art = [lambda: na.seg(slide, 0.05 * W, yr, 0.95 * W, yr, k.P["ink"], w=0.75)]
-    side = bool(lines) and o == "land"
-    sub, sb, foot = text_of(f, "subtitle"), yr, H - 0.6
+    sb = yr
     if sub:
         r, d = flow(k, slide, "cover", (0.05 * W, yr + 0.16 * s, (0.62 if side else 0.90) * W, foot - yr - 0.16 * s),
                     [("subtitle", sub)], anchor="top")
@@ -649,11 +738,13 @@ def _bs_cover(k, slide, f, image):
     if lines:
         if side:
             ix, iy, iw = 0.71 * W, yr + 0.16 * s, 0.24 * W
-            art.append(lambda: na.seg(slide, 0.685 * W, yr + 0.16 * s, 0.685 * W, foot, k.P["ink"], w=0.5))
         else:
             ix, iy, iw = 0.05 * W, sb + 0.3 * s, 0.90 * W
         r, d = flow(k, slide, "cover", (ix, iy, iw, foot - iy),
                     [("inside_h", caps(label("inside", *lines, k=k, f=f))), ("inside", "\n".join(lines))], anchor="top")
+        if side:                          # the sidebar's rule ends where its list does (it ran 0.75in past it, to the foot)
+            lb = max(v[1] + v[3] for v in r.values())
+            art.append(lambda: na.seg(slide, 0.685 * W, yr + 0.16 * s, 0.685 * W, lb, k.P["ink"], w=0.5))
         draws.append(d)
     _run_all(art + draws)
     return rects
@@ -748,29 +839,58 @@ def _bs_quote(k, slide, f, image):
 
 @register("broadsheet", "data", alts=2)
 def _bs_data(k, slide, f, image):
-    """By the numbers: the figure, a short rule, its label and note, in a boxed panel under a solid band — a header
-    with no words, because the kit has none to give it."""
+    """By the numbers, set as a newspaper sets a figure: a heavy rule over the block and a hairline under it, the number
+    at the full measure, and the label and note in a column of their own, ruled off from it — no box, and no black cap
+    (a header with no words, which the kit has none to give; the figure had been a boxed 150pt "3" in 42% of the page).
+    Across a landscape page the number takes the left column (as wide as it needs, 24-58% of the measure) and the words
+    the right, set larger than a caption (34pt label, 20pt note, shrinking to their column); a figure too wide for that column, a portrait page, and the second alternative stack them, the number
+    on the whole measure over a hairline and the words."""
     W, H, s, o = ctx(k)
     top = bs_strip(k, slide, f)
-    bw = ((0.42 if o == "land" else 0.80) if alt() == 0 else 0.86) * W
-    bx, band, pad = (W - bw) / 2.0, 0.30 * s, 0.30 * s
-    y_in, avail = top + 0.3 * s, (H - 0.6) - (top + 0.3 * s)
-    items = fields(f, ("number", "label", "note"))
+    num = text_of(f, "number")
+    items = fields(f, ("label", "note"))
+    bx, bw, pad, gap = 0.05 * W, 0.90 * W, 0.30 * s, 0.45 * s
+    y_in = top + 0.3 * s
+    avail = (H - 0.6) - y_in
+    big = {"number": 230 * s}                         # the figure fills the measure; the flow shrinks it to its column
+    side = bool(num) and bool(items) and o == "land" and alt() == 0
+    nw = 0.0
+    if side:
+        nat = _cjk_width(k, "number", num, big["number"]) + dk.TEXT_INSET_LR
+        side = nat <= 0.58 * bw - 0.5 * s
+        nw = min(0.58 * bw, max(0.24 * bw, nat + 0.5 * s))
+        big_words = {"label": 34 * s, "note": 20 * s}
+    else:
+        big_words = {"label": 30 * s, "note": 18 * s}
+    big.update({f_: z for f_, z in big_words.items() if f_ in dict(items)})
+    rx, rw = bx + nw + gap, bw - nw - gap
 
-    def plan(y):
-        return flow(k, slide, "data", (bx + pad, y + band + pad, bw - 2 * pad, avail - band - 2 * pad), items,
-                    anchor="top", align="c")
-    r, _unused = plan(y_in)
-    bh = band + 2 * pad + (max(v[1] + v[3] for v in r.values()) - (y_in + band + pad)) + 0.1 * s
+    def plan(y, h, anchor):
+        """The columns inside [y, y + h]: (number rects, number draw, words rects, words draw)."""
+        if side:
+            nr, nd = flow(k, slide, "data", (bx, y, nw, h), [("number", num)], anchor=anchor, start=big)
+            wr, wd = flow(k, slide, "data", (rx, y, rw, h), items, anchor=anchor, start=big)
+            return nr, nd, wr, wd
+        r, d = flow(k, slide, "data", (bx, y, bw, h), ([("number", num)] if num else []) + items, anchor=anchor,
+                    start=big)
+        return r, d, {}, None
+    r0, _d0, w0, _wd0 = plan(y_in + pad, avail - 2 * pad, "top")
+    used = max([v[1] + v[3] for v in list(r0.values()) + list(w0.values())], default=y_in + pad) - (y_in + pad)
+    bh = used + 2 * pad
     by = y_in + max(0.0, (avail - bh) / 2.0)
-    r, d = plan(by)
-    art = [lambda: dk.box(slide, bx, by, bw, bh, fill=None, line=dk._as_rgb(k.P["ink"]), line_w=1.25),
-           lambda: dk.decorative(dk.box(slide, bx, by, bw, band, fill=k.P["ink"]), "the header band of a numbers box")]
-    if "number" in r and "label" in r:
-        yl = (r["number"][1] + r["number"][3] + r["label"][1]) / 2.0
-        art.append(lambda: na.seg(slide, W / 2 - 0.15 * bw, yl, W / 2 + 0.15 * bw, yl, k.P["ink"], w=0.6))
-    _run_all(art + [d])
-    return r
+    r1, d1, w1, wd1 = plan(by + pad, bh - 2 * pad, "middle" if side else "top")
+    rects = dict(r1)
+    rects.update(w1)
+    art = [lambda: na.seg(slide, bx, by, bx + bw, by, k.P["ink"], w=3.0),
+           lambda: na.seg(slide, bx, by + bh, bx + bw, by + bh, k.P["ink"], w=0.6)]
+    if side:
+        art.append(lambda: na.seg(slide, bx + nw + gap / 2.0, by + 0.5 * pad, bx + nw + gap / 2.0, by + bh - 0.5 * pad,
+                                  k.P["ink"], w=0.6))
+    elif "number" in rects and "label" in rects:
+        yl = (rects["number"][1] + rects["number"][3] + rects["label"][1]) / 2.0
+        art.append(lambda: na.seg(slide, bx, yl, bx + bw, yl, k.P["ink"], w=0.6))
+    _run_all(art + [d1] + ([wd1] if wd1 else []))
+    return rects
 
 
 @register("broadsheet", "closing", alts=2)
@@ -793,51 +913,108 @@ def _bs_closing(k, slide, f, image):
 def _bs_points(k, slide, f, image):
     """Newspaper columns: each point a column — the caller's tag over its head over its body, rules between; a Latin
     body opens on a raised initial when its column has room for the taller first line (and the one line the initial's
-    width may push down); where it has not, the body is set plain — the words never move for an ornament. Portrait
-    stacks the columns as rows; long copy gives the title more room."""
+    width may push down) and the body runs to two lines or more — on a one-line body an initial reads as a typo; where
+    it has not, the body is set plain — the words never move for an ornament. Short copy on a landscape page moves the
+    head and its columns to the optical centre instead of filling the top half. Portrait stacks the columns as rows;
+    long copy gives the title more room."""
     W, H, s, o = ctx(k)
     top = bs_strip(k, slide, f)
     pts = points_of(f.get("items"))
     n = len(pts)
     tags = tags_of(f, n, "broadsheet")
-    r, d = flow(k, slide, "points", (0.05 * W, top + 0.05 * s, 0.90 * W, (0.20 if alt() == 0 else 0.34) * H),
-                fields(f, ("kicker", "title"), ("kicker",)),
-                start={"title": 42 * s})                  # an inside page's head; the 80pt headline is the cover's
-    rects, draws, art = dict(r), [d], []
-    ctop = max((v[1] + v[3] for v in r.values()), default=top) + 0.30 * s
     bottom = H - 0.6
     gap = 0.30 * s
-    if o == "land":                                   # columns across the page
-        cw = (0.90 * W - (n - 1) * gap) / n
-        boxes = [(0.05 * W + i * (cw + gap), ctop, cw, bottom - ctop) for i in range(n)]
-        rules = [(b[0] - gap / 2, ctop, b[0] - gap / 2, bottom) for b in boxes[1:]]
-    elif alt() == 1 and n >= 3:                       # a square or portrait page with long copy: two columns of rows
-        cw, rows = (0.90 * W - gap) / 2, -(-n // 2)
-        rh = (bottom - ctop - (rows - 1) * 0.15 * s) / rows
-        boxes = [(0.05 * W + (i % 2) * (cw + gap), ctop + (i // 2) * (rh + 0.15 * s), cw, rh) for i in range(n)]
-        rules = [(0.05 * W + cw + gap / 2, ctop, 0.05 * W + cw + gap / 2, bottom)] + \
-                [(0.05 * W, ctop + r_ * (rh + 0.15 * s) - 0.08 * s, 0.95 * W, ctop + r_ * (rh + 0.15 * s) - 0.08 * s)
-                 for r_ in range(1, rows)]
-    else:                                             # portrait: the columns stacked as rows
-        slot = (bottom - ctop) / n
-        boxes = [(0.05 * W, ctop + i * slot, 0.90 * W, slot - 0.15 * s) for i in range(n)]
-        rules = [(0.05 * W, b[1] - 0.08 * s, 0.95 * W, b[1] - 0.08 * s) for b in boxes[1:]]
+
+    def lay(dy):
+        """Plan the head and the columns with the block moved dy down; draws nothing."""
+        r, d = flow(k, slide, "points", (0.05 * W, top + 0.05 * s + dy, 0.90 * W, (0.20 if alt() == 0 else 0.34) * H),
+                    fields(f, ("kicker", "title"), ("kicker",)),
+                    start={"title": 42 * s})              # an inside page's head; the 80pt headline is the cover's
+        ctop = max((v[1] + v[3] for v in r.values()), default=top + dy) + 0.30 * s
+        if o == "land":                                   # columns across the page
+            cw = (0.90 * W - (n - 1) * gap) / n
+            boxes = [(0.05 * W + i * (cw + gap), ctop, cw, bottom - ctop) for i in range(n)]
+            rules = [(b[0] - gap / 2, ctop, b[0] - gap / 2, bottom) for b in boxes[1:]]
+        elif alt() == 1 and n >= 3:                       # a square or portrait page with long copy: two columns of rows
+            cw, rows = (0.90 * W - gap) / 2, -(-n // 2)
+            rh = (bottom - ctop - (rows - 1) * 0.15 * s) / rows
+            boxes = [(0.05 * W + (i % 2) * (cw + gap), ctop + (i // 2) * (rh + 0.15 * s), cw, rh) for i in range(n)]
+            rules = [(0.05 * W + cw + gap / 2, ctop, 0.05 * W + cw + gap / 2, bottom)] + \
+                    [(0.05 * W, ctop + r_ * (rh + 0.15 * s) - 0.08 * s, 0.95 * W, ctop + r_ * (rh + 0.15 * s) - 0.08 * s)
+                     for r_ in range(1, rows)]
+        else:                                             # portrait: the columns stacked as rows
+            slot = (bottom - ctop) / n
+            boxes = [(0.05 * W, ctop + i * slot, 0.90 * W, slot - 0.15 * s) for i in range(n)]
+            rules = [(0.05 * W, b[1] - 0.08 * s, 0.95 * W, b[1] - 0.08 * s) for b in boxes[1:]]
+        specs = [((x, y, w, h), ([("tag", caps(tags[i]))] if tags else []) + [("item_head", hd)] +
+                  ([("item_line", ln)] if ln else []), {"anchor": "top"})
+                 for i, ((hd, ln), (x, y, w, h)) in enumerate(zip(pts, boxes))]
+        planned = plan_together(k, slide, "points", specs)
+        latin = [(ln, tr, td_) for (hd, ln), (tr, td_) in zip(pts, planned)
+                 if ln and ln[0].isalpha() and not dk._has_cjk(ln[0]) and "item_line" in tr]
+        # an initial opens a PARAGRAPH: on a one-line body it reads as a typo ("S ay what is broken", the library
+        # page's demo, 2026-10-22) — and the stories on one page open the same way, so initials go on only when EVERY
+        # Latin body sets on two lines or more (one wrapped neighbour among one-liners got one alone)
+        paragraphs = bool(latin) and all(len(vl._break_lines(k, "item_line", ln, td_.sizes["item_line"], tr["item_line"][2]))
+                                         >= 2 for ln, tr, td_ in latin)
+        cols, foot = [], ctop             # the lowest word of any column (a raised initial's taller first line included)
+        for (hd, ln), (x, y, w, h), (tr, td_) in zip(pts, boxes, planned):
+            initial = paragraphs and bool(ln) and ln[0].isalpha() and not dk._has_cjk(ln[0]) and "item_line" in tr
+            if initial:                   # room in the column for the taller first line and the one line its width
+                bx, by, bw, bh = tr["item_line"]  # may push down (lint measures a declared initial so: deckkit._ink_rect)
+                pitch = td_.sizes["item_line"] * dk._LINT_LINE_H / 72.0
+                initial = by + bh + 1.3 * pitch + pitch + 0.05 <= y + h
+            cols.append(_with_initial(k, slide, td_, ln) if initial else td_)
+            foot = max([foot] + [v[1] + v[3] + (max_extra(td_.sizes["item_line"] / s, s) if initial and f_ == "item_line"
+                                                else 0.0) for f_, v in tr.items()])
+        return r, d, rules, cols, foot
+
+    r, d, rules, cols, foot = lay(0.0)
+    free = bottom - foot
+    if o == "land" and free > 0.12 * H:   # short copy filled only the top half (40% empty under it on the demo):
+        r, d, rules, cols, foot = lay(0.45 * free)        # the head and its columns move to the optical centre
+    rects, draws, art = dict(r), [d] + cols, []
+    # a column rule ends 0.2in under the lowest words, reaching long copy and not dangling 2.5in under short copy
+    # (the page's own bottom is the limit); a rule between rows runs the page's width and stays where it is
     for x0, y0, x1, y1 in rules:
+        if x0 == x1:
+            y1 = max(y0 + 0.2, min(y1, foot + 0.2 * s))
         art.append(lambda x0=x0, y0=y0, x1=x1, y1=y1: na.seg(slide, x0, y0, x1, y1, k.P["ink"], w=0.5))
-    specs = [((x, y, w, h), ([("tag", caps(tags[i]))] if tags else []) + [("item_head", hd)] + ([("item_line", ln)] if ln else []),
-              {"anchor": "top"}) for i, ((hd, ln), (x, y, w, h)) in enumerate(zip(pts, boxes))]
-    for (hd, ln), (x, y, w, h), (tr, td_) in zip(pts, boxes, plan_together(k, slide, "points", specs)):
-        initial = bool(ln) and ln[0].isalpha() and not dk._has_cjk(ln[0]) and "item_line" in tr
-        if initial:                       # room in the column for the taller first line and the one line its width
-            bx, by, bw, bh = tr["item_line"]  # may push down (lint measures a declared initial so: deckkit._ink_rect)
-            pitch = td_.sizes["item_line"] * dk._LINT_LINE_H / 72.0
-            initial = by + bh + 1.3 * pitch + pitch + 0.05 <= y + h
-        draws.append(_with_initial(k, slide, td_, ln) if initial else td_)
     _run_all(art + draws)
     return rects
 
 
 # ═══════════════════════════════════ journal 学术期刊 ═══════════════════════════════════
+LINE_EM = 1.2       # a PPTX line as LibreOffice sets it: 1.2 em of its size, whatever the face (deckkit's _LINT_LINE_H)
+ASCENT_EM = 1.0     # … its baseline 1.0 em under the line's top
+
+
+def line_baseline(size, ls=1.0):
+    """Inches from the top of a dk.text box (its 2pt inset) to the baseline of its FIRST line, set at `size` pt with
+    proportional line spacing `ls`. LibreOffice lays out a PPTX line FONT-INDEPENDENTLY (a fixed cell height): the line
+    is LINE_EM of the size and its baseline ASCENT_EM under the line's top in every face — spacing over 100% adds its
+    extra ABOVE the first baseline, under 100% the ascent is 80% of the shortened line. Measured on the glyph origins
+    of LibreOffice's PDF, 2026-10-22: 16 faces from Courier New (ascent 0.83 em) and Hoefler Text to Arial Black (1.10)
+    and Zapfino (1.88), Songti SC, PingFang SC and Hiragino Sans GB, 40–200pt, spacing 0.9 / 1.0 / 1.12 / 1.5 — every
+    one within 0.0005in of this (first baseline 0.9998 / 0.8639 / 1.1435 / 1.5998 em, pitch 1.2 × spacing)."""
+    if ls < 1.0:
+        asc = min(ASCENT_EM, 0.8 * LINE_EM * ls)
+    else:
+        asc = ASCENT_EM + LINE_EM * (ls - 1.0)
+    return (2.0 + asc * size) / 72.0            # dk.text's top inset is 2pt
+
+
+def first_baseline(k, field, text, size):
+    """Inches from the top of a field's text box (dk.text: a 2pt inset, single spacing, CJK_LS for CJK) to the baseline
+    of its FIRST line, as the renderer sets it (line_baseline): used to set two fields of different faces and sizes on
+    one baseline. It read the face's own ascent and line gap, which LibreOffice does not use — a 150pt Arial Black
+    figure's baseline came out 0.21in (0.10 em) under the rendered one, so pixel's sprite hung below its digits, and a
+    Hiragino Sans GB line's 0.41 em under it. `k` and `field` are kept for the callers: the face does not matter."""
+    if field not in vl.TYPE[k.name]:
+        raise KeyError("first_baseline(): {} has no field {!r}".format(k.name, field))
+    return line_baseline(size, dk.CJK_LS if dk._has_cjk(text) else 1.0)
+
+
 def jn_running_rect(k):
     W, H, s, o = ctx(k)
     return (0.07 * W, 0.035 * H, 0.66 * W, 0.32 * s)
@@ -965,13 +1142,20 @@ def _jn_figure(k, slide, f, image):
         rects.update(sr); draws.append(sd)
         art.append(lambda: na.seg(slide, col[0], yl, col[0] + col[2], yl, k.P["ink"], w=0.4))
     path, alt_txt, slot = vl._resolve(k, image[0] if isinstance(image, (list, tuple)) else image)
+    # on a dark ground the figure (the caller's, usually a white-paper chart: the brightest object on the page, 12.5:1
+    # over the green) sits on a 0.15in mat in the page's paper tone, inside the area it had
+    mat = 0.15 * s if vl._lum(k.P["ground"]) < 0.2 else 0.0
+    area = (img[0] + mat, img[1] + mat, img[2] - 2 * mat, img[3] - 2 * mat)
     try:                                   # whole, and set at the top-left of its area like a printed figure — contained
         from PIL import Image as _Im       # and centred, a portrait photo floated with dead space on both sides
         iw, ih = _Im.open(path).size
-        sc = min(img[2] / iw, img[3] / ih)
-        img = (img[0], img[1], iw * sc, ih * sc)
+        sc = min(area[2] / iw, area[3] / ih)
+        img = (area[0], area[1], iw * sc, ih * sc)
     except Exception:
-        pass
+        img = area
+    if mat:
+        dk.decorative(dk.box(slide, img[0] - mat, img[1] - mat, img[2] + 2 * mat, img[3] + 2 * mat, fill=k.P["ink"]),
+                      "the paper mat the figure sits on")
     pic = dk.picture(slide, path, *img, fit="contain", alt=alt_txt)
     if slot:
         dk._compose_tag(pic, gen=slot)
@@ -997,11 +1181,11 @@ def _jn_points(k, slide, f, image):
     bottom, list_bottom = H - 0.6, H - 0.6
     side = bool(mg) and o == "land" and alt() == 0
     lw = (0.62 if side else 0.86) * W
+    note_foot = None
     if mg:
         if side:
             mx = 0.07 * W + lw + 0.5 * s
-            mcol = (mx + 0.2 * s, ty, 0.93 * W - mx - 0.2 * s, bottom - ty)
-            art.append(lambda: na.seg(slide, mx, ty, mx, bottom, k.P["text_accents"][0], w=0.75))
+            mcol = (mx + 0.2 * s, ty, 0.93 * W - mx - 0.2 * s, bottom - ty)      # its rule is drawn once the words are placed
         else:                          # under the list: as tall as the note needs, up to 1.3in — not always 1.3in
             mw = 0.86 * W - 0.2 * s
             _m0, _d0 = flow(k, slide, "points", (0.07 * W + 0.2 * s, 0.0, mw, 1.3 * s),
@@ -1012,6 +1196,7 @@ def _jn_points(k, slide, f, image):
             list_bottom = bottom - mh - 0.3 * s
         _mr, md = flow(k, slide, "points", mcol, [("margin_h", caps(label("note", mg, k=k, f=f))), ("margin", mg)], anchor="top")
         draws.append(md)
+        note_foot = max(v[1] + v[3] for v in _mr.values())
     ncol = 2 if (alt() == 2 and n >= 3) else 1        # long copy, last resort: the findings in two columns
     gap = 0.4 * s
     cw = (lw - (ncol - 1) * gap) / ncol
@@ -1019,13 +1204,25 @@ def _jn_points(k, slide, f, image):
     slot = (list_bottom - ty) / rows
     nw = min(0.07 * W, 0.6 * s) if ncol == 2 else 0.07 * W
     cells = [(0.07 * W + (i % ncol) * (cw + gap), ty + (i // ncol) * slot) for i in range(n)]
-    nums = plan_together(k, slide, "points", [((x, y, nw, slot), [("item_no", str(i + 1))], {"anchor": "top"})
-                                              for i, (x, y) in enumerate(cells)])
     words = plan_together(k, slide, "points", [((x + nw, y, cw - nw, slot - 0.1 * s),
                                                 [(x_, t) for x_, t in (("item_head", hd), ("item_line", ln)) if t], {"anchor": "top"})
                                                for (hd, ln), (x, y) in zip(pts, cells)])
+
+    def numerals(dys):
+        return plan_together(k, slide, "points", [((x, y + dy, nw, slot), [("item_no", str(i + 1))], {"anchor": "top"})
+                                                  for i, ((x, y), dy) in enumerate(zip(cells, dys))])
+    nums = numerals([0.0] * n)
+    # each numeral stands on its head's baseline: the 30pt Times figure and the 21pt Georgia head, both set from the same
+    # top, differed by 0.12in (the numeral's box moves up by that; the head and the list do not move)
+    dys = [first_baseline(k, "item_head", hd, wd.sizes["item_head"]) - first_baseline(k, "item_no", str(i + 1), nd.sizes["item_no"])
+           if "item_head" in wd.sizes else 0.0
+           for i, ((hd, _ln), (_nr, nd), (_wr, wd)) in enumerate(zip(pts, nums, words))]
+    nums = numerals(dys)
     for (_nr, nd), (_tr, td_) in zip(nums, words):
         draws += [nd, td_]
+    if side:                           # the note's rule spans the note and the list — the lower of the two feet
+        foot = max([note_foot] + [v[1] + v[3] for tr, _d in words for v in tr.values()])
+        art.append(lambda: na.seg(slide, mx, ty, mx, min(bottom, max(foot, ty + 0.2)), k.P["text_accents"][0], w=0.75))
     _run_all(art + draws)
     return rects
 
@@ -1097,15 +1294,19 @@ def chip_size(k, text, max_w, field):
     return sz if na.chip_width(text, sz, face) <= max_w else None
 
 
-def tl_chip(k, slide, x, y, text, max_w, *, field="tag", fill=None):
-    """A lime pill (or `fill`) for the caller's words, the darker or lighter ink by contrast. None when it cannot fit."""
-    sz = chip_size(k, text, max_w, field)
+def tl_chip(k, slide, x, y, text, max_w, *, field="tag", fill=None, size=None, right=None):
+    """A lime pill (or `fill`) for the caller's words, the darker or lighter ink by contrast. None when it cannot fit.
+    `size` sets the pill at that size (a page's pills share one; it must fit `max_w`); `right` sets its RIGHT edge at
+    that x instead of its left at `x`."""
+    sz = chip_size(k, text, max_w, field) if size is None else size
     if sz is None:
         return None
     fill = fill or k.P["lime"]
     ink = k.P["chip_ink"] if vl._contrast(k.P["chip_ink"], fill) >= vl._contrast("FFFFFF", fill) else "FFFFFF"
     role = vl.TYPE[k.name][field][1]
-    return na.chip(slide, x, y, text, size=sz, fill=fill, ink=ink, face=k.face(role), ea_face=k.ea_face(role, text))
+    if right is not None:
+        x = right - na.chip_width(text, sz, k.face(role))
+    return na.chip(slide, x, y, text, size=sz, fill=fill, ink=ink, face=k.face(role), ea_face=k.ea_face(role, text), roomy=True)
 
 
 def _tl_kicker(k, slide, f, x, y, max_w):
@@ -1226,7 +1427,8 @@ def _tl_points(k, slide, f, image):
     rows = -(-n // ncol)
     pitch = (bottom - top) / rows
     tag_sz = vl.TYPE["tally"]["tag"][0] * s
-    tw = (max(na.chip_width(t, tag_sz, k.face("body")) for t in tags) + 0.3 * s) if tags else 0.0
+    pill_w = max(na.chip_width(t, tag_sz, k.face("body")) for t in tags) if tags else 0.0       # the widest pill, whole
+    tw = pill_w + 0.3 * s if tags else 0.0
     beside = bool(tags) and tw <= 0.30 * w
     nw = (1.7 if alt() == 0 else 1.1) * s
     rows_ = []
@@ -1241,17 +1443,27 @@ def _tl_points(k, slide, f, image):
                                               for i, (x, ry, _t) in enumerate(rows_)])
     words = plan_together(k, slide, "points", [(tcol, [(x_, t) for x_, t in (("item_head", hd), ("item_line", ln)) if t],
                                                 {"anchor": "middle"}) for (hd, ln), (_x, _y, tcol) in zip(pts, rows_)])
+    # ONE pill size for the page — the smallest any tag needs to fit its pill — and, beside the words, every pill's right
+    # edge on the column's margin (each shrank to fit alone: 11 / 12 / 12pt, and a right edge 0.12in either side of ragged)
+    mws = [((pill_w + 1e-6) if beside else tcol[2]) for (_x, _y, tcol) in rows_]   # (+1e-6: the widest tag is exactly pill_w)
+    pill_sz = None
+    if tags:
+        fits = [chip_size(k, t, mw, "tag") for t, mw in zip(tags, mws)]
+        for t, z in zip(tags, fits):
+            if z is None:
+                raise vl.VLTextOverflow("tally.points(): the tag {!r} does not fit its pill even at the floor size — "
+                                        "shorten it".format(t[:40]))
+        pill_sz = min(fits)
     for i, ((x, ry, tcol), (_nr, nd), (_tr, td_)) in enumerate(zip(rows_, nums, words)):
         art.append(lambda x=x, ry=ry: na.seg(slide, x, ry - 0.12 * s, x + w, ry - 0.12 * s, k.P["ink"], w=0.6, alpha=0.5))
         draws += [nd, td_]
         if tags:
-            mw = (tw - 0.3 * s) if beside else tcol[2]
-            if chip_size(k, tags[i], mw, "tag") is None:
-                raise vl.VLTextOverflow("tally.points(): the tag {!r} does not fit its pill even at the floor size — "
-                                        "shorten it".format(tags[i][:40]))
-            ch = tag_sz / 72.0 * 1.9
-            cx_, cy_ = (x + w - tw + 0.3 * s, ry + (pitch - 0.24 * s - ch) / 2.0) if beside else (tcol[0], tcol[1] + tcol[3] + 0.1 * s)
-            draws.append(lambda t=tags[i], cx_=cx_, cy_=cy_, mw=mw: tl_chip(k, slide, cx_, cy_, t, mw))
+            ch = pill_sz / 72.0 * (2.4 if dk._has_cjk(tags[i]) else 2.1)               # the pill's own height (na.chip)
+            if beside:
+                cx_, cy_, rt = x + w, ry + (pitch - 0.24 * s - ch) / 2.0, x + w
+            else:
+                cx_, cy_, rt = tcol[0], tcol[1] + tcol[3] + 0.1 * s, None
+            draws.append(lambda t=tags[i], cx_=cx_, cy_=cy_, mw=mws[i], rt=rt: tl_chip(k, slide, cx_, cy_, t, mw, size=pill_sz, right=rt))
     yl = top + rows * pitch - 0.12 * s
     for c in range(ncol):
         xc = x0 + c * (w + gap)
@@ -1335,11 +1547,18 @@ GROUNDS["chalkboard"] = _cb_ground
 def ink_w(k, field, text, size):
     """The width (in) one line of `text` takes at `size` in the field's face. Text with CJK in it is set in the
     East-Asian face, whose spaces and marks ("·") run wider than the Latin face measures — the sample's
-    "科学课 · 第 3 讲" ran past its box — so it counts every CJK character an em and every other at least 0.6 em."""
+    "科学课 · 第 3 讲" ran past its box — so it counts every CJK character an em and every other at least 0.6 em.
+    Where Kit.runs DRAWS it in other faces than the role's — the figures of an old-style face in a lining one — never
+    under that reading either (vl._drawn_width / vl._render_width): airmail's Didot numeral (fonts="mac") read "214"
+    2.27in where Times New Roman draws it 2.71in (130pt), and the stamp cut to it kept 0.17in a side of its designed
+    0.34in (10x5.625); calendar's "+38%" read 4.48in of 4.68in."""
     _b, role, bold, *_r = vl.TYPE[k.name][field]
     w = na.chip_width(text, size, k.face(role), bold=bool(bold)) - 1.2 * size / 72.0
     if dk._has_cjk(text):
         w = max(w, sum(1.0 if dk._has_cjk(ch) else 0.6 for ch in text) * size / 72.0)
+    if vl._run_faces(k.face(role), text) != (k.face(role), None):      # drawn in other faces (figures)
+        w = max(w, vl._render_width(k, role, text, size, None, bool(bold)) if dk._has_cjk(text)   # a CJK character an
+                else vl._drawn_width(k, role, text, size, bool(bold)))                            # em, as above
     return w
 
 
@@ -1519,8 +1738,8 @@ def _cb_points(k, slide, f, image):
         tw_ = (bw - 2 * pad) * HEADROOM - dk.TEXT_INSET_LR
 
         def head_lines(hd, z_):
-            face_ = k.ea_face(role_h, hd) or k.face(role_h)
-            return dk._measure_lines([(hd, bool(bold_h))], z_, tw_, font=face_)
+            # in the faces it is drawn in: a CJK head's Latin words and figures in its Latin face too
+            return dk._measure_lines([(hd, bool(bold_h))], z_, tw_, **vl._measure_faces(k, role_h, hd))
         z_ = base_h * s
         while any(head_lines(hd, z_) > (1 if dk._has_cjk(hd) else 2) for hd, _ln in pts):
             z_ *= 0.95
@@ -1592,6 +1811,23 @@ def _cb_points(k, slide, f, image):
     return rects
 
 
+def _last_line_of(k, field, slide, rect):
+    """(left, ink width) in inches of the LAST line of the text drawn in `rect` (the field's own text shape): its last
+    paragraph — the lines the flow imposed are one paragraph each — wrapped at the box's measure when that paragraph is
+    one the renderer wraps, measured in the face it renders in. None when no text shape sits in `rect`."""
+    sh = next((s_ for s_ in slide.shapes if getattr(s_, "has_text_frame", False) and s_.text_frame.text.strip()
+               and abs(s_.left / 914400.0 - rect[0]) < 0.01 and abs(s_.top / 914400.0 - rect[1]) < 0.01), None)
+    if sh is None:
+        return None
+    paras = [p for p in sh.text_frame.paragraphs if "".join(r.text for r in p.runs).strip()]
+    size = max(r.font.size.pt for p in paras for r in p.runs if r.font.size)
+    text = "".join(r.text for r in paras[-1].runs).strip()
+    box = sh.width / 914400.0
+    last = vl._break_lines(k, field, text, size, box * HEADROOM)[-1].strip()
+    ink = min(vl._line_width(k, field, last, size), box - dk.TEXT_INSET_LR)
+    return rect[0] + dk.TEXT_INSET_LR / 2.0, max(0.4, ink)
+
+
 @register("chalkboard", "quote", alts=2)
 def _cb_quote(k, slide, f, image):
     W, H, s, o = ctx(k)
@@ -1606,10 +1842,16 @@ def _cb_quote(k, slide, f, image):
         _m, md = flow(k, slide, "quote", (x - 1.35 * s, qr[1] - 0.25 * s, 1.2 * s, 1.4 * s), [("mark", "“")],
                       start={"mark": 110 * s})
         ds.append(md)
-        art.append(lambda: na.chalk_underline(slide, qr[0], qr[1] + qr[3] + 0.08 * s, min(qr[2], 0.22 * W),
-                                              k.P["text_accents"][0], seed=8))
+
+        def underline():
+            # the chalk runs under the WHOLE last line, to where its ink ends: capped at 22% of the page it stopped
+            # mid-phrase ("is accom|plished.") — drawn after the words, which fix where the last line begins and ends
+            ln = _last_line_of(k, "quote", slide, qr)
+            if ln is not None:
+                na.chalk_underline(slide, ln[0], qr[1] + qr[3] + 0.08 * s, ln[1], k.P["text_accents"][0], seed=8)
+        art.append(underline)
     _cb_smudges(k, slide, list(r.values()) + [(x - 1.35 * s, 0.0, 1.2 * s, H)], seed=4)
-    _run_all(art + ds)
+    _run_all(ds + art)
     return r
 
 

@@ -8,6 +8,7 @@ XML assertion and still ship a rectangle.
 """
 from __future__ import annotations
 
+import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
 import re
 import subprocess
 import sys
@@ -100,7 +101,7 @@ with tempfile.TemporaryDirectory() as td:
     else:
         subprocess.run([soffice, "--headless", "--convert-to", "pdf", "--outdir", str(td), str(deck)],
                        check=True, capture_output=True, timeout=180)
-        import fitz
+        import pymupdf as fitz
         page = fitz.open(str(td / "pics.pdf"))[0]
         pix = page.get_pixmap(dpi=40)
         im = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)

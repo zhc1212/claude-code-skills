@@ -35,7 +35,6 @@ TLS fingerprint handling:
 from __future__ import annotations
 
 import argparse
-import codecs
 import datetime
 import io
 import ipaddress
@@ -57,6 +56,10 @@ if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from console_encoding import configure_utf8_stdio  # noqa: E402
+from _batch import unique_output_path  # noqa: E402
+from _text_encoding import (  # noqa: E402
+    bom_encoding, content_type_charset, declared_html_charset, decode_charset, normalized_charset,
+)
 from _dispatcher import (  # noqa: E402
     DOC_SUFFIXES,
     EXCEL_SUFFIXES,
@@ -339,39 +342,6 @@ def _http_get(url: str, *, headers: dict | None = None, timeout: int | None = No
     return response
 
 
-def _normalize_charset(charset: str | None) -> str:
-    """Return a Python codec name when the declared charset is usable."""
-    if not charset:
-        return ""
-    charset = charset.strip().strip('"').strip("'").lower()
-    if not charset:
-        return ""
-    try:
-        return codecs.lookup(charset).name
-    except LookupError:
-        return ""
-
-
-def _charset_from_headers(headers: dict) -> str:
-    content_type = headers.get("Content-Type") or headers.get("content-type") or ""
-    match = re.search(r"charset\s*=\s*([^;\s]+)", content_type, re.I)
-    return _normalize_charset(match.group(1)) if match else ""
-
-
-def _charset_from_html(raw: bytes) -> str:
-    """Extract a charset declaration from the first chunk of HTML bytes."""
-    head = raw[:8192]
-    patterns = [
-        rb"<meta[^>]+charset=[\"']?\s*([a-zA-Z0-9_\-]+)",
-        rb"<meta[^>]+content=[\"'][^\"']*charset=\s*([a-zA-Z0-9_\-]+)",
-    ]
-    for pattern in patterns:
-        match = re.search(pattern, head, re.I)
-        if match:
-            return _normalize_charset(match.group(1).decode("ascii", "ignore"))
-    return ""
-
-
 BODY_SHORTFALL_MIN_CHARS = 200
 BODY_SHORTFALL_RATIO = 0.25
 
@@ -417,18 +387,22 @@ def _decode_quality_score(text: str) -> int:
 def _decode_response_text(response) -> str:
     """Decode HTTP response bytes without letting guessed encodings override declarations."""
     raw = response.content
-    declared = [
-        _charset_from_headers(response.headers),
-        _charset_from_html(raw),
-    ]
-    if raw.startswith(codecs.BOM_UTF8):
-        declared.insert(0, "utf-8-sig")
-
-    seen = set()
-    declared = [enc for enc in declared if enc and not (enc in seen or seen.add(enc))]
-    for enc in declared:
+    content_type = response.headers.get("Content-Type") or response.headers.get("content-type") or ""
+    media_type = content_type.partition(";")[0].strip().lower()
+    is_html = media_type in ("text/html", "application/xhtml+xml")
+    if not media_type:
+        is_html = not is_plain_text_document(getattr(response, "url", ""), raw[:4096].decode("latin-1"))
+    labels = [bom_encoding(raw), content_type_charset(content_type)]
+    if is_html:
+        labels.append(declared_html_charset(raw))
+    declared = []
+    for label in labels:
+        enc = normalized_charset(label, html=is_html)
+        if not enc or enc in declared:
+            continue
+        declared.append(enc)
         try:
-            return raw.decode(enc)
+            return decode_charset(raw, enc)
         except UnicodeDecodeError:
             continue
 
@@ -440,14 +414,14 @@ def _decode_response_text(response) -> str:
         "gb18030",
         "big5",
     ]:
-        enc = _normalize_charset(enc)
+        enc = normalized_charset(enc, html=is_html)
         if enc and enc not in candidates:
             candidates.append(enc)
 
     decoded = []
     for enc in candidates:
         try:
-            text = raw.decode(enc)
+            text = decode_charset(raw, enc)
         except UnicodeDecodeError:
             continue
         decoded.append((_decode_quality_score(text), enc, text))
@@ -462,7 +436,7 @@ def _decode_response_text(response) -> str:
     lossy = []
     for enc in declared + [enc for enc in candidates if enc not in declared]:
         try:
-            text = raw.decode(enc, errors="replace")
+            text = decode_charset(raw, enc, errors="replace")
         except LookupError:
             continue
         lossy.append((_decode_quality_score(text), enc, text))
@@ -765,8 +739,8 @@ def download_and_rewrite_images(
                 print(f"   [WARN] Skip image {abs_url}: {e}")
                 continue
 
-        rel_path = os.path.join(
-            rel_prefix, saved_name) if rel_prefix else saved_name
+        # Markdown links are URL paths; os.path.join would emit "\" on Windows.
+        rel_path = f"{rel_prefix}/{saved_name}" if rel_prefix else saved_name
         img["src"] = rel_path
         manifest_item = manifest_by_filename.get(saved_name)
         if manifest_item is not None:
@@ -886,7 +860,7 @@ def find_main_content(soup: BeautifulSoup) -> Tag | None:
         for element in elements:
             if not any(element is existing for existing in candidates):
                 candidates.append(element)
-    for tag in soup(["script", "style", "nav", "noscript", "iframe"]):
+    for tag in soup(["script", "style", "nav", "noscript", "template", "iframe"]):
         tag.decompose()
     for tag in soup(["header", "footer", "aside"]):
         if not any(tag is body or body in tag.parents for body in candidates):
@@ -1261,14 +1235,16 @@ def is_plain_text_document(url: str, body: str) -> bool:
 
     A raw file such as ``.../CHANGELOG.md`` on raw.githubusercontent.com is
     already Markdown; running it through the HTML extractor loses the file or
-    fails on a missing body. The URL suffix decides, guarded by the absence of
-    an HTML document tag near the top of the body.
+    fails on a missing body. The URL suffix decides, unless the body itself
+    opens as an HTML document.
     """
     path = urlparse(url).path.lower()
     if not path.endswith(PLAIN_TEXT_SUFFIXES):
         return False
-    head = body[:4096].lower()
-    return "<html" not in head and "<body" not in head and "<!doctype html" not in head
+    # An HTML page starts as one; a README whose code fence shows "<body>" or
+    # "<html>" further down is still Markdown.
+    start = body[:4096].lstrip("\ufeff \t\r\n").lower()
+    return not start.startswith(("<!doctype html", "<html", "<head", "<body"))
 
 
 def _save_plain_text_document(
@@ -1381,6 +1357,10 @@ def _meta_refresh_target(soup: BeautifulSoup, base_url: str) -> str | None:
     return target if urlparse(target).scheme in {"http", "https"} else None
 
 
+# Auto-named outputs claimed in this run; explicit -o paths are not tracked.
+_AUTO_NAMED_OUTPUTS: set[Path] = set()
+
+
 def process_url(
     url: str,
     output_file: str | None = None,
@@ -1429,8 +1409,14 @@ def process_url(
             output_path = output_file
         else:
             base_name = derive_base_name(metadata['title'], url)
-            filename = f"{base_name}.md"
-            output_path = os.path.join(CONFIG["output_dir"], filename)
+            default_path = os.path.join(CONFIG["output_dir"], f"{base_name}.md")
+            # Two pages titled "Report" in one batch used to share Report.md.
+            output_path = str(unique_output_path(
+                Path(CONFIG["output_dir"]), base_name, _AUTO_NAMED_OUTPUTS,
+            ))
+            if output_path != default_path:
+                print(f"   [INFO] Renamed output for {url}: {default_path} -> {output_path} "
+                      "(title collision)")
 
         output_dirname = os.path.dirname(output_path) or "."
         os.makedirs(output_dirname, exist_ok=True)
@@ -1535,6 +1521,7 @@ def main(argv: list[str] | None = None) -> int:
         "-f", "--file", help="File containing URLs (one per line)")
     parser.add_argument("-o", "--output", help="Output file (single URL only)")
     parser.add_argument("-d", "--dir", help="Output directory")
+    parser.add_argument("--reserved-output", action="append", default=[], help=argparse.SUPPRESS)
     parser.add_argument(
         "--emit-result",
         help="On success, write the saved output path as JSON to this file "
@@ -1557,6 +1544,8 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     args = parser.parse_args(argv)
+    _AUTO_NAMED_OUTPUTS.clear()
+    _AUTO_NAMED_OUTPUTS.update(Path(path).resolve() for path in args.reserved_output)
     CONFIG["insecure"] = args.insecure
     CONFIG["allow_private_hosts"] = args.allow_private_hosts
     if args.insecure:

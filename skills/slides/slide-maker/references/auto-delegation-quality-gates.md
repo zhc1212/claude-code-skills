@@ -10,7 +10,7 @@ make defensible choices yourself rather than asking.
 ## Core principle: Auto means "you choose", not "skip"
 
 **Every workflow step still runs.** The checkpoints are still posted, the agents still produce
-their artifacts, the critic panel still reviews. What changes:
+their artifacts, an independent critic still reviews. What changes:
 
 - ✅ You answer the Step-0 interview questions yourself (with derived, defensible picks).
 - ✅ You design the visual language yourself (within the design-intelligence targets).
@@ -18,7 +18,8 @@ their artifacts, the critic panel still reviews. What changes:
   for async veto (user can interrupt if they see it and disagree).
 - ❌ You do NOT skip the content plan agent.
 - ❌ You do NOT skip the design plan agent.
-- ❌ You do NOT skip rendering and the full critic panel.
+- ❌ You do NOT skip rendering or the critic review (auto runs the `fast` tier — one sole critic
+  carrying both lenses — and may escalate, never decline; see "Review tier in auto mode").
 - ❌ You do NOT compress multiple steps into one pass.
 
 ## Checkpoint protocol under auto delegation
@@ -51,7 +52,7 @@ is asked at Step 5 with the deck visible; under auto it is posted as an FYI, not
 (`review: fast (post-build default — auto)`). Declining review entirely is a decision only the
 user can make, with the deck in front of them. Auto may ESCALATE above `fast` for a high-stakes
 purpose (defense / exec readout / pitch) and must record the reason:
-`review: standard (escalated — defense deck, auto)`. The surviving-blocker rule still applies at
+`review: thorough (escalated — defense deck, auto)`. The surviving-blocker rule still applies at
 `fast`: a blocker the single round cannot absorb goes back to the USER named, never shipped.
 
 ### Design targets (must meet)
@@ -195,20 +196,28 @@ you call it** — an invented helper or a guessed keyword fails at build time, a
 The catalogue is the component list **inline in `SKILL.md`** plus
 `references/design-gallery.md`. There is no `deckkit-component-guide.md`.
 
-## Critic panel: required in auto mode
+## Critic review: required in auto mode
 
-🔴 **Running the full critic panel is NOT OPTIONAL in auto mode.** It's the only independent
-verification that your auto-decisions produced a good deck.
+🔴 **Running the critic review is NOT OPTIONAL in auto mode — at the tier the section above sets.**
+It is the only independent verification that your auto-decisions produced a good deck. Auto runs
+the post-build default, `fast`: ONE sole critic carrying BOTH lenses, one round
+(`references/critic-panel.md`, SKILL.md Step 5). Escalating to `standard`/`thorough` for a
+high-stakes deck dispatches the lens panel instead; `none` is never an auto pick. *(This section
+once demanded the FULL panel in auto mode — written 2026-07-28, before the review question moved
+to after the render and made `fast` the default, 2026-08-16. The tier rule above is the current one.)*
 
-After build + render + lint, dispatch per `references/critic-panel.md` — the panel is
-LENS-based, pointed at `agents/critic.md`; there is no `role=content-critic` parameter:
-1. Dispatch a critic subagent with the **content lens** (brief: `agents/critic.md`)
-2. Dispatch a second with the **design lens**, given the render PNGs + `lint_deck --json`
+After build + render + lint, dispatch per `references/critic-panel.md` — critics are LENS-based,
+pointed at `agents/critic.md`; there is no `role=content-critic` parameter:
+1. **`fast` (the auto default):** one sole critic, both lenses as two passes —
+   `python3 scripts/dispatch_brief.py prompt --brief <path> --role critic --lens AB --round 1 --deck <dir>`
+   — given the render PNGs + `lint_deck --json`
+2. **Escalated (`standard` / `thorough`):** one critic per lens — `--lens A` (content) and
+   `--lens B` (design) — plus whatever that tier adds in `critic-panel.md`
 3. Validate each returned review: `python3 scripts/validate_review.py critic <review.json>`
    — a review failing schema/coverage is **rejected and re-dispatched once**, never acted on
 4. Record it as evidence, not as a claim:
    `python3 scripts/validate_review.py critic <review.json> --record <deck-dir>`
-5. **If either reports blocker/major issues, fix them** — don't hand off a deck with known
+5. **If any critic reports blocker/major issues, fix them** — don't hand off a deck with known
    problems just because the user said "auto"
 
 🔴 **If the host cannot dispatch subagents, say what was lost.** Running the lenses inline is
@@ -232,9 +241,68 @@ Before claiming "deck complete" in auto mode, verify:
 - ✅ All text-over-image has adequate scrim (contrast ≥ 3:1)
 - ✅ Deck rendered to PNG
 - ✅ Lint ran (hard errors = 0)
-- ✅ Content critic ran and issues addressed
-- ✅ Design critic ran and issues addressed
-- ✅ Review tier met the derived floor (never auto-downgraded)
+- ✅ Both lenses reviewed (one sole `fast` critic, or one critic per lens when escalated) and
+  issues addressed
+- ✅ Review tier recorded: `fast (post-build default — auto)`, or the escalation with its reason —
+  never `none`
 
 If any checkbox is unchecked, the deck is not ready. "Auto mode" is not a waiver for
 incomplete work.
+
+
+## The per-deck AUTO WAIVER — full text
+
+**The per-deck AUTO WAIVER (distinct from Standard mode, which is the default — and never
+invisible).** A "decide everything yourself / just show me the
+result" directive waives the checkpoint *stops* for THAT deck only — a redo, a from-scratch
+rebuild, or a new deck resets to the default checkpoint flow (re-confirm mode in one line if
+unsure; carrying auto across builds is how users lose the approval they expected). And even
+under the auto waiver the checkpoints stay **visible — presented directly in chat, not as files**, and
+🔴 **both still land in `.deck-gates.json` whatever the mode**: the content checkpoint's per-slide table
+as **`content.slides`** (`slide` · `role` · `takeaway` · `evidence[]` · `units`, covering every slide
+exactly once, no two content slides sharing a takeaway), and how each checkpoint was delivered as
+**`content.checkpoint`** / **`design_plan.checkpoint`** (`{"mode": "approved"|"auto", "record": …}`).
+Delegation changes WHO approves, never WHETHER the step happened, and the hand-off gate prints a
+CHECKPOINT LEDGER naming each mode beside its artifact so a delegated run and a skipped one stop
+looking identical. Measured, which is why this is a field and not a sentence: across one session the
+content table was posted for the one deck that had a real interview and for neither of the two that
+opened with "you decide the rest" — and those two are the decks whose design came back flat and whose
+direction came back wrong. `content.slides` is not a new field either: `codex_delivery_gate.py` has
+required it all along, and the asymmetry was that the CODEX path demanded the artifact while the
+shared path did not. Under a genuine exception, waive it in writing (`content.slides_waived`). Also: the
+🔴 **The waiver now
+leaves a RECORD OF WHAT YOU DECIDED IN THE USER'S PLACE — `interview.picks`, one row per Step-0
+axis** (angle · audience · purpose · template · language · goal · density · length · style ·
+builds), each saying who answered it, **on a ladder ordered by distance from what the user actually
+said**: `stated` → `genre-default` (the reading the request already implies) →
+`inferred-from-request` (the request does not say it, but something in it points at it) →
+`from-material` → `not-applicable` → **`delegated`** (nothing pointed at it; this is your
+preference). The hand-off prints the FAR end first, because a pick nothing in the request
+pointed at is the likeliest to be wrong and the cheapest to veto. A delegated pick
+carries a **`basis`**: what in the REQUEST OR THE MATERIAL supports it, because being made to point
+at something is what turns a default into a reading of the actual input. The three that decide
+everything downstream — **audience · purpose · template** — also carry an **`alternative`**: what
+else was plausible and why it lost, which is the same one-sentence mechanism behind the direction
+gate, the arc competition and the composition competition. 🔴 **`angle` may never be `delegated`:**
+delegation covers preferences, never information only the user has, and never WHICH DECK THIS IS —
+measured, a run read a Chinese "you decide the rest" directive as licence to pick the angle and shipped a thesis on 19th-century
+building regulation, passing every gate. Enforced by `scripts/delegated_picks.py` on all three gate
+paths, and **only** on a deck whose checkpoints were delivered as `auto`; a supervised run records
+nothing extra. **Record each row with `python3 scripts/deck_gates.py picks <deck> --set AXIS=VALUE
+--source … [--basis …] [--alternative …]`** — validated before it is written; `deck_gates.py merge <deck>
+<fragment.json>` takes a plan's gate block — never hand-edited JSON. Repeat the delegated rows in the hand-off note: a pick the user never sees is a
+decision they never made. Also: the
+checkpoint artifact is a **compact terminal-friendly markdown table** pasted into the
+conversation (approval stop normally, FYI under the auto waiver). The waiver covers the
+preference/approval 🔴 stops — the content and design checkpoints, the Q1=d hero checkpoint,
+and the redesign diagnosis+scope check: under a full per-deck auto directive, post each in
+chat as the FYI (for the hero: the rendered hero + sample-content-slide image paths + the four
+identity-propagation contract lines — palette · type register · component geometry · surface,
+per `generated-template.md` §3; for the
+redesign diagnosis: the 3–5 biggest levers + the chosen keep/rebuild scope in ≤10 lines) and
+proceed; the user reacts at hand-off. **A veto or correction posted against any FYI while the build
+is still running is a HARD INTERRUPT:** stop at the current step, revise the vetoed pick and every
+downstream artifact that consumed it (plan, contract card, built slides), post the revised FYI, then
+resume — never finish the pass on a pick the user already rejected. It does NOT cover 🔴 stops that request information you
+cannot supply yourself — e.g. the missing-`~/Downloads` save-location checkpoint, which has no
+FYI form and follows its own auto rule at Step 3.

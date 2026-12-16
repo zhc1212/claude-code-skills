@@ -1,14 +1,18 @@
 # Orchestration — parallel section fan-out for large decks
 
-**Default below ~9 slides: don't.** For a short deck a *single* author writing one build script is
+**This file owns the build fan-out threshold: ~6 content slides.** Below it — a tiny deck, ~≤5
+content slides — **don't**: for a short deck a *single* author writing one build script is
 both cheaper and higher-quality — one author keeps the palette, grid, chrome, narrative arc, and
 one-message thread coherent for free, and no context is duplicated. Reach for fan-out when it
 actually pays:
-- **~9+ slides**, where authoring the slides genuinely dominates wall clock.
+- **~6+ content slides**, where authoring the slides genuinely dominates wall clock. Both hand-off
+  gates (`render_deck.py --gate-check` and `codex_delivery_gate.py`) count the deck's slides and
+  require a recorded `design_plan.build_shape` (`fanout — <n> sections` or `solo — <reason>`) at
+  **7+ slides including the cover** — the same threshold, counted on the built file.
 - **Independently-sourced sections** (different papers / datasets / product areas)
   that can be researched and drafted in parallel — at any size.
 
-> **Why the threshold moved from 15+ to ~9+.** The old rule reasoned that "the cost is thinking and
+> **Why the threshold moved from 15+ to ~9+, and then to ~6.** The old rule reasoned that "the cost is thinking and
 > reviewing, not writing the file". The first half is right and the conclusion did not follow:
 > thinking is exactly what fans out, because each section author thinks about its own slides at the
 > same time as the others. What the old rule actually optimised was TOKEN cost — where one author
@@ -17,7 +21,10 @@ actually pays:
 > model-active minutes, generated serially by one agent whose context reaches ~500k by mid-build.
 > Fan-out spends the same tokens concurrently and hands each author a fresh ~60k context — which
 > also buys better instruction-following, since a saturated context is where rules start getting
-> missed. **If you are optimising for tokens rather than wall clock, the old threshold was correct
+> missed. The ~9 → ~6 move added a second measurement: a 13-slide deck built solo ran 241
+> round-trips against a ~125 budget, its batching rules in context the whole time and no longer
+> followed — precisely the failure a fresh 60k context prevents (SKILL.md 'Scaling up').
+> **If you are optimising for tokens rather than wall clock, the old threshold was correct
 > and you should say so and use it.**
 
 > 🔴 **This threshold governs the BUILD only — the review shape has its own.** The sectioned critic
@@ -139,8 +146,8 @@ makes its verdict worth anything.
 - Animations (`anim.py`) are added **inside** a section's `build_section`, per slide.
 - Output still lands in `~/Downloads/<deck>/` (the normal rule); the assembled `.pptx`
   is the deliverable, with a `render/` of the final PNGs (the `.pdf` and `viewer.html` are the
-  reserved hand-off pair — `render_deck … --deliverables`, generated once the deck is final). Section subagents' self-renders no longer drop a PDF beside their section deck (the PDF is a
-  reserved deliverable now), so there is nothing to clean up at assembly.
+  reserved hand-off pair — `render_deck … --deliverables`, generated once the deck is final). Section subagents' self-renders write no PDF beside their section deck (the PDF is a
+  reserved deliverable), so there is nothing to clean up at assembly.
 - If the deck is small, skip all of this — one build script is the right tool.
 
 **Final rhythm-normalization pass (required after assembly).** Section authors each see only their

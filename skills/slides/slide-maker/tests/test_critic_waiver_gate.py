@@ -11,6 +11,8 @@ with no independent critic ever involved.
 """
 from __future__ import annotations
 
+import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
+import _ad_plan  # noqa: E402 — the art director's plan file the gate re-reads
 import json
 import os
 import subprocess
@@ -114,6 +116,9 @@ DESIGN_OK = {
         {"role": "data", "slide": 1, "png": "proof_data.png"},
     ],
 }
+# The synthetic decks below repeat one body line on every slide by construction, which the MACHINE LOOK gate
+# names as a running label; the fixture keeps it in writing so each test reaches the check it is about.
+DESIGN_OK["machine_look"] = {"kept": "synthetic fixture deck: every slide repeats one body line by construction"}
 PROV_OK = {"claims": [{"claim": "c", "verdict": "CONFIRMED", "url": "https://example.org"}]}
 # The arc competition (Step 1). Gated on the shared path since the same competition was already
 # bound on the Codex one — a wrong form costs one slide, a wrong arc costs the build under it.
@@ -171,6 +176,8 @@ def content_ok(n_slides: int = 3) -> dict:
             # a no-source fixture legitimately carries. The gate blocks the missing KEY, never the
             # count, so a fixture must still say which it is.
             "open_ledger": [],
+            # no user material: the numbers trace (source_check.py) has nothing to trace against
+            "sources": [],
             # Who this fixture deck is FOR and what they have to decide — the frame that aims the
             # research, required since a deck built for travellers shipped a land-survey thesis
             "audience_brief": {
@@ -303,6 +310,7 @@ def write_proof(dest: Path) -> None:
 
 def run_gate(deck: Path, gates: dict, *flags: str) -> tuple[int, str]:
     gates = fit_content(gates, deck)
+    gates = _ad_plan.with_ad_plan(gates, deck.parent)
     if "interview" not in gates:                 # the four recorded answers are now required;
         gates = dict(gates, interview={          # no fixture below is ABOUT the interview, so
             "language": "English", "density": "balanced",     # filling it here keeps each test
@@ -1130,11 +1138,55 @@ def check_form_reach(deck: Path) -> tuple[int, int]:
     return ok, bad
 
 
+def check_source_trace(td: Path) -> tuple[int, int]:
+    """The shared gate traces every slide number to the user's files (scripts/source_check.py) —
+    end to end through `--gate-check`, so the wiring is tested, not just the module."""
+    ok = bad = 0
+    d = td / "trace"
+    d.mkdir()
+    sys.path.insert(0, str(SKILL / "scripts"))
+    import deckkit as dk
+    prs = dk.blank_deck(10, 5.625)
+    for i, line in enumerate(("Slide 1", "参与人数 3,421 人", "Slide 3")):
+        s = prs.slides.add_slide(prs.slide_layouts[6])
+        dk.text(s, 1, 1, 8, 1, [[(line, 28, dk.DEEP, True, False)]])
+    deck = d / "t.pptx"
+    prs.save(str(deck))
+    write_proof(d)
+    (d / "events.md").write_text("2025 年活动参与人数 3,412 人。\n", encoding="utf-8")
+    gates = {"critic": {"verdict": "consent", "rounds": 2}, "design_plan": DESIGN_OK,
+             "provenance": PROV_OK, "content": dict(content_ok(3), sources=[{"path": "events.md"}])}
+    for name, cond in (
+            ("gate: a slide number the user's file does not state fails, naming the file's figure",
+             lambda c, o: c != 0 and "3,421" in o and "3,412" in o and "traces to nothing" in o),):
+        code, out = run_gate(deck, gates)
+        if cond(code, out):
+            ok += 1; print(f"  ok   {name}")
+        else:
+            bad += 1; print(f"  FAIL {name}: exit={code}\n       " + out.strip()[-500:])
+    (d / "events.md").write_text("2025 年活动参与人数 3,421 人。\n", encoding="utf-8")
+    code, out = run_gate(deck, gates)
+    if code == 0 and "traced" in out:
+        ok += 1; print("  ok   gate: the same deck passes once the file states the number")
+    else:
+        bad += 1; print(f"  FAIL gate: traced deck should pass: exit={code}\n       " + out.strip()[-500:])
+    no_key = dict(gates, content={k: v for k, v in gates["content"].items() if k != "sources"})
+    code, out = run_gate(deck, no_key)
+    if code != 0 and "content.sources" in out:
+        ok += 1; print("  ok   gate: a record without content.sources is refused (the missing KEY blocks)")
+    else:
+        bad += 1; print(f"  FAIL gate: missing content.sources should block: exit={code}")
+    return ok, bad
+
+
 def main() -> int:
     passed = failed = 0
     with tempfile.TemporaryDirectory() as td:
         deck = build_deck(Path(td))
         write_proof(Path(td))
+        _o, _b = check_source_trace(Path(td))
+        passed += _o
+        failed += _b
         for name, critic_block, should_pass, needle in CASES:
             gates = dict(critic_block)
             gates.setdefault("design_plan", DESIGN_OK)
@@ -1191,6 +1243,18 @@ def main() -> int:
         # past every gate on a deck of category slides. It must stay satisfiable for a genuinely
         # icon-free deck, so both FALSE-POSITIVE cases below matter at least as much as the true
         # ones — every one of them was a live bug in the first cut of this check.
+        # ── MACHINE LOOK: a named tell blocks the hand-off unless the record keeps it in writing
+        name0, kw0, fam0, _w0 = ICON_CASES[0]
+        d0 = Path(td) / ("ml_" + kw0["tag"] + ".pptx")
+        build_icon_deck(d0, **{k: v for k, v in kw0.items() if k != "tag"})
+        _dml = {k: v for k, v in DESIGN_OK.items() if k != "machine_look"}
+        code, out = run_gate(d0, {"critic": {"verdict": "consent", "rounds": 2},
+                                  "design_plan": dict(_dml, icon_family=fam0, carried_by=[2, 3]),
+                                  "provenance": PROV_OK, "content": ARC_OK})
+        if code != 0 and "MACHINE LOOK" in out:
+            passed += 1; print("  ok   a deck with a running label and no `machine_look.kept` is refused")
+        else:
+            failed += 1; print(f"  FAIL MACHINE LOOK did not block an unexplained tell (exit={code})")
         for name, kw, fam, want in ICON_CASES:
             d2 = Path(td) / (kw["tag"] + ".pptx")
             build_icon_deck(d2, **{k: v for k, v in kw.items() if k != "tag"})

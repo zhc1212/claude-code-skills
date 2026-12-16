@@ -149,10 +149,14 @@ def item3b_build_docstrings(build_path):
         doc = ast.get_docstring(fn) or ""
         if "build:" not in doc:
             continue
+        # a component that stages its own reveal counts too: check_question(..., build=b) draws its answer
+        # layer inside b.step() (measured 2026-11-27: a lesson's exit ticket was flagged as un-built)
         steps = sum(
             1 for n in ast.walk(fn)
-            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
-            and n.func.attr == "step"
+            if isinstance(n, ast.Call) and (
+                (isinstance(n.func, ast.Attribute) and n.func.attr == "step")
+                or any(kw.arg == "build" and not (isinstance(kw.value, ast.Constant) and kw.value.value is None)
+                       for kw in n.keywords))
         )
         if steps == 0:
             bad.append(fn.name)
@@ -174,8 +178,9 @@ def item4_charts_equations(prs, build_path):
         src = Path(build_path).read_text(encoding="utf-8")
         png = len(re.findall(r"\bequation_png\s*\(", src))
         nat = len(re.findall(r"\bequation_native\s*\(", src))
-        notes.append(f"{nat} equation_native, {png} equation_png")
-        if png and not nat:
+        omml = len(re.findall(r"\bequation_omml\s*\(", src))
+        notes.append(f"{nat} equation_native, {omml} equation_omml, {png} equation_png")
+        if png and not (nat or omml):
             findings.append("only raster equation_png used - 1-D math must be equation_native "
                             "(raster is the 2-D carve only)")
         if re.search(r"designed_charts|plt\.savefig", src) and native == 0:
@@ -492,6 +497,229 @@ def check_mono_wrap(prs):
     return "PASS", "every monospace line fits its panel with margin, in an installed face"
 
 
+# ---- copy tells: wording that reads as machine-written, decidable from the slide text alone.
+# Measured 2026-11-19 on bench decks from three skill versions: a quarterly deck carried "本 deck
+# 计算 / 观察" on 8-12 slides and an English caps kicker ("IN-LINE WITH GUIDANCE") in a Chinese
+# deck; a launch deck carried "非本文档计算" and "不是…，是…" slogans. The cure was written in
+# references/multilingual.md and no run read it, so the finding has to come from a tool every
+# run already executes. ADVISORY: the honesty behind a self-reference is right, only its place
+# is wrong, and a caps line can be a proper name — the reader decides, the fix line says how.
+_SELF_REF = re.compile(r"本\s?deck|(?:非)?本(?:文档|演示文稿?)(?:计算|推算|估算|观察|判断|未)|非本文|\bthis deck'?s? (?:own )?(?:calculation|computation|"
+                       r"estimate|observation)|\bnot (?:computed|calculated) (?:by|in) this (?:deck|document)",
+                       re.I)
+_NOT_X_BUT_Y = re.compile(r"不是[^，。；！？\n]{1,16}[，,]\s*(?:而)?是|\b(?:it'?s|this is|is) not (?:just |only )?"
+                          r"[^,.;\n]{1,30}[,;—–]\s*(?:it'?s|but)\b", re.I)
+_CAPS_WORD = re.compile(r"\b[A-Z][A-Z\-]+\b")
+# a sources / references / appendix page — provenance written there is in its right place
+_SOURCES_PAGE = re.compile(r"^(?:资料|数据)?(?:来源|出处)|^参考(?:资料|文献)|^附录|(?:口径|数据|注释|说明)[与和及](?:来源|出处)|"
+                           r"^(?:sources?|references?|appendix|bibliography|notes and sources)\b", re.I)
+_HAN_RE = re.compile("[\u3400-\u4dbf\u4e00-\u9fff]")
+
+
+def _is_sources_heading(txt):
+    """A short heading naming a sources page ("来源说明", "14 · 口径与来源", "Sources") — not a
+    footnote reference ("来源 01") or the "来源 [1] …" line every slide carries."""
+    t = re.sub(r"^[\d\s·.:/\-—]+", "", txt.strip())
+    return 3 <= len(t) <= 10 and not re.search(r"\d", t) and bool(_SOURCES_PAGE.search(t))
+
+
+def check_copy_tells(prs):
+    """On-slide self-provenance, repeated not-X-but-Y slogans, English caps kickers in a Chinese deck."""
+    self_ref, slogans, caps = [], [], []
+    han = latin = 0
+    paras = [(i, txt) for i, s in enumerate(prs.slides, 1) for _sh, txt, _pt, _f, _sy in _paras(s)]
+    for _i, txt in paras:
+        han += len(_HAN_RE.findall(txt))
+        latin += len(re.findall(r"[A-Za-z]", txt))
+    # a page TITLED as sources — a short heading, not the "来源 [1] …" line every slide carries
+    sources = {i for i, txt in paras if _is_sources_heading(txt)}
+    seen = set()
+    for i, txt in paras:
+        m = _SELF_REF.search(txt)
+        if m and i not in sources:
+            self_ref.append((i, m.group(0)))
+        m = _NOT_X_BUT_Y.search(txt)
+        key = (i, re.sub(r"[\s，,；;]", "", m.group(0))) if m else None
+        if m and key not in seen:                   # a title echoed in an a11y/outline box is one slogan
+            seen.add(key)
+            slogans.append((i, m.group(0)))
+        # no digit: a dated title or a citation in caps ("1979 · OFF THE WALL", "VASWANI ET AL. ·
+        # NEURIPS 2017") is a name; measured on the 24 gallery decks, both were the only false hits
+        if han > latin and not _HAN_RE.search(txt) and len(_CAPS_WORD.findall(txt)) >= 3 \
+                and txt.upper() == txt and not re.search(r"\d", txt):
+            caps.append((i, txt.strip()[:36]))
+    out = []
+    if self_ref:
+        out.append("self-reference on %d slide(s) %s (e.g. %r) — keep the source line short, mark a "
+                   "derived figure with one symbol defined on the sources page, move method and caveats "
+                   "to the notes" % (len({i for i, _ in self_ref}), sorted({i for i, _ in self_ref})[:8],
+                                     self_ref[0][1]))
+    if len(slogans) >= 2:
+        out.append("%d not-X-but-Y slogans (slides %s, e.g. %r) — keep one for the hook or the close, "
+                   "say the finding plainly elsewhere" % (len(slogans), [i for i, _ in slogans][:8],
+                                                        slogans[0][1]))
+    if caps:
+        out.append("English caps line(s) in a Chinese deck on slide(s) %s (e.g. %r) — write the kicker "
+                   "in the deck's language; keep it only if it is a proper name"
+                   % (sorted({i for i, _ in caps})[:8], caps[0][1]))
+    if out:
+        return "ADVISORY", " · ".join(out)
+    return "PASS", "no on-slide self-reference, repeated not-X-but-Y slogan or foreign caps kicker"
+
+
+# ---- the machine look: decidable from the file, printed after every render (lint_deck) and at pre-flight.
+# Measured 2026-12-08 on the bench decks of 6.4.0 (heat island zh, ShelfSense en): every content page wore an
+# eyebrow over its title and the same running label in its corner, three or four equal number tiles stood in
+# a row on several pages, the headline restated the number printed huge beneath it, "（示意）" sat on most
+# figures — and check_copy_tells passed both decks. Each is a template habit a designer would not repeat;
+# none is wrong once. ADVISORY: the reader decides, the line says what to do instead.
+_NUM_ONLY = re.compile(r"^[~≈<>+\-−–]?\s?[$€£¥]?\s?\d[\d.,]*\s?(?:%|x|×|倍|万|亿|k|K|m|M|bn|B|°C|°F|pt|pp|h|s)?\+?$")
+_NUM_TOKEN = re.compile(r"\d[\d.,]*\s?(?:%|×|x|倍|°C|万|亿)")
+_SCHEMATIC = re.compile(r"示意|\billustrative\b|\bschematic\b|\bfor illustration\b", re.I)
+_BUZZ_ZH = ("赋能", "助力", "打造", "抓手", "闭环", "全方位", "多维度", "深度融合", "一站式", "降本增效", "引领",
+            "重塑", "新篇章", "新范式", "底层逻辑", "颗粒度", "无缝", "全链路", "生态化", "破圈", "硬核")
+_BUZZ_EN = ("delve", "seamless", "unlock", "leverage", "empower", "game-changer", "game changer", "revolutionize",
+            "elevate", "cutting-edge", "harness the", "tapestry", "in today's", "navigate the", "paradigm shift",
+            "synergy", "transformative", "unleash", "supercharge", "next-level", "robust solution")
+
+
+def _top_in(sh, sy):
+    return (sh.top or 0) / 914400.0
+
+
+def _hsv(hexs):
+    import colorsys
+    r, g, b = (int(hexs[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+    h, s_, v = colorsys.rgb_to_hsv(r, g, b)
+    return h * 360, s_, v
+
+
+def _deck_colours(prs):
+    """(grounds, accents): each slide's painted ground (its <p:bg> solid, else a full-canvas rectangle), and
+    the saturated colours used for type and fills, most used first."""
+    from collections import Counter
+    W, H = prs.slide_width, prs.slide_height
+    grounds, acc = [], Counter()
+    for s in prs.slides:
+        g = None
+        bg = s._element.find(".//{http://schemas.openxmlformats.org/presentationml/2006/main}bg")
+        if bg is not None:
+            m = re.search(r'srgbClr val="([0-9A-Fa-f]{6})"', etree_tostring(bg))
+            g = m.group(1).upper() if m else None
+        for sh, _sx, _sy in _leaves(s.shapes):
+            xml = etree_tostring(sh._element)
+            if g is None and (sh.width or 0) >= 0.95 * W and (sh.height or 0) >= 0.95 * H:
+                m = re.search(r'<a:solidFill><a:srgbClr val="([0-9A-Fa-f]{6})"', xml)
+                g = m.group(1).upper() if m else g
+            for c in re.findall(r'srgbClr val="([0-9A-Fa-f]{6})"', xml):
+                h, sat, v = _hsv(c)
+                if sat >= 0.35 and v >= 0.35:
+                    acc[c.upper()] += 1
+        grounds.append(g or "FFFFFF")
+    return grounds, [c for c, _n in acc.most_common(4)]
+
+
+def etree_tostring(el):
+    from lxml import etree
+    return etree.tostring(el, encoding="unicode")
+
+
+def _stock_palette(grounds, accents):
+    """The one stock pairing the deck's ground and lead accent make, or None."""
+    if not grounds or not accents:
+        return None
+    from collections import Counter
+    g = Counter(grounds).most_common(1)[0][0]
+    gh, gs, gv = _hsv(g)
+    ah, as_, av = _hsv(accents[0])
+    if 25 <= gh <= 60 and 0.04 <= gs <= 0.22 and gv >= 0.86 and (ah <= 22 or ah >= 345) and 0.35 <= as_ <= 0.85:
+        return "cream ground + muted red accent"
+    if gv <= 0.2 and as_ >= 0.55 and av >= 0.65 and (75 <= ah <= 170 or 18 <= ah <= 45):
+        return "near-black ground + bright %s accent" % ("green" if ah >= 75 else "orange")
+    if 200 <= gh <= 240 and gs >= 0.35 and 0.12 <= gv <= 0.5 and 15 <= ah <= 42 and as_ >= 0.55:
+        return "navy ground + orange accent"
+    if 255 <= ah <= 300 and as_ >= 0.35 and sum(1 for c in accents[:3] if 255 <= _hsv(c)[0] <= 330) >= 2:
+        return "purple-to-pink accents"
+    return None
+
+
+def check_design_tells(prs):
+    """Eyebrows over every title, a running corner label, rows of number tiles, headlines that restate the
+    number under them, "示意" on most figures, buzzwords, and the stock AI palettes."""
+    from collections import Counter, defaultdict
+    n = len(prs.slides)
+    if n < 3:
+        return "PASS", "too few slides to judge habits"
+    H = prs.slide_height / 914400.0
+    eyebrow, tiles, restated, schem = [], [], [], set()
+    running = defaultdict(set)
+    buzz = Counter()
+    for i, s in enumerate(prs.slides, 1):
+        ps = [(sh, txt.strip(), pt or 0, _top_in(sh, sy)) for sh, txt, pt, _f, sy in _paras(s)]
+        if not ps:
+            continue
+        top = [p for p in ps if p[3] < 0.35 * H and p[2] >= 20]
+        if top and 1 < i < n:
+            t = max(top, key=lambda p: p[2])
+            for sh, txt, pt, y in ps:
+                if sh is not t[0] and 0 < t[3] - y <= 0.9 and pt and pt <= 0.62 * t[2] and len(txt) <= 32 \
+                        and not _NUM_ONLY.match(txt):
+                    eyebrow.append((i, txt[:24]))
+                    break
+        for sh, txt, pt, y in ps:
+            if pt and pt <= 14 and not re.fullmatch(r"[\d\s/|·.\-–—]+", txt) and len(txt) >= 3:
+                running[txt].add(i)
+            if _SCHEMATIC.search(txt):
+                schem.add(i)
+            low = txt.lower()
+            for w in _BUZZ_ZH + _BUZZ_EN:
+                if w in low:
+                    buzz[w] += 1
+        nums = [(sh, txt, pt, y) for sh, txt, pt, y in ps if pt >= 24 and _NUM_ONLY.match(txt)]
+        rows = defaultdict(list)
+        for p in nums:
+            rows[round(p[3] * 4) / 4].append(p)
+        if any(len({id(p[0]) for p in r}) >= 3 and max(p[2] for p in r) <= 1.15 * min(p[2] for p in r)
+               for r in rows.values()):
+            tiles.append(i)
+        big = [p for p in nums if p[2] >= 40]
+        for b in big:
+            tok = re.sub(r"\s", "", b[1])
+            if any(sh is not b[0] and pt >= 18 and tok and tok in re.sub(r"\s", "", txt) and not _NUM_ONLY.match(txt)
+                   for sh, txt, pt, y in ps):
+                restated.append(i)
+                break
+    out = []
+    if len(eyebrow) >= 3 and len(eyebrow) >= 0.4 * (n - 2):
+        out.append("an eyebrow label over the title on %d of %d content slides (e.g. %r) — a kicker on every page "
+                   "is template chrome; let the headline stand alone, and mark a section once, where it starts"
+                   % (len(eyebrow), n - 2, eyebrow[0][1]))
+    rep = sorted(((t, sl) for t, sl in running.items() if len(sl) >= max(4, 0.5 * n)), key=lambda x: -len(x[1]))
+    if rep:
+        out.append("the same small label on %d of %d slides (%r) — a running brand or section tag is chrome; say "
+                   "it once on the cover (a page number for questions is fine)" % (len(rep[0][1]), n, rep[0][0][:30]))
+    if tiles:
+        out.append("a row of three or more equal number tiles on slide(s) %s — the dashboard row is the commonest "
+                   "machine page; draw the numbers as the thing they measure (a bar, a share of a shape, a place on "
+                   "a scale), or keep the one that matters and say the rest" % sorted(tiles)[:6])
+    if len(restated) >= 2:
+        out.append("the headline repeats the big number under it on slide(s) %s — let the number speak and give the "
+                   "headline what the number means" % sorted(restated)[:6])
+    if len(schem) >= 3:
+        out.append("'示意 / illustrative' on %d slides — say once (on the first such figure or in the notes) that the "
+                   "drawings are schematic" % len(schem))
+    hits = [w for w, _c in buzz.most_common()]
+    if len(hits) >= 2:
+        out.append("buzzwords %s — say what it does, with the noun and the number" % hits[:5])
+    pal = _stock_palette(*_deck_colours(prs))
+    if pal:
+        out.append("palette is a stock pairing (%s) — take colour from the subject (a material, a place, a "
+                   "measured scale) or let it encode something, and name that source in the Design plan" % pal)
+    if out:
+        return "ADVISORY", " · ".join(out)
+    return "PASS", "no eyebrow-on-every-page, running label, tile row, restated number, buzzwords or stock palette"
+
+
 def check_latin_fullwidth(prs):
     """A space appears BEFORE full-width punctuation that follows a Latin run.
 
@@ -717,6 +945,8 @@ def main() -> int:
     residue = [
         ("mono wrap",        check_mono_wrap(prs)),
         ("Latin→full-width", check_latin_fullwidth(prs)),
+        ("copy tells",       check_copy_tells(prs)),
+        ("machine look",     check_design_tells(prs)),
         ("box geometry",     check_box_geometry(prs)),
         ("derived pitch",    check_handrolled_pitch(a.build)),
         ("bar of means",     check_bar_of_means(a.build)),

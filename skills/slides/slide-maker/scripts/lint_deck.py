@@ -24,7 +24,8 @@ Checks (tuned for low false-positives):
                   let a band overlap the footer).
   Plus, measured against each text's RENDERED extent (alignment- + anchor-aware, so centred / middle
   text isn't mis-flagged) — the recurring "looks fine to a box-overlap check but cramped to the eye" bugs:
-  4. TEXT PADDING   — text inside a filled card crammed against (or past) the card's BOTTOM edge with
+  4. TEXT PADDING   — text inside a card (a filled block, or an outline that closes — never the bounding box
+                      of an open stroke) crammed against (or past) the card's BOTTOM edge with
                       less than the minimum interior margin (not just hard overflow).
   5. CHIP/LABEL TOO SMALL — a text box coincident with a small filled pill whose label is taller/wider
                       than the pill (a row of chips where the text overruns the chip — size the chip to its text).
@@ -49,6 +50,9 @@ import os
 import math
 import re
 import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np  # noqa: E402  (a declared requirement; the background-picture sampler below is vectorised)
+from pil_compat import pixels  # noqa: E402  (Image.getdata() leaves in Pillow 14)
 from pptx import Presentation
 from pptx.enum.dml import MSO_FILL
 from pptx.enum.shapes import MSO_SHAPE_TYPE, PP_PLACEHOLDER
@@ -83,6 +87,10 @@ except Exception:
 # to be an inline copy as a fallback; a second copy is how two readings drift apart, and deckkit sits in this
 # folder with the same dependencies, so a failure to import it is a broken install that should say so.
 from deckkit import _declared_overlap, _ink_reaching   # noqa: E402
+from deckkit import deck_hangs_punct as _deck_hangs   # noqa: E402 — the deck's own hangingPunct, one reading
+# CJK line breaking: deckkit's ONE rule set (see _wrap_para), never a copy of it
+from deckkit import (cjk_units as _dk_units, cjk_break as _dk_break, cjk_by_char as _dk_by_char,  # noqa: E402
+                     cjk_split_overwide as _dk_split, cjk_script_changes as _dk_changes)
 try:                                                  # real glyph advances, same metrics the build uses
     from deckkit import _pil_font as _dk_pil_font, _MEAS_PREC as _dk_prec
 except Exception:
@@ -286,12 +294,13 @@ def _slide_bg_box(slide, sw, sh):
             "declared": False, "hollow": False, "motif": False, "bled": False}
 
 
-_BG_PIX = {}      # blob sha1 -> (thumbnail rgb list, (w, h), median rgb) — a 30-slide template re-decoded it per slide
+_BG_PIX = {}      # blob sha1 -> (thumbnail rgb array (h*w, 3) int64, (w, h), median rgb) — a 30-slide template re-decoded it per slide
 
 
 def _bg_pixels(bg, owner):
     """(pixels, (w, h), median) of a background picture PowerPoint shows as stored, or None: any colour effect on the
-    blip (transparency, washout, duotone, greyscale, …) means the render is not the pixels — those stay unknowable."""
+    blip (transparency, washout, duotone, greyscale, …) means the render is not the pixels — those stay unknowable.
+    `pixels` is an (h*w, 3) int64 array, row by row (what the list of RGB tuples it replaced held, value for value)."""
     try:
         import hashlib as _hl
         import io as _io
@@ -304,8 +313,8 @@ def _bg_pixels(bg, owner):
         if key not in _BG_PIX:
             im = Image.open(_io.BytesIO(blob)).convert("RGB")
             im.thumbnail((160, 160))
-            px = list(im.getdata())
-            med = tuple(sorted(c[i] for c in px)[len(px) // 2] for i in range(3))
+            px = np.array(list(pixels(im)), dtype=np.int64).reshape(-1, 3)
+            med = tuple(int(np.sort(px[:, i])[len(px) // 2]) for i in range(3))
             _BG_PIX[key] = (px, im.size, med)
         return _BG_PIX[key]
     except Exception:
@@ -313,14 +322,20 @@ def _bg_pixels(bg, owner):
 
 
 def _near_share(px, med):
-    """The share of pixels within a hair (redmean 20) of `med`."""
-    near = 0
-    for c in px:
-        rm = (c[0] + med[0]) / 2.0
-        dr, dg, db = c[0] - med[0], c[1] - med[1], c[2] - med[2]
-        if (2 + rm / 256.0) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256.0) * db * db <= 400.0:
-            near += 1
-    return near / float(max(1, len(px)))
+    """The share of pixels within a hair (redmean 20) of `med`. `px` is an (n, 3+) integer array.
+
+    Vectorised from a per-pixel Python loop (it was 1,047 calls = 5.5 s of one suite). The arithmetic is the loop's,
+    operation for operation and in the same order, on float64 / exact integers, so every count — hence every verdict
+    against the 0.95 floors — is the one the loop gave (tests/test_lint_regressions.py pins it against the loop)."""
+    px = np.asarray(px)
+    n = len(px)
+    if n == 0:
+        return 0.0
+    c0, c1, c2 = px[:, 0], px[:, 1], px[:, 2]
+    rm = (c0 + med[0]) / 2.0
+    dr, dg, db = c0 - med[0], c1 - med[1], c2 - med[2]
+    d = (2 + rm / 256.0) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256.0) * db * db
+    return int(np.count_nonzero(d <= 400.0)) / float(max(1, n))
 
 
 def _uniform_picture_fill(bg, owner):
@@ -346,8 +361,8 @@ def _bg_under(rec, t, sw, sh):
     px, (iw, ih), med = pix
     x0, x1 = max(0, int(t["l"] / sw * iw)), min(iw, max(int(t["l"] / sw * iw) + 1, int(t["r"] / sw * iw)))
     y0, y1 = max(0, int(t["t"] / sh * ih)), min(ih, max(int(t["t"] / sh * ih) + 1, int(t["b"] / sh * ih)))
-    sub = [px[yy * iw + xx] for yy in range(y0, y1) for xx in range(x0, x1)]
-    return rec["fill"] if sub and _near_share(sub, med) >= 0.95 else "UNKNOWN"
+    sub = px.reshape(ih, iw, 3)[y0:y1, x0:x1].reshape(-1, 3)     # the same pixels, row by row
+    return rec["fill"] if len(sub) and _near_share(sub, med) >= 0.95 else "UNKNOWN"
 
 
 _A11Y_TITLE_TAG = "deckkit-a11ytitle"
@@ -410,10 +425,28 @@ def _boxes(slide, sw, sh, slide_no=None, record=True):
                 w, h = _pw, _ph
             else:
                 poly = rotgeom.corners(_fl, _ft, _fw, _fh, _rot)
+        # What the shape's geometry DRAWS, for the card checks (read in its own unrotated frame, before a vertical
+        # text frame is swapped below): see _paint_of / _regions.
+        _fill_on, _line_on = _paint_of(s)
+        _regs = _regions(s, _fl, _ft, _fw, _fh, _fill_on, _line_on)
+        _card = _card_body(s, _regs, _fill_on, _line_on, _fw, _fh)
+        _srot = _rot                                     # the SHAPE's turn; _rot below is where its text runs
         full = s.text_frame.text.strip() if s.has_text_frame else ""
         txt = full.replace("\n", " ")[:26]
+        # VERTICAL text (bodyPr vert="eaVert", ink's columns): its lines run DOWN the box and stack right to left —
+        # laid out exactly as horizontal text in a frame as long as the box is tall, turned 90deg clockwise. So it
+        # is recorded as that turned frame, and every text-flow check (line count, last line, rendered ink box,
+        # collisions) reads it the way it already reads rotated text. The painted footprint (l/t/r/b) is the box's
+        # own either way. Read as horizontal, an 11-character quote in a one-em column was eleven one-glyph lines:
+        # ORPHANED PUNCTUATION and WIDOW on every Chinese page of ink, whose render sets it in ONE column.
+        _vt = _vert_turn(s) if txt else 0.0
+        if _vt:
+            _cx, _cy = _fl + _fw / 2.0, _ft + _fh / 2.0
+            _fl, _ft, _fw, _fh = _cx - _fh / 2.0, _cy - _fw / 2.0, _fh, _fw
+            _rot = rotgeom.norm(_rot + _vt)
         paras, size, align, anchor, mathfont = [], 0.0, None, None, None
         pspace = []                                      # (space_before, space_after) pt, one per kept paragraph
+        lsp = None                                       # largest explicit line-spacing MULTIPLE in the box
         _face, _bold = None, False
         if s.has_text_frame:
             size = max((r.font.size.pt for p in s.text_frame.paragraphs for r in p.runs if r.font.size),
@@ -435,6 +468,9 @@ def _boxes(slide, sw, sh, slide_no=None, record=True):
                         mathfont = r.font.name           # an equation_native run in a math font
                 if pr:
                     paras.append(pr)
+                    _ls = p.line_spacing
+                    if isinstance(_ls, float):           # a multiple (1.15); a Length (exact pt) is left alone
+                        lsp = max(lsp or 0.0, _ls)
                     try:                                 # paragraph spacing in points (None = inherited 0)
                         pspace.append((p.space_before.pt if p.space_before is not None else 0.0,
                                        p.space_after.pt if p.space_after is not None else 0.0))
@@ -483,6 +519,7 @@ def _boxes(slide, sw, sh, slide_no=None, record=True):
                         except Exception:
                             run_fmt.append((None, None))
         fill_rgb = None                                  # solid-fill colour of this shape, if resolvable
+        fill_alpha = 1.0                                 # <a:alpha> on that solid fill (1.0 = opaque)
         fill_unk = False                                 # True = fill exists but colour unknowable
         try:                                             #   (gradient/picture/pattern, or theme solid)
             from pptx.enum.dml import MSO_FILL
@@ -491,6 +528,10 @@ def _boxes(slide, sw, sh, slide_no=None, record=True):
                 fill_unk = True                          # theme colour raises below, leaving unk=True
                 fill_rgb = str(s.fill.fore_color.rgb)
                 fill_unk = False
+                _fa = s._element.spPr.find(qn("a:solidFill"))
+                _fa = _fa.find(".//" + qn("a:alpha")) if _fa is not None else None
+                if _fa is not None:                      # a translucent tint is NOT its own colour:
+                    fill_alpha = int(_fa.get("val", "100000")) / 100000.0   # composited in _backing_fill
             elif ft in (MSO_FILL.GRADIENT, MSO_FILL.PATTERNED, MSO_FILL.PICTURE, MSO_FILL.TEXTURED):
                 fill_unk = True
         except Exception:
@@ -520,13 +561,17 @@ def _boxes(slide, sw, sh, slide_no=None, record=True):
         except Exception:
             tph = False
         out.append({"l": l, "t": t, "w": w, "h": h, "zi": zi,
-                    "cpoly": _cust_polys(s, l, t, w, h) if not _rot else None,
+                    "cpoly": _cust_polys(s, l, t, w, h) if not _srot else None,
+                    # the CARD reading (TEXT PADDING, UNEVEN CARD HEIGHTS): does the geometry draw a body that
+                    # bounds a region, and which regions (freeform only, frame coordinates) — see _card_body
+                    "fill_on": _fill_on, "line_on": _line_on, "regions": _regs,
+                    "card": _card,
                     "r": l + w if _pr is None else _pr, "b": t + h if _pb is None else _pb,
                     "rot": _rot, "fl": _fl, "ft": _ft, "fw": _fw, "fh": _fh, "poly": poly,
-                    "runs": run_colors, "run_hl": run_hl, "run_fmt": run_fmt, "fill": fill_rgb, "unk": fill_unk, "pic": is_pic, "grad": is_grad,
+                    "runs": run_colors, "run_hl": run_hl, "run_fmt": run_fmt, "fill": fill_rgb, "alpha": fill_alpha, "unk": fill_unk, "pic": is_pic, "grad": is_grad,
                     "icon": icon_ink,
                     "st": str(s.shape_type).split()[0], "txt": txt, "full": full, "size": size or 12.0,
-                    "paras": paras, "pspace": pspace, "solid": s.shape_type in SOLID, "align": align, "anchor": anchor,
+                    "paras": paras, "pspace": pspace, "lsp": lsp, "solid": s.shape_type in SOLID, "align": align, "anchor": anchor,
                     "font": _face, "bold": _bold,
                     "text": bool(s.has_text_frame and txt), "descr": descr, "mathfont": mathfont,
                     "title_ph": tph, "bg": (w * h) >= 0.95 * (sw * sh), "grp": grp,
@@ -566,7 +611,18 @@ def _boxes(slide, sw, sh, slide_no=None, record=True):
     return out
 
 
-def categorical_slides(prs, sw=None, sh=None):
+def _slide_records(prs, boxes):
+    """`boxes` (one `_boxes` record list per slide, in slide order) if it is usable for `prs`, else None.
+
+    A caller-supplied list that does not line up with the deck (wrong length) is refused, not trusted: the
+    readers fall back to walking the slides themselves, so a mismatch can only cost time, never change an answer.
+    A None entry stands for a slide whose walk raised — skipped by the readers, exactly as when they walk it."""
+    if boxes is None:
+        return None
+    return boxes if len(boxes) == len(prs.slides) else None
+
+
+def categorical_slides(prs, sw=None, sh=None, boxes=None):
     """Slide numbers whose CONTENT looks like a category set — the shape an icon family serves.
 
     ONE definition, imported by both gate paths, never copied. `render_deck.py --gate-check` used
@@ -585,9 +641,13 @@ def categorical_slides(prs, sw=None, sh=None):
     It OVER-COUNTS by construction — tables, timelines and stat rows share this shape — so every
     caller must treat it as a prompt to re-decide, never as proof. Neither path may fail a deck on
     this number alone without offering a written escape.
+
+    `boxes`, when given, is the per-slide record lists `_boxes` already returned for THIS deck at this canvas size
+    (`_slide_records`) — read, never changed here — so a caller that has walked the deck does not walk it again.
     """
     if sw is None or sh is None:
         sw, sh = prs.slide_width / 914400.0, prs.slide_height / 914400.0
+    boxes = _slide_records(prs, boxes)
     hits = []
     for i, s in enumerate(prs.slides, 1):
         try:
@@ -595,7 +655,7 @@ def categorical_slides(prs, sw=None, sh=None):
             # notes are recorded ONCE by the walk that carries slide_no, and a second recording
             # walk re-reports every rotated group as "slide ?" — the exact regression
             # tests/test_lint_regressions.py guards.
-            bx = [b for b in _boxes(s, sw, sh, record=False)
+            bx = [b for b in (boxes[i - 1] if boxes is not None else _boxes(s, sw, sh, record=False))
                   if b.get("text") and not b.get("bg")]
         except Exception:
             continue
@@ -650,7 +710,7 @@ def categorical_slides(prs, sw=None, sh=None):
     return hits
 
 
-def icon_evidence(prs, sw=None, sh=None):
+def icon_evidence(prs, sw=None, sh=None, boxes=None):
     """What the BUILT FILE says about icons: which slides read as category sets, and how many
     icon-sized content pictures are actually in the deck.
 
@@ -669,21 +729,31 @@ def icon_evidence(prs, sw=None, sh=None):
     Returns {"categorical": [slide numbers], "icons": int}. Both callers treat `categorical` as a
     prompt to re-decide rather than proof — the detector over-counts by construction (tables,
     timelines, stat rows share the shape of a category row).
+
+    `boxes`: the per-slide `_boxes` records for this deck at this canvas size when the caller already has them
+    (`lint` does — it walked every slide once for its own checks); otherwise each slide is walked here, ONCE, and
+    the same records answer both questions below (they used to be walked twice more, to the same result).
     """
     if sw is None or sh is None:
         sw, sh = prs.slide_width / 914400.0, prs.slide_height / 914400.0
     sig, n_sl = {}, len(prs.slides) or 1
-    for s in prs.slides:
-        try:
-            boxes = _boxes(s, sw, sh, record=False)      # read-only walk; see categorical_slides
-        except Exception:
+    recs = _slide_records(prs, boxes)
+    if recs is None:
+        recs = []
+        for s in prs.slides:
+            try:
+                recs.append(_boxes(s, sw, sh, record=False))   # read-only walk; see categorical_slides
+            except Exception:
+                recs.append(None)                                # that slide is skipped by both readers
+    for slide_recs in recs:
+        if slide_recs is None:
             continue
-        for b in boxes:
+        for b in slide_recs:
             if b.get("pic") and not b.get("bg") and b["w"] < 1.2 and b["h"] < 1.2:
                 k = (round(b["l"], 1), round(b["t"], 1), round(b["w"], 1), round(b["h"], 1))
                 sig[k] = sig.get(k, 0) + 1
     icons = sum(c for c in sig.values() if c <= max(2, 0.5 * n_sl))
-    return {"categorical": categorical_slides(prs, sw, sh), "icons": icons}
+    return {"categorical": categorical_slides(prs, sw, sh, boxes=recs), "icons": icons}
 
 
 def _text_w(text, size_pt, face=None, bold=False):
@@ -717,27 +787,89 @@ def _text_w(text, size_pt, face=None, bold=False):
     return w + len(rest) * (size_pt / 72.0) * 0.52
 
 
+# CJK LINE ENDS, as LibreOffice sets them: deckkit's rule set (CJK_HANG_MARKS and the rules above it — cjk_units,
+# cjk_may_break, cjk_break), the same one the layout's line model and deckkit's build-time measure break by. This lint
+# carried its own copy (2026-10-22), and it drifted from the render: it refused a hang on any line with Latin in it
+# ("AB螺丝刀 / 握在来访" where LibreOffice sets "AB螺丝刀， / 握在来访"), carried ONE character down and split a Latin
+# word ("螺丝刀握WikiGPT- / 5，", "Claud / e。"), let ( [ { end a line, broke before the space in "GPT ，" and "（ 在"
+# (the render moves the word and the bracket down) and wrapped Korean character by character (it wraps at spaces).
+_HANG_PUNCT = True        # the deck's own declaration — lint() sets it per deck (deckkit.deck_hangs_punct)
+
+
+def _wide(ch):
+    return ord(ch) > 0x2E80                    # the same CJK split _text_w measures by
+
+
+def _wrap_para(pr, width_in, face=None, bold=False):
+    """The wrapped lines (strings) of ONE paragraph [(text, size_pt), ...] at `width_in`: each run at its own size, CJK
+    at 1 em and Latin measured in the face (see `_text_w`). A paragraph with no CJK wraps character by character,
+    exactly as it always has. One with CJK breaks by deckkit's line rules (cjk_units / cjk_break): Chinese and Japanese
+    between characters and whole Latin words, with LibreOffice's line ends, plus its autospace at every change of
+    script (deckkit.cjk_script_changes); Korean at spaces; a word wider than the line on a line of its own, broken
+    between its syllables or at its punctuation (deckkit.cjk_split_overwide)."""
+    chars, ws, ems = [], [], []
+    for text, size_pt in pr:
+        for ch in text:
+            chars.append(ch)
+            ws.append(0.0 if ch == "\n" else _text_w(ch, size_pt, face, bold))
+            ems.append(size_pt / 72.0)
+    if not any(_wide(ch) for ch in chars):
+        lines, line, w = [], "", 0.0
+        for ch, cw in zip(chars, ws):
+            if ch == "\n":
+                lines.append(line); line, w = "", 0.0; continue
+            if w + cw > width_in and w > 0:
+                lines.append(line); line, w = ch, cw
+            else:
+                line += ch; w += cw
+        return lines + [line]
+    import display_type as _dt
+    flat, lines, k0 = "".join(chars), [], 0
+    for seg in flat.split("\n"):                                    # a line break in the paragraph is a hard break
+        p0, k0 = k0, k0 + len(seg) + 1
+        pre = [0.0]
+        for cw in ws[p0:p0 + len(seg)]:
+            pre.append(pre[-1] + cw)
+        body = seg.lstrip(" ")
+        q = len(seg) - len(body)
+        base, at = _dk_units(body), []
+        for sep, u in base:                                         # where each unit starts in `seg`
+            q += len(sep); at.append(q); q += len(u)
+        breaks = set()                                              # a word wider than the line breaks, on its own
+        units = _dk_split(base, lambda k_, i_, j_: pre[at[k_] + j_] - pre[at[k_] + i_], width_in, breaks)
+        offs, q = [], len(seg) - len(body)                          # offs: where each unit itself starts in `seg`
+        for sep, u in units:
+            q += len(sep); offs.append(q); q += len(u)
+        ends = [o + len(u) for o, (_s, u) in zip(offs, units)]
+        changes = _dk_changes(units)
+        em = max(ems[p0:p0 + len(seg)] or [0.0])
+        auto = _dt.AUTOSPACE_EM * em
+
+        def width(a, b):
+            return pre[ends[b - 1]] - pre[offs[a]] + auto * changes(a, b)
+
+        def space(a, b, n=None):                                    # the line and the separator before units[b]
+            s0 = offs[b] - len(units[b][0])                         # (its first n spaces)
+            return width(a, b) + pre[offs[b] if n is None else min(offs[b], s0 + n)] - pre[s0]
+
+        def carry(a, n):                                            # n spaces carried to the start of a line
+            return pre[offs[a]] - pre[offs[a] - n] + auto * changes.carried(a)
+        # the spaces at a break go where LibreOffice puts them — after a hung mark, or the ones a run cannot keep, to
+        # the start of the next line; a paragraph's leading spaces to the start of its first (deckkit's rule)
+        for a, b in _dk_break(units, width, width_in, space, hang=_HANG_PUNCT, rules=_dk_by_char(body),
+                              breaks=breaks, carry=carry, lead=len(seg) - len(body)):
+            lines.append(seg[offs[a]:ends[b - 1]] if b > a else "")
+    return lines
+
+
 def _est_lines(paras, width_in, face=None, bold=False):
     """CJK-aware estimate of total wrapped line count across paragraphs, using each RUN's own font
     size (so a mixed-size 'small label + big value' stat line counts as one line, not two). CJK glyph
-    ≈ 1 em; Latin measured with the REAL face when `face` is known (see `_text_w`), else ≈ 0.52 em."""
+    ≈ 1 em; Latin measured with the REAL face when `face` is known (see `_text_w`), else ≈ 0.52 em.
+    CJK line ends follow the renderer (deckkit's line rules, see _wrap_para)."""
     if width_in <= 0 or not paras:
         return 1
-    total = 0
-    for pr in paras:
-        lines, w = 1, 0.0
-        for text, size_pt in pr:
-            em = max(0.01, size_pt / 72.0)
-            for ch in text:
-                if ch == "\n":
-                    lines += 1; w = 0.0; continue
-                cw = _text_w(ch, size_pt, face, bold)
-                if w + cw > width_in and w > 0:
-                    lines += 1; w = cw
-                else:
-                    w += cw
-        total += lines
-    return total or 1
+    return sum(len(_wrap_para(pr, width_in, face, bold)) for pr in paras) or 1
 
 
 def _last_line(paras, width_in, face=None, bold=False):
@@ -745,20 +877,7 @@ def _last_line(paras, width_in, face=None, bold=False):
     so we can catch a lone trailing punctuation mark or a single orphaned glyph (避头尾 / widow)."""
     if width_in <= 0 or not paras:
         return ""
-    line = ""
-    for pr in paras:
-        line, w = "", 0.0
-        for text, size_pt in pr:
-            em = max(0.01, size_pt / 72.0)
-            for ch in text:
-                if ch == "\n":
-                    line, w = "", 0.0; continue
-                cw = _text_w(ch, size_pt, face, bold)
-                if w + cw > width_in and w > 0:
-                    line, w = ch, cw          # this char starts a new line
-                else:
-                    line += ch; w += cw
-    return line                                # last paragraph's last line = the box's last line
+    return _wrap_para(paras[-1], width_in, face, bold)[-1]   # last paragraph's last line = the box's last line
 
 
 # punctuation that must never stand alone at the start of a line (closing marks)
@@ -778,10 +897,18 @@ def _frame(t):
     return f
 
 
+def _pitch(f):
+    """Line pitch (in) of a text record: the default factor, grown by an explicit line-spacing multiple.
+    The fixed 1.25 ignored `line_spacing=1.15` (≈1.38× size) and measured such text short of its render
+    — a test build's rows passed here and overlapped on the page (2026-11-27). Only ever GROWS the
+    default, so tight display text keeps today's reading."""
+    base = 1.4 if _cjk(f) else 1.25
+    return (f["size"] / 72.0) * max(base, 1.2 * (f.get("lsp") or 0.0))
+
+
 def _txt_h(t):
     f = _frame(t)
-    return _est_lines(f["paras"], f["w"], f.get("font"), f.get("bold", False)) * \
-        (f["size"] / 72.0) * (1.4 if _cjk(f) else 1.25)
+    return _est_lines(f["paras"], f["w"], f.get("font"), f.get("bold", False)) * _pitch(f)
 
 
 def _nat_width(t):                                       # natural one-line width of the widest paragraph
@@ -987,7 +1114,7 @@ def _glyph_bands(im, s, sw, sh):
     ps = s.get("pspace") or []
     if not s.get("rot") and ps and len(ps) == len(s.get("paras") or []) and any(b_ or a_ for b_, a_ in ps):
         f = _frame(s)
-        pitch = (s["size"] / 72.0) * (1.4 if _cjk(f) else 1.25)
+        pitch = _pitch(f)
         rows, y = [], 0.0
         for i, pr in enumerate(s["paras"]):
             if i:
@@ -1269,7 +1396,7 @@ def _region_bg_lum(im, s, sw, sh, ink_lum):
     if reg.width * reg.height > 6400:                    # cap the pixel walk (~80×80 per shape)
         f = (6400.0 / (reg.width * reg.height)) ** 0.5
         reg = reg.resize((max(3, int(reg.width * f)), max(3, int(reg.height * f))))
-    lums = sorted(_px_lum(p) for p in reg.getdata())
+    lums = sorted(_px_lum(p) for p in pixels(reg))
     bg = [v for v in lums if abs(v - ink_lum) >= 0.14]
     if len(bg) < max(12, 0.2 * len(lums)):               # backdrop ≈ ink-coloured throughout
         bg = lums
@@ -1312,7 +1439,7 @@ def _icon_ink(blob):
         im = im.convert("RGBA")
         if max(im.size) > 96:
             im = im.resize((96, 96), Image.NEAREST)
-        px = list(im.getdata())
+        px = list(pixels(im))
     except Exception:
         return None
     op = [q for q in px if q[3] > 200]
@@ -1572,6 +1699,159 @@ def _cust_polys(sh, l, t, w, h):
         return None
 
 
+_FILL_TAGS = ("solidFill", "gradFill", "blipFill", "pattFill", "grpFill")
+# preset geometries that are OPEN strokes: drawn in line only, they bound nothing
+_OPEN_PRESETS = {"line", "arc", "leftBracket", "rightBracket", "leftBrace", "rightBrace", "bracketPair", "bracePair",
+                 "straightConnector1", "bentConnector2", "bentConnector3", "bentConnector4", "bentConnector5",
+                 "curvedConnector2", "curvedConnector3", "curvedConnector4", "curvedConnector5"}
+
+
+def _paint_of(sh):
+    """(fill, line): does this shape paint a fill / a visible outline? Its own spPr decides; where spPr is silent,
+    its style's fillRef/lnRef do (idx 0 paints nothing). A picture or a table paints its box. Unreadable → (True,
+    False), the old reading (every solid shape a filled block)."""
+    try:
+        el = sh._element
+        if not el.tag.endswith("}sp"):
+            return True, False
+        sp = el.find(qn("p:spPr"))
+        style = el.find(qn("p:style"))
+
+        def ref(name):
+            r = style.find(qn("a:" + name)) if style is not None else None
+            try:
+                return r is not None and int(r.get("idx") or 0) > 0
+            except ValueError:
+                return False
+        fill = line = None
+        if sp is not None:
+            for c in sp:
+                tag = c.tag.split("}")[-1]
+                if tag == "noFill":
+                    fill = False
+                elif tag in _FILL_TAGS:
+                    fill = True
+            ln = sp.find(qn("a:ln"))
+            if ln is not None:
+                for c in ln:
+                    tag = c.tag.split("}")[-1]
+                    if tag == "noFill":
+                        line = False
+                    elif tag in _FILL_TAGS:
+                        line = True
+        return (ref("fillRef") if fill is None else fill), (ref("lnRef") if line is None else line)
+    except Exception:
+        return True, False
+
+
+def _regions(sh, l, t, w, h, fill, line):
+    """The regions a CUSTOM-GEOMETRY shape's drawing bounds, as polygons in its unrotated frame (l, t, w, h) — or None
+    for any other shape, or one this cannot read (an arcTo): the bounding box then stands in, as before.
+
+    A filled path bounds each of its sub-outlines (a fill closes them); a path drawn in line only bounds a sub-outline
+    that CLOSES — explicitly, or by coming back to its start (a hand-drawn chalk box ends a few hundredths short). An
+    OPEN polyline bounds nothing: a circuit trace, a hanger's hook, a set of pen strokes; nor does a sliver whose area is
+    under 5% of its box (a zero-area spacer drawn corner to corner). Bezier control points stand in for their curve;
+    flipH/flipV mirror the points."""
+    try:
+        el = sh._element
+        if not el.tag.endswith("}sp"):
+            return None                                      # a picture cropped to a shape stays its box, as before
+        A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+        paths = el.findall(".//" + A + "custGeom/" + A + "pathLst/" + A + "path")
+        if not paths or not w or not h:
+            return None
+        xf = el.find(".//" + A + "xfrm")
+        fh = xf is not None and xf.get("flipH") in ("1", "true")
+        fv = xf is not None and xf.get("flipV") in ("1", "true")
+        out = []
+        for path in paths:
+            p_fill = fill and path.get("fill") != "none"
+            p_line = line and path.get("stroke") not in ("0", "false")
+            pw, ph = float(path.get("w") or 0), float(path.get("h") or 0)
+            if pw <= 0 or ph <= 0:
+                return None
+            subs, cur = [], []
+            for cmd in path:
+                tag = cmd.tag.split("}")[-1]
+                pts = []
+                for p_ in cmd.findall(A + "pt"):
+                    u, v = float(p_.get("x")) / pw, float(p_.get("y")) / ph
+                    pts.append((l + (1 - u if fh else u) * w, t + (1 - v if fv else v) * h))
+                if tag == "moveTo":
+                    if cur:
+                        subs.append((cur, False))
+                    cur = list(pts)
+                elif tag in ("lnTo", "cubicBezTo", "quadBezTo"):
+                    cur += pts
+                elif tag == "close":
+                    if cur:
+                        subs.append((cur, True))
+                    cur = []
+                elif tag == "arcTo":
+                    return None
+            if cur:
+                subs.append((cur, False))
+            for pts, closed in subs:
+                if len(pts) < 3:
+                    continue                                 # a segment bounds nothing
+                xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+                bw_, bh_ = max(xs) - min(xs), max(ys) - min(ys)
+                if rotgeom.area(pts) < 0.05 * bw_ * bh_ or bw_ <= 0 or bh_ <= 0:
+                    continue                                 # a sliver (zero-area spacer, a line out and back)
+                if p_fill:
+                    out.append(pts)
+                elif p_line:
+                    gap = math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1])
+                    if closed or gap <= max(0.15, 0.08 * math.hypot(bw_, bh_)):
+                        out.append(pts)
+        return out
+    except Exception:
+        return None
+
+
+def _card_body(sh, regions, fill, line, fw, fh):
+    """May this shape be read as a CARD — a body that bounds the words on it, sized against its siblings?
+
+    A picture or a table: its box. A freeform whose drawing could be read: only when ONE region spans (90% of) its
+    frame — a card, a balloon, a die, a closed chalk outline; not a scatter of dots, a sprite's pixels, a run of
+    board squares, nor any open stroke (those bound nothing, so their box is nothing a reader sees). Anything else: it
+    must paint — a fill, or an outline that closes (a terminal or a brutalist card is drawn in line). Every freeform
+    used to be a card whatever it drew: an open circuit trace spanning the page read as a card its caption 'ran PAST'
+    (circuit, boardgame, scoreboard), two dot fields as a row of uneven cards (comic)."""
+    if str(sh.shape_type).startswith(("PICTURE", "TABLE")):
+        return True
+    if regions is not None:
+        for poly in regions:
+            xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+            if (max(xs) - min(xs)) >= 0.9 * fw and (max(ys) - min(ys)) >= 0.9 * fh:
+                return True
+        return False
+    if fill:
+        return True
+    if not line:
+        return False
+    try:
+        g = sh._element.find(".//" + qn("a:prstGeom"))
+        return g is None or g.get("prst") not in _OPEN_PRESETS
+    except Exception:
+        return True
+
+
+# bodyPr vert: how far the lines turn from horizontal (clockwise). eaVert/vert: down the box, columns right to left;
+# vert270: up the box. The stacked word-art and Mongolian forms are read as eaVert (their column order differs).
+_VERT_TURN = {"vert": 90.0, "eaVert": 90.0, "wordArtVert": 90.0, "wordArtVertRtl": 90.0, "mongolianVert": 90.0,
+              "vert270": 270.0}
+
+
+def _vert_turn(sh):
+    try:
+        bp = sh._element.find(".//" + qn("a:bodyPr"))
+        return _VERT_TURN.get(bp.get("vert") if bp is not None else None, 0.0)
+    except Exception:
+        return 0.0
+
+
 def _in_polys(paths, x, y):
     """Is (x, y) on the paint of these filled paths: inside ANY path (their union), each path by even-odd over its own
     sub-outlines (so a ring's hole is outside, and two overlapping pieces do not cancel)."""
@@ -1588,6 +1868,15 @@ def _in_polys(paths, x, y):
     return False
 
 
+def _over(top, alpha, under):
+    """`top` at `alpha` composited over `under` (hex). Unknown underneath → "UNKNOWN" (never assume white)."""
+    if not under or under == "UNKNOWN":
+        return "UNKNOWN"
+    a, b = int(top, 16), int(under, 16)
+    ch = [round(alpha * ((a >> sh) & 255) + (1 - alpha) * ((b >> sh) & 255)) for sh in (16, 8, 0)]
+    return "%02X%02X%02X" % tuple(ch)
+
+
 def _backing_fill(bx, ti, own=True, chrome=()):
     """The topmost solid fill under text shape bx[ti]: the shape's OWN fill if solid, else the
     highest lower-z shape whose box covers the text (center inside + >=50% overlap). A picture,
@@ -1600,7 +1889,7 @@ def _backing_fill(bx, ti, own=True, chrome=()):
     (the old behaviour) but resolves a template's own brand furniture to the page colour."""
     t = bx[ti]
     if own:
-        if t["fill"]:
+        if t["fill"] and t.get("alpha", 1.0) >= 0.999:
             return t["fill"]
         if t.get("unk"):
             return "UNKNOWN"
@@ -1618,9 +1907,15 @@ def _backing_fill(bx, ti, own=True, chrome=()):
             continue                                     # the text sits in the shape's hole (ink's ensō), not on its paint
         if s["pic"] or s.get("unk"):
             best, best_is_bg = "UNKNOWN", bool(s.get("bg"))
+        elif s["fill"] and s.get("alpha", 1.0) < 0.999:
+            # a translucent tint shows what is under it: a 14% wash over cream IS (almost) cream. Taken as
+            # solid it failed every line drawn on it (a test build declared ~90 marks decorative, 2026-11-27)
+            best = _over(s["fill"], s["alpha"], best)
         elif s["fill"]:
             # a background read from a picture is its colour only where the text sits on that colour
             best, best_is_bg = (_bg_under(s, t, s["w"], s["h"]) if s.get("bgpix") else s["fill"]), bool(s.get("bg"))
+    if own and t["fill"] and best is not None:
+        best = _over(t["fill"], t.get("alpha", 1.0), best)
     # inherited chrome sits between the page background and the slide's own shapes
     if chrome and (best is None or best_is_bg):
         ch = _chrome_under(chrome, t)
@@ -1641,6 +1936,8 @@ def _fill_under_point(bx, x, y, zmax):
             continue
         if s["pic"] or s.get("unk"):
             best = "UNKNOWN"
+        elif s["fill"] and s.get("alpha", 1.0) < 0.999:
+            best = _over(s["fill"], s["alpha"], best)
         elif s["fill"]:
             best = (_bg_under(s, {"l": x - 0.05, "r": x + 0.05, "t": y - 0.05, "b": y + 0.05}, s["w"], s["h"])
                     if s.get("bgpix") else s["fill"])
@@ -1931,6 +2228,19 @@ def _edge_pairs(bx):
     return out
 
 
+def _source_lines(slide):
+    """Line count of the slide's `deckkit.source_note()` (recorded in its name at build time); 0 when none."""
+    n = 0
+    for shp in slide.shapes:
+        nm = str(getattr(shp, "name", "") or "")
+        if nm.startswith("deckkit-source:"):
+            try:
+                n = max(n, int(nm.split(":", 1)[1]))
+            except ValueError:
+                pass
+    return n
+
+
 def _slide_stats(slide, bx, sw, sh):
     footer_y = sh - 0.6                                  # used by the half-occupancy checks below
     load = reading_load(slide, bx, sh)
@@ -2036,6 +2346,7 @@ def _slide_stats(slide, bx, sw, sh):
         "halves": halves, "boxy": boxy, "lean_x": lean_x, "edge_pairs": _edge_pairs(bx),
         "notes": notes_text,
         "notes_words": _text_load(notes_text),
+        "src_lines": _source_lines(slide),
         "pingfang": pingfang,
         "cjk_tight": tight, "sp_spaced": sp_y, "sp_unspaced": sp_n,
         "size_clusters": _size_clusters(bx, sh),
@@ -2601,6 +2912,64 @@ def _render_png_paths(path, renders_dir, n):
     return pngs
 
 
+def _svg_blank_faults(prs, pngs):
+    """SVG BLANK IN RENDER: a picture carrying an svgBlip (deckkit's vector icons) whose PNG fallback
+    has ink but whose area in the render is one flat colour. LibreOffice has drawn svgBlip images
+    as blank rectangles in some builds (tdf#172094, open on 26.8), and the delivered PDF comes from
+    that same render — so a regression there would ship a deck with every icon missing, silently.
+    Returns [(slide#, message)]; nothing without renders."""
+    if not pngs or len(pngs) != len(prs.slides):
+        return []
+    import io
+    from PIL import Image, ImageStat
+    sw, sh = prs.slide_width, prs.slide_height
+    out = []
+
+    def pics(shapes, tf=(0.0, 0.0, 1.0, 1.0)):
+        """(picture, slide-space box) — a group child's offsets are in the group's own child
+        space (chOff/chExt), so each group level maps them onto where the group draws."""
+        ox, oy, kx_, ky_ = tf
+        for x in shapes:
+            if x.shape_type == 6:
+                try:
+                    xf = x._element.grpSpPr.find(qn("a:xfrm"))
+                    off, ext = xf.find(qn("a:off")), xf.find(qn("a:ext"))
+                    co, ce = xf.find(qn("a:chOff")), xf.find(qn("a:chExt"))
+                    gx = int(ext.get("cx")) / max(1, int(ce.get("cx")))
+                    gy = int(ext.get("cy")) / max(1, int(ce.get("cy")))
+                    sub = (ox + kx_ * (int(off.get("x")) - gx * int(co.get("x"))),
+                           oy + ky_ * (int(off.get("y")) - gy * int(co.get("y"))), kx_ * gx, ky_ * gy)
+                except Exception:
+                    continue                     # an unreadable group transform: skip, never guess
+                yield from pics(x.shapes, sub)
+            elif x._element.xpath(".//*[local-name()='svgBlip']"):
+                yield x, (ox + kx_ * x.left, oy + ky_ * x.top, kx_ * x.width, ky_ * x.height)
+    for si, (slide, png) in enumerate(zip(prs.slides, pngs), 1):
+        found = list(pics(slide.shapes))
+        if not found:
+            continue
+        ren = Image.open(png).convert("L")
+        kx, ky = ren.width / sw, ren.height / sh
+        for x, (bl, bt, bw, bh) in found:
+            try:
+                alpha = Image.open(io.BytesIO(x.image.blob)).convert("RGBA").getchannel("A")
+                if ImageStat.Stat(alpha).mean[0] < 255 * 0.03:      # the fallback itself is ~empty
+                    continue
+                if getattr(x, "rotation", 0):
+                    continue
+                box = (max(0, int(bl * kx)), max(0, int(bt * ky)),     # PIL pads an off-image crop
+                       min(ren.width, int((bl + bw) * kx)), min(ren.height, int((bt + bh) * ky)))
+                if box[2] - box[0] < 4 or box[3] - box[1] < 4:
+                    continue
+                if ImageStat.Stat(ren.crop(box)).stddev[0] < 2.0:
+                    out.append((si, f"SVG BLANK IN RENDER: '{x.name}' has ink in its PNG fallback but "
+                                    "renders as a flat box — this LibreOffice draws the svgBlip blank "
+                                    "(tdf#172094). Rebuild with deckkit.SVG_ICONS = False (PNG only)"))
+            except Exception:
+                continue
+    return out
+
+
 def _load_render_lums(path, renders_dir, n, pngs=...):
     """Per-slide (mean luminance, mean HSV saturation, largest blank column-void fraction) from
     the rendered PNGs, or None. Discovery/guards live in _render_png_paths; lint() passes its
@@ -2622,7 +2991,7 @@ def _load_render_lums(path, renders_dir, n, pngs=...):
             band = _render_void_band(im)
             w, h = im.size
             im = im.resize((64, max(1, int(64 * h / w))))
-            px = list(im.getdata())
+            px = list(pixels(im))
             m = len(px)
             lum = sum(0.299 * r + 0.587 * g + 0.114 * b for r, g, b in px) / (m * 255.0)
             sat = 0.0
@@ -3231,6 +3600,11 @@ def _print_stats(rows, mode, sw, sh, lums=None, static_ok=False, icon_ev=None, b
         warns.append(f"SMALL TYPE: body-median {body_med:.0f}pt is under the ~{floor:.0f}pt floor for this "
                      f"{sw:.1f}in-wide canvas (≈18-22pt on a standard 13.3in slide) — a presented deck's body "
                      f"text must read from the back of the room; fewer words, bigger type")
+    src_long = [i + 1 for i, r in enumerate(rows) if r.get("src_lines", 0) >= 2]
+    if mode == "presented" and src_long:
+        warns.append("SOURCE CLUTTER: the source line runs to 2+ lines on slide(s) %s — on a presented deck keep it "
+                     "to one line (source + date); move method notes and caveats to the speaker notes (they count "
+                     "as provenance) or the sources page" % ", ".join(map(str, src_long[:8])))
     if mode in ("presented", "textheavy") and builds == 0 and n > 2 and not static_ok:
         warns.append("NO BUILDS: a presented deck with zero appear-builds — the motion manifest "
                      "should name build:/static:+reason per slide (anim.py Build). If the user opted "
@@ -3336,6 +3710,10 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
         print(f"lint_deck: cannot open '{path}' (missing or not a .pptx)", file=sys.stderr)
         sys.exit(2)
     sw, sh = prs.slide_width / EMU, prs.slide_height / EMU
+    # CJK line ends hang punctuation only where the deck declares it (hangingPunct): read once, from this deck —
+    # the same declaration LibreOffice renders by and deckkit's build-time measure reads (deckkit.CJK_HANG_MARKS)
+    global _HANG_PUNCT
+    _HANG_PUNCT = _deck_hangs(prs)
     total = 0
     warn_total = 0
     stats_rows = []
@@ -3365,6 +3743,9 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
         # inside _datum_faults). If deckkit cannot be reached, the report has to say so.
         print(f"  [skipped] build-time checks (DATUM SCALE · ASSET NOT USABLE) NOT re-run here: "
               f"{type(_exc).__name__}: {_exc}")
+    for _sn, _msg in _svg_blank_faults(prs, pngs):
+        _early.setdefault(_sn, []).append(_msg)
+    _slide_bx = []                                       # every slide's _boxes records, in order (read-only after the loop)
     titles = []                                          # (slide#, normalized title, display snip)
     prov = []                                            # (slide#, claim numbers, sourced?)
     intent_map = {}                                      # si -> declared design intent (see design_intent)
@@ -3378,6 +3759,7 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
                     pass
                 break
         bx = _boxes(slide, sw, sh, slide_no=si + 1)
+        _slide_bx.append(bx)                     # handed to icon_evidence below: the same walk, not a third
         chrome = _layout_chrome(slide, sw, sh)   # layout/master brand furniture under the build
         try:
             stats_rows.append(_slide_stats(slide, bx, sw, sh))
@@ -3838,7 +4220,9 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
                              "(build content as native shapes; images are plates/figures, not the whole slide)")
         # 5) orphan / blank slide — text hidden inside GROUPS counts as content (some generators
         #    group everything); that gets an editability [warn], not a false EMPTY finding
-        if not [s for s in bx if not s["bg"] and (s["text"] or s["solid"])]:
+        # a native CHART or TABLE (a graphic frame: no text frame, no solid fill) is content too — a slide holding only
+        # a native chart read as EMPTY (component matrix, 2026-10-15)
+        if not [s for s in bx if not s["bg"] and (s["text"] or s["solid"] or s["st"] in ("CHART", "TABLE"))]:
             grouped_text = any(r.text.strip() for r in _walk_runs(slide.shapes))
             if grouped_text:
                 warns.append("GROUPED-ONLY content: every text/object on this slide lives inside "
@@ -3852,9 +4236,23 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
         #    boundary" bug that a pure-overflow check misses).
         PAD = 0.09                                       # minimum interior padding (in)
         # (_cjk/_txt_h/_nat_width/_rbox are module-level — shared with the text-on-image sampler)
-        # a "card" for padding is a SMALL filled block (not a full/half-slide scrim or background plate)
-        cards = [s for s in bx if s["solid"] and not s["bg"] and not s["text"] and s["h"] > 0.35
-                 and s["w"] * s["h"] < 0.45 * sw * sh]
+        # a "card" for padding is a SMALL filled block (not a full/half-slide scrim or background plate) — one
+        # that draws a body (see _card_body). A freeform's cards are the REGIONS its drawing bounds, each by its
+        # own box: the box round an open trace, or round a collar and two cuffs, is nothing the words sit in.
+        cards = []
+        for s in bx:
+            if not s["solid"] or s["bg"] or s["text"]:
+                continue
+            if s.get("regions") is not None:
+                for poly in s["regions"]:
+                    xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+                    rc = {"l": min(xs), "t": min(ys), "r": max(xs), "b": max(ys), "rot": 0.0,
+                          "orient": s.get("rot") or 0.0}         # in the shape's own frame already
+                    rc["w"], rc["h"] = rc["r"] - rc["l"], rc["b"] - rc["t"]
+                    if rc["h"] > 0.35 and rc["w"] * rc["h"] < 0.45 * sw * sh:
+                        cards.append(rc)
+            elif s.get("card", True) and s["h"] > 0.35 and s["w"] * s["h"] < 0.45 * sw * sh:
+                cards.append(s)
         for t0 in [s for s in bx if s["text"]]:
             # Padding is a question about text in a card of the SAME orientation, asked in their
             # shared FRAME (exactly the base behaviour for such a pair). A label at 270deg reaching
@@ -3864,7 +4262,7 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
             t = _frame(t0)
             host = None
             for c0 in cards:
-                _d = ((c0.get("rot") or 0.0) - _tr) % 180.0   # a card has no text: 180deg-periodic
+                _d = ((c0.get("orient", c0.get("rot")) or 0.0) - _tr) % 180.0   # a card has no text: 180deg-periodic
                 if min(_d, 180.0 - _d) > 0.5:
                     continue                     # different orientation: not this check's question
                 c = _frame(c0)
@@ -3955,6 +4353,13 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
             if _est_lines(t["paras"], _frame(t)["w"], t.get("font"), t.get("bold", False)) < 2:
                 continue
             ll = _last_line(t["paras"], _frame(t)["w"], t.get("font"), t.get("bold", False)).strip()
+            # the estimate wraps per CHARACTER. A renderer does so in CJK — a lone 。can open a line — but breaks
+            # Latin only at spaces, so a full stop attached to its word moves with it: there the mark is orphaned
+            # only after a space ("word …"). A Latin column whose widths happened to fill up to its final "." was
+            # flagged on cutpaper and broadsheet points (CI's Linux faces, and a Mac width too — 2026-10-16)
+            _src = t["full"].rstrip()
+            if ll and not _cjk(t) and not _src[:len(_src) - len(ll)].endswith((" ", " ")):
+                ll = ""
             if ll and all(c in _CLOSERS for c in ll):
                 finds.append(f"ORPHANED PUNCTUATION: the last line of '{t['txt']}' is just '{ll}' — "
                              f"widen the box / lower the size / reword so the mark stays attached (避头尾)")
@@ -4000,7 +4405,11 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
             return (a is not b and a["w"] * a["h"] < b["w"] * b["h"]
                     and a["l"] >= b["l"] - tol and a["t"] >= b["t"] - tol
                     and a["l"] + a["w"] <= b["l"] + b["w"] + tol and a["t"] + a["h"] <= b["t"] + b["h"] + tol)
-        cset = [c for c in cset if not any(_nested(c, o) for o in cset)]
+        # Only a BODY sits in a row (see _card_body) — not a scatter of dots, a sprite's pixels or an open stroke
+        # (comic's halftone fields, circuit's traces read as rows of uneven cards). A drawing that is not a card
+        # still holds what lies inside its extent, as before: a pressed leaf inside its plant's stem is part of
+        # that drawing, never a sibling card (herbarium's covers, measured when the strokes left the row).
+        cset = [c for c in cset if c.get("card", True) and not any(_nested(c, o) for o in cset)]
         bycol = {}                                  # dedupe layered shapes per (top,left): keep the tallest (the card, not its header band)
         for c in cset:
             key = (round(c["t"] * 10), round(c["l"] * 10))
@@ -4012,7 +4421,22 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
         for _top, row in rows.items():
             if len(row) >= 2 and (max(r["w"] for r in row) - min(r["w"] for r in row)) < 0.4:  # a row of similar-width siblings
                 hs = [r["h"] for r in row]
-                if max(hs) - min(hs) > 0.12:
+                tall = max(row, key=lambda r: r["h"])
+
+                def _completes(c, depth=0):
+                    """c is continued downward by cards stacked under it to the tall card's bottom: a MOSAIC (a
+                    two-row bento tile beside stacked one-row tiles), not uneven siblings (component matrix,
+                    2026-10-15: dk.bento's own example was flagged)."""
+                    bottom, want = c["t"] + c["h"], tall["t"] + tall["h"]
+                    if abs(bottom - want) <= 0.06:
+                        return True
+                    if depth > 4 or bottom > want:
+                        return False
+                    below = [o for o in cset if o is not c and 0 <= o["t"] - bottom <= 0.4
+                             and min(o["l"] + o["w"], c["l"] + c["w"]) - max(o["l"], c["l"]) > 0.3]
+                    return any(_completes(o, depth + 1) for o in below)
+                mosaic = all(_completes(r) for r in row if r is not tall)
+                if max(hs) - min(hs) > 0.12 and not mosaic:
                     finds.append(f"UNEVEN CARD HEIGHTS: a row of {len(row)} cards has heights "
                                  f"{sorted(round(h,2) for h in hs)} — sibling cards in a row must share ONE "
                                  f"height (size the row to the tallest card's content)")
@@ -4189,12 +4613,25 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
     # icon evidence is read from the FILE here, where `prs` is already open, and handed down —
     # `_print_stats` must not re-open the deck just to answer one question.
     try:
-        _icon_ev = icon_evidence(prs, sw, sh)
+        _icon_ev = icon_evidence(prs, sw, sh, boxes=_slide_bx)
     except Exception:
         _icon_ev = None
     deck_stats = _print_stats(stats_rows, mode, sw, sh, lums=lums, static_ok=static_ok,
                               notes_ok=notes_ok,
                               icon_ev=_icon_ev, boldness=_declared_boldness(path, gates_path))
+    # copy tells (on-slide self-reference, repeated not-X-but-Y, English caps kickers in a Chinese
+    # deck): defined ONCE in preflight_check and printed here too, because this lint runs after
+    # every render and PRE-FLIGHT is a step a run can skip. Advisory; it never adds a finding.
+    try:
+        import preflight_check as _pf
+        _ct = _pf.check_copy_tells(prs)
+        if _ct[0] != "PASS":
+            print("  [warn] COPY TELLS: " + _ct[1])
+        _dt = _pf.check_design_tells(prs)
+        if _dt[0] != "PASS":
+            print("  [warn] MACHINE LOOK: " + _dt[1])
+    except Exception as _exc:                       # a wording advisory must never break the lint
+        print("  [--] copy-tells check did not run (%s)" % type(_exc).__name__)
     if stats_out is not None:
         stats_out.update(deck_stats)
         # Whether the render-backed members of SAMENESS_CODES could run at all. A gate that cannot

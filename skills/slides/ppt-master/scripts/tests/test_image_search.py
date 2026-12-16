@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import io
 import json
+import secrets
 import sys
 import tempfile
 import unittest
@@ -12,12 +13,50 @@ from contextlib import redirect_stderr
 from pathlib import Path
 from unittest.mock import patch
 
+import requests
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import image_search  # noqa: E402
+from image_sources import provider_pixabay  # noqa: E402
+
+
+class PixabayErrorTests(unittest.TestCase):
+    def test_request_errors_redact_the_api_key_in_stderr_and_summary(self) -> None:
+        api_key = secrets.token_urlsafe(24)
+        url = f"{provider_pixabay.API_URL}?key={api_key}&q=forest"
+        response = requests.Response()
+        response.status_code = 429
+        response.reason = "Too Many Requests"
+        response.url = url
+
+        with tempfile.TemporaryDirectory() as tmp:
+            output_path = Path(tmp) / "forest.jpg"
+            for outcome, diagnostic in (
+                (response, "429 Client Error: Too Many Requests"),
+                (requests.ConnectionError(f"Connection reset for '{url}'"), "Connection reset"),
+            ):
+                with (
+                    self.subTest(diagnostic=diagnostic),
+                    patch.object(provider_pixabay, "_require_api_key", return_value=api_key),
+                    patch.object(provider_pixabay.requests, "get", side_effect=[outcome]),
+                    redirect_stderr(io.StringIO()) as stderr,
+                ):
+                    result = image_search.search_and_download(
+                        ["pixabay"],
+                        image_search.ImageSearchRequest(query="forest"),
+                        output_path=output_path,
+                        strict_no_attribution=False,
+                        provider_is_explicit=True,
+                    )
+                    self.assertEqual(result.failure_kind, image_search.SEARCH_FAILURE_RETRYABLE)
+                    for message in (stderr.getvalue(), result.error):
+                        self.assertIn("pixabay", message)
+                        self.assertIn(diagnostic, message)
+                        self.assertIn("key=REDACTED", message)
+                        self.assertNotIn(api_key, message)
 
 
 class ImageSearchPromotionTests(unittest.TestCase):
@@ -225,3 +264,48 @@ class CandidatePoolContinuationTests(unittest.TestCase):
                 self.assertEqual(image.format, "JPEG")
                 self.assertEqual(image.size, (48, 64))
                 self.assertNotIn(274, image.getexif())
+
+
+class InfrastructurePenaltyTests(unittest.TestCase):
+    def _score(self, query: str, title: str) -> float:
+        from image_sources.provider_common import (
+            LICENSE_TIER_NO_ATTRIBUTION,
+            AssetCandidate,
+            ImageSearchRequest,
+            score_candidate,
+        )
+
+        candidate = AssetCandidate(
+            provider="test",
+            title=title,
+            license_tier=LICENSE_TIER_NO_ATTRIBUTION,
+            width=1600,
+            height=900,
+        )
+        return score_candidate(candidate, ImageSearchRequest(query=query))
+
+    def test_words_containing_transit_terms_are_not_penalized(self) -> None:
+        baseline = self._score("team", "team office")
+        for title in ("team business", "team trail", "team 网站"):
+            with self.subTest(title=title):
+                self.assertEqual(self._score("team", title), baseline)
+
+    def test_transit_photo_is_penalized_unless_requested(self) -> None:
+        self.assertLess(
+            self._score("team", "team bus station"),
+            self._score("team", "team office"),
+        )
+        self.assertGreater(self._score("bus station", "team bus station"), 0)
+
+
+class RequiredTermsGateTests(unittest.TestCase):
+    def test_latin_terms_match_whole_words_and_cjk_ignores_spacing(self) -> None:
+        from image_sources.provider_common import AssetCandidate, missing_required_terms
+
+        def missing(title: str, terms: tuple[str, ...]) -> list[str]:
+            return missing_required_terms(AssetCandidate(provider="test", title=title), terms)
+
+        self.assertEqual(missing("Tirana, Albania", ("Iran",)), ["Iran"])
+        self.assertEqual(missing("Tehran, Iran", ("Iran",)), [])
+        self.assertEqual(missing("LiberationMonument at night", ("Liberation Monument",)), [])
+        self.assertEqual(missing("重庆 解放 碑", ("解放碑",)), [])

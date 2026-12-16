@@ -27,14 +27,12 @@ and then follows it in the same context.
 | topics | `topics.md` — chosen topics, metrics, user-confirmed acceptance gate | `references/stages/topics.md` |
 | db | `.knowledge/`, `research/INSIGHTS.md`, `research/database/`, `research/CATALOG.md`; flips `survey_gate` | `references/stages/db.md` |
 | validator | `research/validator/` (GOAL.md, `validate` CLI, manifest), sealed holdout; flips `validator_gate` | `references/stages/validator.md` |
-| run | `.worktrees/attempt-NNN/`, `docs/discussion/` reflection reports | `references/stages/run.md` |
+| run | `.worktrees/attempt-NNN/` single-run logs, `docs/status_report.typ` and `docs/status_report.pdf` | `references/stages/run.md` |
 
 Supporting references: `references/insights-template.md` (db),
 `references/validator-contract.md` + `references/negative-controls.md`
 (validator), `references/attempt-protocol.md` +
-`references/reflection-template.md` + `references/report-schema.md` (run),
-`helpers/report.py` (HTML cycle reports) and `helpers/gen_campaign.py`
-(cross-cycle full-campaign overview).
+`references/reflection-template.md` + `template.typ` (run).
 Optional cycle completion notifications use `helpers/cycle_end_hook.py`;
 configuration and sound examples: `references/cycle-end-hook.md`.
 
@@ -55,17 +53,12 @@ configuration and sound examples: `references/cycle-end-hook.md`.
 ## Procedure
 
 1. **Locate state.** Read `<project>/research/STATE.md`.
-   - **Missing** → new project: ask the user for a recommended number of
-     attempts per cycle (suggest 10). Explain that this is a planning default,
-     not a fixed batch size: the agent may choose a smaller or larger cycle
-     when the evidence, candidate pool, cost, or available parallelism calls
-     for it, without exceeding the authorized attempt budget. Create
-     `research/STATE.md` from `references/state-schema.md` (stage `topics`),
-     record the answer as `recommended_cycle_size`, then follow
+   - **Missing** → new project: create `research/STATE.md` from
+     `references/state-schema.md` at stage `topics`, then follow
      `references/stages/topics.md`.
-   - **Readable legacy state with `batch_size`** → preserve its value by
-     migrating it to `recommended_cycle_size` on the next state write. Treat
-     it as guidance, not a hard protocol rule.
+   - **Readable legacy state with `batch_size` or `recommended_cycle_size`** →
+     keep it readable and ignore those fields; the agent proposes each cycle's
+     trial count in `run`.
    - **Corrupt/unreadable** → re-derive the stage from the artifact table
      below (earliest stage whose required artifacts are missing), show the
      user the derived state, and confirm with them before overwriting
@@ -85,7 +78,7 @@ configuration and sound examples: `references/cycle-end-hook.md`.
 | db | `topics.md` with ≥1 chosen topic, each with a `### Metrics` block and a user-confirmed `### Acceptance gate` block | `references/stages/db.md` |
 | validator | survey gate passed: `research/CATALOG.md`, `.knowledge/INDEX.md`, `research/INSIGHTS.md` with a user-selected section | `references/stages/validator.md` |
 | run | validator gate passed: `research/validator/manifest.json` recording self-test results | `references/stages/run.md` |
-| done | final report exists in `docs/discussion/` | report status only |
+| done | final status report exists at `docs/status_report.typ` (or legacy `research/reflections/` for pre-Typst completed campaigns during read-only status checks) | report status only |
 
 A user asking for one stage directly ("brainstorm autoresearch topics for
 X", "build the validator") still goes through steps 1–2: the stage file is

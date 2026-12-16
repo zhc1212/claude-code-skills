@@ -212,7 +212,7 @@ failure rather than a silent downgrade.
 
 ### 3.2 Deterministic Morph Identity
 
-The generated route may add an explicit `slides.<destination>.morph` block to
+Generate and Edit Native PPTX may add an explicit `slides.<destination>.morph` block to
 bind direct-root SVG groups across adjacent slides. The sidecar stable key is
 lowered to the same top-level `p:cNvPr@name="!!<key>"` on both final
 Slide-local objects. This does not create an Animation Pane row and does not
@@ -231,8 +231,14 @@ roster expectations are then refreshed. Package read-back requires:
   undeclared shared `!!` name on a Morph edge.
 
 Morph without an explicit pair block retains PowerPoint's automatic matching
-behavior. Explicit pairing is generated-route authoring; source-preserving
-round-trip export keeps existing object names and transition XML.
+behavior. Round-trip export preserves source names unless an explicit pair
+assigns a new identity. An endpoint on an unchanged page resolves through its
+imported Slide-local shape id and counts as `patched`, including planned copies.
+When only identity changes, export replaces only the `cNvPr@name` attribute
+value; every other slide XML byte and its relationships stay unchanged. Notes
+and requested motion remain separate overlays. An endpoint without a unique
+native identity fails with its page/object and instructions to edit that page
+as well or pair two edited pages.
 
 ---
 
@@ -286,6 +292,12 @@ requested generated sound must not leave a dangling relationship.
 **MCE prefix rule**: Requires and Ignorable values contain textual prefix
 names. Serialization must retain bindings for those exact names. Renaming an
 effect prefix without updating these attributes corrupts compatibility.
+During round-trip export, `serialize_source_xml` receives only the prefix
+bindings referenced by `mc:Choice/@Requires` or `mc:Ignorable` on generated
+elements merged into the source slide. Each URI comes from the scope of that
+reference. This preserves `a14` for newly added Office Math. Export fails if
+merged references require different URIs for the same prefix, or if a required
+binding conflicts with the source slide.
 
 **Package timing rule**: when a route writes advTm, set
 ppt/presProps.xml p:presentationPr/p:showPr useTimings=1. Do not write showPr

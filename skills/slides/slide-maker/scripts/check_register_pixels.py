@@ -199,6 +199,18 @@ def deck_field(pngs):
     return [(rgb, f / max(1, len(pngs))) for rgb, f in field]
 
 
+def _repeat_waiver(design):
+    """The reason after "deliberate repeat:" in design_plan.palette, or None — the waiver the GROUND REPEAT and LAST
+    DECK'S SCHEME messages name. It waives those two history checks only (a ground the user named is not a house style
+    creeping in); the declared colours must still reach the pixels. An empty reason is no waiver."""
+    m = re.search(r"deliberate repeat:\s*(.*)", str((design or {}).get("palette") or ""))
+    why = m.group(1).strip() if m else ""
+    # the message's own template ("<why>") and filler ("....") are not reasons: a placeholder must not pass the gate
+    if re.fullmatch(r"<[^<>]*>", why) or len(re.findall(r"[^\W\d_]", why)) < 3:
+        return None
+    return why
+
+
 def look_history(taste_path):
     """Past decks as (deck, [rgb…]) from taste.md's LOOK HISTORY table, newest last."""
     try:
@@ -398,6 +410,9 @@ def check(deck_dir, renders=None, taste=None, recent=3, design=None):
 
     hist = look_history(taste) if taste else []
     facts["history"] = len(hist)
+    _waive = _repeat_waiver(design)
+    if _waive:
+        facts["repeat"] = "deliberate — " + _waive
     ground = field[0][0] if field else None
 
     # Scoped to LARGE-FORMAT boards, which is what the evidence is actually about. The ink,
@@ -451,6 +466,8 @@ def check(deck_dir, renders=None, taste=None, recent=3, design=None):
                 # three fail -> fix -> re-run rounds to learn a constraint the checker knew in full
                 # on the first. The distances and the threshold go in the message so one move can
                 # clear all of them.
+                if _waive:            # the user's own choice of ground, recorded with its reason
+                    break
                 _near_all = [(d2, c2[0], _dist(c2[0], ground))
                              for d2, c2 in recent_rows if _near(c2[0], ground, SAME_LOOK)]
                 _near_all.sort(key=lambda r: r[2])
@@ -471,8 +488,8 @@ def check(deck_dir, renders=None, taste=None, recent=3, design=None):
                                          "rather than from going dark."
                                          if printed is not None else
                                          "Move the VALUE (dark for a light run, or a different "
-                                         "paper), or record the repeat as deliberate in the "
-                                         "palette line.")))
+                                         "paper), or — when the repeat is the user's choice — add "
+                                         "\"deliberate repeat: <why>\" to design_plan.palette.")))
                 break
         band = _band(ground)
         same_band = [d for d, c in hist[-8:] if _band(c[0]) == band]
@@ -484,12 +501,13 @@ def check(deck_dir, renders=None, taste=None, recent=3, design=None):
             if len(cols) < 2:
                 continue                      # accents not recorded for that deck — cannot judge
             shared = [c for c in cols if any(_near(c, m, SAME_LOOK) for m in mine)]
-            if len(shared) >= 2 and any(_chromatic(c) for c in shared):
+            if len(shared) >= 2 and any(_chromatic(c) for c in shared) and not _waive:
                 problems.append(("LAST DECK'S SCHEME",
                                  "{} of this deck's colours also identify {!r} in the look history "
                                  "({}), at least one of them a real hue rather than a shared black "
-                                 "or white. Vary the accent as well as the ground, or record the "
-                                 "repeat as deliberate."
+                                 "or white. Vary the accent as well as the ground, or — when the "
+                                 "repeat is the user's choice — add \"deliberate repeat: <why>\" to "
+                                 "design_plan.palette."
                                  .format(len(shared), deck, ", ".join(_hx(c) for c in shared))))
                 break
     return problems, facts
@@ -643,7 +661,9 @@ def main(argv=None):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("deck_dir", nargs="?")
     ap.add_argument("--renders", help="render directory (default <deck-dir>/render)")
-    ap.add_argument("--taste", help="taste.md to score freshness against (registry.py prints the root)")
+    ap.add_argument("--taste", help="taste.md to score freshness against (default: the registry's, "
+                                    "the same file the delivery gate reads)")
+    ap.add_argument("--no-taste", action="store_true", help="skip the freshness half")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
     if a.selftest:
@@ -656,7 +676,19 @@ def main(argv=None):
     except ImportError:
         print("cannot run: Pillow is required (pip install -r requirements.txt)", file=sys.stderr)
         return 2
-    probs, facts = check(a.deck_dir, a.renders, a.taste)
+    taste = None if a.no_taste else a.taste
+    if taste is None and not a.no_taste:
+        # The gate scores freshness against the registry's taste.md; a re-run that read nothing
+        # could disagree with the gate that printed it.
+        try:
+            import registry                                            # noqa: PLC0415
+            t = registry.taste_file()
+            taste = str(t) if t else None
+        except Exception:                                              # noqa: BLE001
+            taste = None
+    print("taste: {}".format("not used (--no-taste)" if a.no_taste else (taste or "none found — "
+                                                                           "freshness sits out")))
+    probs, facts = check(a.deck_dir, a.renders, taste)
     if facts.get("waived"):
         print("design_plan records a written waiver for this check — not run.")
         return 0
