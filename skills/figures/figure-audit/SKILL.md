@@ -56,6 +56,9 @@ measurements; independence comes only from Phase 4.
    Record the original path, the snapshot path and the full `sha256sum`, plus the rubric hash:
    `cat <skill-dir>/SKILL.md <skill-dir>/references/*.md <skill-dir>/scripts/figure_text_audit.py | sha256sum | cut -c1-12`.
 1. **Fonts**: `pdffonts main.pdf`, and on each figure file to attribute a font (Check 1).
+   Then `python3 <skill-dir>/../paper-figure/scripts/check_plot.py RUN_DIR fig.pdf ...` on the figure files: text
+   collisions (Check 3) and colours that merge in grayscale (Check 4). Confirm each line on the crop before it
+   becomes a finding; a label with a masking background is listed although it reads cleanly.
 2. **Rendered text**:
    ```bash
    python3 <skill-dir>/scripts/figure_text_audit.py main.pdf --floor F   # add --json for crop rects

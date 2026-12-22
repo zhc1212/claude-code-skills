@@ -161,7 +161,8 @@ Done when every difference in the comparison is attributed to a selected ID.
 
 ## 4. Verify
 
-1. Compile the staged paper with the project command.
+1. Run `../paper-figure/scripts/check_plot.py` (path relative to this skill) on each regenerated figure PDF; a
+   collision that the baseline file does not have is a regression. Compile the staged paper with the project command.
 2. Run figure-audit **Recheck** with the baseline report, the staged PDF, and the affected assets:
    the expected-change set, every output the comparison shows changed, and any figure whose page
    or neighbours moved. Recheck in 精益求精 when the user asked for it, so Codex reviews the

@@ -31,13 +31,15 @@ from the user take priority.
 - One visual variable encodes one relation. For example, continuous shade for a soft gate, filled versus hollow
   for kept versus dropped, texture for frozen. Carry the same cell order into the next matrix so the reader can
   trace which component flows where. A simplified schematic still keeps dimension directions and transposes.
-- When stages need a sense of sequence, use thin coloured borders on white, light region headers and small
-  letters to guide reading, in the style of the method figures above. Blue, orange and green can stand for
-  allocation, update and export. Drop the outer frame when there is only one action. Avoid meaningless badges,
-  gradients, shadows, robots and a rounded card for every node.
-- When the user prefers a hand-drawn look, a rounded handwritten face can carry short labels while mathematical
-  quantities stay in serif italic. Confirm the font licence, portability and venue rules. The figure must still
-  read on a grayscale photocopy. Different papers need not share fonts or colours.
+- Start unframed: objects on white, grouped by alignment and whitespace. A thin outline goes only around a group
+  the text names as a unit; plain "(a)", "(b)" letters mark parts the caption refers to. Position tells the stage;
+  colour tells a role that lasts through the figure, such as frozen, learned or selected.
+- The main object is the largest thing on the canvas: the matrix, gate or loop the method changes, drawn once and
+  reused. Supporting steps are smaller and lighter.
+- Every output has a visible path to its next use. An object that a later stage consumes keeps its colour and size
+  there and is connected to it.
+- Labels use the typeface of the paper's plots, and quantities are set in math italic. The figure must read on a
+  grayscale photocopy.
 - The caption carries the title. View the figure at the paper's real width: the key arrows and objects should
   stand out more than decorative borders. If it is crowded, first delete repeated explanations, then merge shared
   expressions, and only then change the size.

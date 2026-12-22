@@ -266,6 +266,21 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## Plot templates and automatic figure checks — v1.0.48
+
+On 2026-12-22 the own drawing skills gained a data-plot side, after a survey of public figure skills and 2026
+award papers. No upstream skill changed.
+
+- `paper-figure` renders two candidates that encode the claim differently, at final width, before one is chosen, and
+  shows old and new when a figure replaces one already in the paper.
+- New `references/plots.md` maps eight kinds of claim to a composition, with runnable templates in `scripts/plots/`
+  (`python3 gallery.py OUT_DIR`, synthetic data).
+- New `scripts/check_plot.py` reports text collisions (through `nature-figure`'s collision audit), the smallest text,
+  the fonts and colours that merge in grayscale. `figure-audit` and `figure-pipeline` call it too.
+- `references/composition.md` drops the colour-per-stage frames and the handwritten-font advice; figures start
+  unframed, with the main object largest.
+- `mingxu-figure-style` gives the accent colour to the subject of the claim, which is not always the method.
+
 ## Upstream refresh — v1.0.47
 
 On 2026-12-16 every upstream skill that had fallen behind was re-copied from its upstream head;

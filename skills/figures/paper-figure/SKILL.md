@@ -47,10 +47,19 @@ comparable figures from published papers of the same kind, actually view them, a
 borrow. An abstract and an author name are not enough to judge a design. Offline, use the originals at hand and
 state the scope.
 
-Read [composition examples](references/composition.md). Sketch two layouts quickly before choosing, for example
-side-by-side repeated structures against one branching figure on a shared main line. Pick the one where the
-reader finds the key difference fastest with the fewest jumps between regions. Do not freeze a visual template
-into the paper's structure. For the Mingxu Zhang editorial look, apply `mingxu-figure-style`.
+Then open the reference for the kind of figure: [composition examples](references/composition.md) for method and
+motivation figures, [plots by claim](references/plots.md) for data, with eight runnable templates. For the Mingxu
+Zhang editorial look, apply `mingxu-figure-style`.
+
+## Render two rivals
+
+Build two candidates that encode the claim differently, both at final width: for data, on the real source (say
+paired differences against absolute curves); for a method figure, as grey shapes with real labels (say repeated
+structures side by side against one branching main line). Two colourings of one layout count as one candidate.
+
+Cover the captions and read each: keep the one whose claim arrives first, with the fewest jumps between regions.
+Done when both renders exist and one sentence says why the winner won. Show the user both. When the figure
+replaces one already in the paper, show old and new and wait for the choice.
 
 ## Deliver
 
@@ -67,6 +76,10 @@ into the paper's structure. For the Mingxu Zhang editorial look, apply `mingxu-f
 
 ## Verify, in this order
 
+0. Run `python3 scripts/check_plot.py OUT_DIR fig.pdf ...` (path relative to this skill) on every exported PDF. It
+   lists text collisions, the smallest text, the fonts, and colours that merge in grayscale. Each line is a
+   candidate: zoom in, then fix it or say why it stands. A label with a masking background is reported even though
+   it reads cleanly. Done when every line has one of the two.
 1. Walk the arrows from input to output against the text, then trace the updates backwards. Check the order,
    dimensions, frozen state, and hardening and export timing of repeated objects. Schematic cells must not imply
    measured values the paper does not report.
