@@ -72,7 +72,8 @@ Keep neutral scaffolding separate from semantic accents. Use **at most 3 semanti
 
 ## 4. Authoritative Typography, Strokes, and Spacing
 
-- **Font selection**: Probe installed fonts with `fc-match` first. On Linux headless environments, use `Liberation Sans` or `DejaVu Sans` (use `Helvetica Neue`, `Avenir Next`, or `Inter` only when `fc-match` confirms native resolution without fallback). Pair with LaTeX Computer Modern or `STIXGeneral` math italics.
+- **Hand-drawn variant** (method overviews; offer it first when the user asks for the Mingxu look): labels and headers in `Comic Sans MS` (bold for headers and object names), every quantity in serif math italic, a filled round badge with the stage number or letter, and per stage one accent for the badge, the header text, a `1–1.5 pt` rounded outline and a pale header strip. Result plots keep the plot typeface. Require `fc-match "Comic Sans MS"` to resolve natively and embed the font.
+- **Font selection** (all other diagrams): Probe installed fonts with `fc-match` first. On Linux headless environments, use `Liberation Sans` or `DejaVu Sans` (use `Helvetica Neue`, `Avenir Next`, or `Inter` only when `fc-match` confirms native resolution without fallback). Pair with LaTeX Computer Modern or `STIXGeneral` math italics.
 - **Printed size targets** (evaluated at `f_printed` after paper scaling):
   - Stage headers: `9.5–11.0 pt` Bold (`#1F2D3D`)
   - Block titles / focal equations: `8.5–9.5 pt` Bold/Medium

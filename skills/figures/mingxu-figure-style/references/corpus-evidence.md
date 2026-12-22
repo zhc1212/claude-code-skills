@@ -18,6 +18,8 @@ Audited across the homepage listing (`18` papers total), `12` distinct papers wi
 |---|---|
 | **Mature Editorial** (`05_ridgesteer`, `03_scbt`, `06_emrb` Fig. 1 / ReconPilot / main results, `08_phf` dynamics, `15_atomdisc` Fig. 2) | Predominantly light scaffolding (diagnostic share of RGB pixels with `min(R,G,B) >= 235` on 150-DPI rendered PNGs and homepage thumbnails: ~76–92% on diagrams and line plots; ~58% on dense heatmaps), thin tinted borders, top colored accent bars (`03_scbt`, `ReconPilot`), mathematical visual metaphors (contour basins in *RidgeSteer*, covariance grids in *IRDS*, transition chains in *PHF*), equation-to-diagram color binding (*RidgeSteer*), gray-vs-blue small-multiples with direct endpoint deltas (*PHF*), and grouped monochromatic heatmaps with summary means (*EMRB*) |
 
+| **Hand-drawn overviews** ([SAE-FD Fig. 1](https://arxiv.org/pdf/2605.25525#page=4), [SLIM Fig. 1](https://arxiv.org/pdf/2605.10831#page=3); checked 2026-12-22 with `pdffonts` and by eye) | `ComicSansMS` labels and stage titles, serif math italics, numbered round badges, rounded coloured outlines (*SAE-FD*) or tinted stage columns (*SLIM*) |
+
 ## 3. Rationale for Editorial Adaptations
 
 Four deliberate adaptations bridge the raw corpus to formal ML venues and headless Linux workflows (authoritative specifications live in [`SKILL.md`](../SKILL.md), [`method-diagrams.md`](method-diagrams.md), and [`result-plots.md`](result-plots.md)):

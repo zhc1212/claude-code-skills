@@ -266,6 +266,14 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## Hand-drawn method figures restored — v1.0.49
+
+On 2026-12-22 the hand-drawn look came back as a named option: v1.0.48 had dropped it from `paper-figure`.
+
+- `mingxu-figure-style` now describes the hand-drawn variant for method overviews (handwritten labels, serif math,
+  numbered badges, one accent per stage), from SAE-FD Fig. 1 and SLIM Fig. 1.
+- `paper-figure/references/composition.md` offers two looks, plain and hand-drawn, and a revised figure keeps its own.
+
 ## Plot templates and automatic figure checks — v1.0.48
 
 On 2026-12-22 the own drawing skills gained a data-plot side, after a survey of public figure skills and 2026
@@ -277,8 +285,8 @@ award papers. No upstream skill changed.
   (`python3 gallery.py OUT_DIR`, synthetic data).
 - New `scripts/check_plot.py` reports text collisions (through `nature-figure`'s collision audit), the smallest text,
   the fonts and colours that merge in grayscale. `figure-audit` and `figure-pipeline` call it too.
-- `references/composition.md` drops the colour-per-stage frames and the handwritten-font advice; figures start
-  unframed, with the main object largest.
+- `references/composition.md` drops the colour-per-stage frames and the handwritten-font advice (restored in
+  v1.0.49); figures start unframed, with the main object largest.
 - `mingxu-figure-style` gives the accent colour to the subject of the claim, which is not always the method.
 
 ## Upstream refresh — v1.0.47

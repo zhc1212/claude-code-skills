@@ -2,14 +2,14 @@
 name: mingxu-figure-style
 description: >-
   Applies Mingxu Zhang-inspired editorial styling (white-dominant scaffolding,
-  visual metaphors, color-bound equations, direct-labeled Matplotlib plots) to
-  vector method diagrams and research plots. Use for explicit Mingxu-style
-  requests ('mingxu风格', '张铭徐风格', 'RidgeSteer-style', 'SCBT-style',
-  'PHF-style plot') or when another figure workflow asks to apply this visual
-  style. Generic figure creation stays with paper-figure or paper-figures,
-  compiled-paper figure repairs with figure-pipeline, pre-submission PDF audits
-  with figure-audit, chart-type advice with figure-designer, and AI raster
-  layout drafts with paperbanana.
+  hand-drawn method overviews, visual metaphors, color-bound equations,
+  direct-labeled Matplotlib plots) to vector method diagrams and research
+  plots. Use for explicit Mingxu-style requests ('mingxu风格', '张铭徐风格', '手绘风格',
+  'RidgeSteer-style', 'SCBT-style', 'PHF-style plot') or when another figure
+  workflow asks to apply this visual style. Generic figure creation stays with
+  paper-figure or paper-figures, compiled-paper figure repairs with
+  figure-pipeline, pre-submission PDF audits with figure-audit, chart-type
+  advice with figure-designer, and AI raster layout drafts with paperbanana.
 ---
 
 # Mingxu Editorial Figure Style
