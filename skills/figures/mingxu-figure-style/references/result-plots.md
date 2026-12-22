@@ -31,7 +31,7 @@ def apply_mingxu_style(serif: bool = True, base_pt: float = 8.5) -> None:
         "mathtext.fontset": "stix" if serif else "dejavusans",
         "font.size": base_pt,
         "axes.titlesize": base_pt + 1.0,
-        "axes.titleweight": "bold",
+        "axes.titleweight": "normal",
         "axes.labelsize": base_pt,
         "axes.labelweight": "normal",
         "xtick.labelsize": base_pt - 0.5,
@@ -42,28 +42,28 @@ def apply_mingxu_style(serif: bool = True, base_pt: float = 8.5) -> None:
         "figure.facecolor": "#FFFFFF",
         "axes.facecolor": "#FFFFFF",
         "axes.edgecolor": "#000000",
-        "axes.linewidth": 0.75,
-        "axes.spines.top": False,
-        "axes.spines.right": False,
+        "axes.linewidth": 0.6,  # all four spines stay
         "axes.grid": True,
         "axes.axisbelow": True,
         "axes.prop_cycle": cycler(color=[
-            "#EB7811", "#2172C2", "#172C51", "#8DB8E2", "#8C8C8C"
+            "#0072B2", "#000000", "#595959", "#8C8C8C", "#BFBFBF"
         ]),
-        "grid.color": "#E0E0E0",
-        "grid.linewidth": 0.6,
+        "grid.color": "#D9D9D9",
+        "grid.linewidth": 0.4,
         "grid.alpha": 0.9,
 
-        # Crisp ticks, lines, and frameless legends
+        # Crisp ticks, lines, and framed legends
         "xtick.direction": "out",
         "ytick.direction": "out",
-        "xtick.major.width": 0.75,
-        "ytick.major.width": 0.75,
-        "xtick.major.size": 3.2,
-        "ytick.major.size": 3.2,
-        "lines.linewidth": 1.8,
-        "lines.markersize": 5.0,
-        "legend.frameon": False,
+        "xtick.major.width": 0.6,
+        "ytick.major.width": 0.6,
+        "xtick.major.size": 2.5,
+        "ytick.major.size": 2.5,
+        "lines.linewidth": 1.3,
+        "lines.markersize": 4.0,
+        "legend.fancybox": False,
+        "legend.edgecolor": "#BFBFBF",
+        "legend.framealpha": 1.0,
 
         # Preserve exact figsize -> 1:1 print font scale
         "savefig.bbox": None,
@@ -88,31 +88,29 @@ plt.close(fig)
 
 ## 2. Plot Palette
 
-**Words are black, greys are neutral, colour belongs to the marks.** In 286 vector figures from 49 award and LLM-efficiency papers (2023–2026, measured 2026-12-22) a median 98% of the figure text is black, at least nine papers in ten have no slate or navy text, and a figure uses about two hues. Navy, terracotta and teal on slate-blue neutrals, the earlier palette here, read as generated.
+**Words are black, greys are neutral, colour belongs to the marks.** In 286 vector figures from 49 award and LLM-efficiency papers (2023–2026, measured 2026-12-22) a median 98% of the figure text is black, at least nine papers in ten have no slate or navy text, and a figure uses about two hues. Navy, terracotta and teal on slate-blue neutrals, the first palette here, read as generated. So did two later palettes on the same drawings: bars and dumbbells without axes, claim titles inside the plot and bold numbers look like an infographic in any colour, so fix the axes first (at least 28 of 42 of these papers with data plots draw all four spines).
 
-The compared methods share one hue family and ours takes the contrasting hue, as in [JustGRPO Fig. 1](https://arxiv.org/abs/2601.15165):
+Ours takes the one hue; the compared methods stay black and grey and differ by marker:
 
 | Data Role | Line / Mark Hex | Redundant Encoding |
 |---|---|---|
-| **Ours (focal method)** | `#EB7811` | Solid `2.0 pt`, square `'s'`, white marker edge |
-| **Primary baseline** | `#2172C2` | Solid or dashed `1.6 pt`, circle `'o'`, white marker edge |
-| **Second baseline** | `#172C51` | Triangle `'^'` |
-| **Further baselines** | `#8DB8E2`, then `#8C8C8C` | Diamond `'D'`, inverted triangle `'v'`, or their own linestyle |
-| **Reference threshold / guide, axes** | `#404040` / `#000000` | Dashed `1.0 pt` (`'--'`) with a black inline label |
-| **Context, bands, grid** | `#A6A6A6`, `#EFEFEF`, `#E0E0E0` | — |
-| **Ordered shades of ours** | `#F9D5B5 → #F3AA6B → #EB7811` | Value printed at the mark |
-| **Sequential heatmap ramp** | `#E9F1F9 → #8DB8E2 → #2172C2 → #172C51` | Cell text from `annotation_color(bg)` in Recipe D (`≥ 4.5:1`) |
-| **Diverging map** | `#2172C2 → #FFFFFF → #EB7811` | Labelled end points |
+| **Ours (focal method)** | `#0072B2` | Solid, square `'s'` |
+| **First and second baseline** | `#000000`, `#595959` | Triangle `'^'`, circle `'o'` |
+| **Further baselines** | `#8C8C8C`, then `#BFBFBF` | Diamond `'D'`, inverted triangle `'v'`, `0.5 pt` black marker edge |
+| **The one thing the figure stresses** | `#D55E00` | Named in the legend |
+| **Ordered shades of ours** | `#B3D5E8 → #5CA6CF → #0072B2` | Linestyle `':'`, `'--'`, `'-'` for lines (lightest line `#7FB9D9`) |
+| **Axes / bands / grid** | `#000000` / `#E6E6E6` / `#D9D9D9` | — |
+| **Sequential heatmap ramp** | `#E5F1F7 → #5CA6CF → #0072B2 → #003F63` | Cell text from `annotation_color(bg)` in Recipe D (`≥ 4.5:1`) |
 
-Under simulated colour-vision deficiency the closest two of the five method colours stay 22.8 apart (CAM02-UCS), and ours, first and second baseline differ by at least 19 in lightness, so they survive a grayscale print. `#EB7811` has 2.9:1 contrast on white: use it for filled marks and lines of at least `1.2 pt`, never for words. Measured alternatives: greys with one crimson (`#535453`, `#B8B8B8`, `#A31F34`; [AWQ](https://arxiv.org/abs/2306.00978)), or Okabe-Ito when five or more methods need separate hues.
+A signed quantity along an index reads better as a cumulative line or signed bars than as a two-hue heatmap, which loses its sign in greyscale. Blue `#0072B2` and vermilion `#D55E00` are the Okabe-Ito pair; use the rest of that set only when five or more methods need separate hues.
 
 ## 3. Four High-Signal Plot Recipes
 
 ### Recipe A: Small-Multiples Scaling Dynamics (`PHF`-inspired)
 Suited to comparing Ours against 1–2 baselines across model scales or compression budgets (`1×3` panels, e.g., `figsize=(6.75, 2.05)`):
-- Place one subplot per scale with centered panel title and y-axis label on the leftmost panel only.
-- Draw baseline in `#2172C2` (`'o'`) and Ours in `#EB7811` (`'s'`, white marker edge). Place one frameless legend in the panel with open space.
-- **Computed endpoint delta**: Compute each final delta programmatically from the verified source array according to metric direction (e.g., `delta = ours[-1] - base[-1]` with explicit sign and unit, noting whether higher or lower is better; in *PHF*, the exemplar panels annotate `+3.9`, `+2.2`, `+1.1`). Annotate in bold black with a short leader line (`arrowprops={"arrowstyle": "-", "color": "#404040", "lw": 0.8}`).
+- Place one subplot per scale with a centered, regular-weight panel title and y-axis label on the leftmost panel only.
+- Draw baseline in `#595959` (`'o'`) and Ours in `#0072B2` (`'s'`), both with a `0.5 pt` black marker edge. Place one framed legend in the panel with open space.
+- **Computed endpoint delta**: Compute each final delta programmatically from the verified source array according to metric direction (e.g., `delta = ours[-1] - base[-1]` with explicit sign and unit, noting whether higher or lower is better; in *PHF*, the exemplar panels annotate `+3.9`, `+2.2`, `+1.1`). Annotate in black, regular weight, with a short leader line (`arrowprops={"arrowstyle": "-", "color": "#404040", "lw": 0.8}`).
 
 ### Recipe B: Horizontal Ranked Bar + Cost–Quality Trade-off (`EMRB`-inspired)
 Suited to benchmark leaderboards paired with efficiency trade-offs (`1×2` panels, e.g., `figsize=(6.75, 3.10)`):
@@ -148,7 +146,7 @@ ax.grid(True, axis="y")
 rng = np.random.default_rng(42)
 ax.boxplot(
     norm_groups, patch_artist=True, showfliers=False, widths=0.48,
-    boxprops={"facecolor": "#E9F1F9", "edgecolor": "#2172C2", "linewidth": 0.9},
+    boxprops={"facecolor": "#E5F1F7", "edgecolor": "#0072B2", "linewidth": 0.9},
     medianprops={"color": "#000000", "linewidth": 1.3},
     whiskerprops={"color": "#404040", "linewidth": 0.8},
     capprops={"color": "#404040", "linewidth": 0.8},
@@ -156,7 +154,7 @@ ax.boxplot(
 for i, vals in enumerate(norm_groups, 1):
     ax.scatter(i + rng.uniform(-0.12, 0.12, vals.size), vals,
                color="#8C8C8C", s=14, alpha=0.85, edgecolors="#FFFFFF", linewidths=0.5, zorder=3)
-    ax.scatter(i, np.mean(vals), color="#EB7811", marker="D", s=45,
+    ax.scatter(i, np.mean(vals), color="#D55E00", marker="D", s=45,
                edgecolors="#FFFFFF", linewidths=0.8, zorder=4)
 ```
 

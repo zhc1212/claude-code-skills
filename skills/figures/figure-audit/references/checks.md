@@ -83,7 +83,7 @@ Check:
   and a diagonal; small multiples share one aspect. Sources: Cleveland 1988; Heer & Agrawala
   2006; Talbot, Gerth & Hanrahan 2011. Minor.
 - White space: no excess margins (`tight_layout()` or `bbox_inches='tight'`)
-- Spine cleanup: remove top/right spines (community best practice)
+- Axes: four spines, or left and bottom, the same choice across the set; a value axis with ticks and a label is always there (its absence is G10)
 
 ## 6. Data Integrity
 

@@ -266,6 +266,17 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## Framed axes for plots, panel ink for hand-drawn overviews — v1.0.51
+
+On 2026-12-22 two recolours of the same figures still read as generated; two outside reviews named the drawing style,
+and at least 28 of 42 award and efficiency papers with data plots draw four-sided axes.
+
+- `paper-figure` (`figkit.py`, `gallery.py`, `plots.md`) and `mingxu-figure-style` now draw plots in ordinary framed
+  axes with ticks, a light grid and regular weight; panel names go below, claims go in the caption. Ours is blue, the
+  compared methods are black and greys, vermilion stresses one thing per figure. This replaces the v1.0.50 palette.
+- `mingxu-figure-style` writes hand-drawn overviews in the ink of each panel and describes pen-stroke lines.
+- `figure-audit` gains the signal G10 (infographic drawing without axes), and `figure-pipeline` its repair.
+
 ## Black text and a measured palette for the drawing skills — v1.0.50
 
 On 2026-12-22 the navy/terracotta/teal palette with slate text was replaced in the own drawing skills, after an author

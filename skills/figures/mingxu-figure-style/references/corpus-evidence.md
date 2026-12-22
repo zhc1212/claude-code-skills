@@ -24,7 +24,7 @@ Audited across the homepage listing (`18` papers total), `12` distinct papers wi
 
 Four deliberate adaptations bridge the raw corpus to formal ML venues and headless Linux workflows (authoritative specifications live in [`SKILL.md`](../SKILL.md), [`method-diagrams.md`](method-diagrams.md), and [`result-plots.md`](result-plots.md)):
 
-1. **Measured palette** (2026-12-22): black words, neutral greys, and saturated hues taken from published figures replace the darkened blue/teal/coral/slate set, which an author read as generated.
+1. **Measured palette** (2026-12-22): black words in plots, neutral greys, and one saturated hue for ours replace the darkened blue/teal/coral/slate set, which an author read as generated; hand-drawn overviews write in their panels' ink.
 2. **Vector & font integrity**: Requires embedded TrueType (Type 42) text and vector-only figure PDFs, with no raster-wrapped diagrams.
 3. **Linux-native typography & icons**: Uses `fc-match`-verified fonts and vector primitives, so figures build headless on Linux without platform-specific fonts, macOS Quartz or emoji/Unicode arrow glyphs.
 4. **Width & data reconciliation**: Prevents margin-protruding inclusions (`>1.0\textwidth`) and plot-vs-table numeric drift.

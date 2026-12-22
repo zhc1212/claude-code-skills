@@ -6,11 +6,11 @@ their data is synthetic.
 
 | The claim says | Function | What carries it |
 | --- | --- | --- |
-| the winner or the sign flips | `crossing` | named regions either side of a tie band; pairs that do not flip in grey |
+| the winner or the sign flips | `crossing` | open and filled markers, named regions either side of a tie band |
 | an advantage grows along a variable | `gap_curve` | both curves, the gap shaded, one arrow with its size where it is read |
 | ours wins in most settings | `paired_diff` | one signed difference per setting, sorted, the count on the plot |
-| a quantity moves along an index (layer, step, position) | `index_shift` | a signed strip per setting and its summary on the same rows |
-| a total falls because one part shrinks | `stacked_focus` | the shrinking part on the baseline in the accent, the rest grey |
+| a quantity moves along an index (layer, step, position) | `index_shift` | the change summed from the start (sign readable in greyscale) and its summary |
+| a total falls because one part shrinks | `stacked_focus` | the shrinking part on the baseline in the stress colour, the rest grey |
 | a law or theory holds | `fit_slope` | markers for data, a dark dashed fit, the exponent on the plot |
 | best on two metrics at once | `tradeoff` | names beside the points, one coloured mark, the good corner named |
 | more of one variable helps | `ordered_sweep` | one hue from light to dark, values named at the line ends |
@@ -20,8 +20,13 @@ Several numbers with nothing to see between them are a table or a sentence.
 
 ## Rules the templates follow
 
-- **The accent goes to the subject of the claim.** Often that is our method; when the claim is about a cost that
-  vanishes, it is that cost. Everything else is grey, or one other hue family when the reader compares named methods.
+- **Ordinary axes.** Four spines, ticks, an axis label with its unit, a light grid along the value, a framed legend,
+  regular weight. At least 28 of 42 award and efficiency papers with data plots frame them (2026-12-22). Bars or
+  dumbbells floating without axes, slide titles and bold numbers read as an infographic, whatever the palette.
+- **The claim opens the caption**, and panel names go below the panels (`subcaptions`). Print a number on a mark only
+  when the text quotes it.
+- **Ours is blue, from light to dark for an ordered variable; the compared methods are black and greys; vermilion
+  stresses one thing per figure**, such as a cost that vanishes.
 - **Words are black, greys are neutral; colour is for marks.** Slate or navy text and muted navy, terracotta and teal
   marks read as generated (measured against 49 award and LLM-efficiency papers, 2026-12-22).
 - **One variable, one channel.** Method, setting, seed and time each get their own: hue, lightness, marker, dash,

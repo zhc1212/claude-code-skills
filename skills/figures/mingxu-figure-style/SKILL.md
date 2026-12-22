@@ -19,7 +19,7 @@ description: >-
 1. **Restrained light scaffolding**: Keep diagram containers and plot backdrops on white (`#FFFFFF`) or whisper-light tints, reserving saturated accents for primary signals, key data series, and active equation terms. Quantitative encodings that fill area by design—heatmaps, shaded distributions, and dense scientific images—remain exempt.
 2. **Visual metaphor over text boxes**: Encode mathematical and system mechanisms as domain primitives (schematic contours, matrix factorizations, heatmaps, transition chains, distribution plots) so structure reads before prose.
 3. **Color-bound formula mapping**: Bind equation terms to their matching diagram elements using identical verified high-contrast hues, paired with shape, linestyle, or position so color is never the sole distinction.
-4. **Figure-ground separation with direct labeling**: Print every word in black, place baselines in one hue family or neutral grey, give the contrasting accent to the subject of the claim (usually the focal method, sometimes the cost or part that changes), and attach verified values or deltas near endpoints to keep focus on the data.
+4. **Figure-ground separation**: In plots, print words in black inside ordinary framed axes, draw the compared methods in black and greys and ours in one hue, and let the caption carry the claim. In hand-drawn method overviews, write titles and object names in the ink of their panel.
 5. **Exact print-scale vector craft**: Size the canvas to the target insertion width so printed text satisfies
    $$f_{\text{printed}} = f_{\text{source}} \cdot \frac{W_{\text{included}}}{W_{\text{exported}}}$$
    (using consistent units: PDF/Matplotlib use `72 pt/in`; TeX uses `72.27 pt/in`).

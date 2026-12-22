@@ -74,8 +74,8 @@ ranked by evidence, applied to the figure's task.
 
 ### A3. Ink hierarchy and restraint
 Ink weight follows importance: data > annotations and reference lines > axes > gridlines.
-Gridlines stay light, or absent where the venue asks (Nature). Frames, 3D, shadows, gradients
-and textures appear only when they encode data. An annotation, label or pictogram that carries
+Gridlines stay light, or absent where the venue asks (Nature). Decorative frames (the axes' own
+spines are not decoration), 3D, shadows, gradients and textures appear only when they encode data. An annotation, label or pictogram that carries
 the message counts as data.
 - Source: Tufte, data-ink; Wilke ch. 23 (balance data and context) and ch. 26 (no 3D); Few,
   "The Chartjunk Debate", 2011; Borkin et al. 2016.

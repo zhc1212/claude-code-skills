@@ -46,34 +46,34 @@ Select a concrete visual primitive for each mechanism before drafting any text c
 
 ## 3. Diagram Palette
 
-**Every word is black**, stage titles included; a stage shows its accent in the badge, outline, header strip and shapes. A symbol may carry the accent of the object it names. Greys are neutral. Use **at most 3 accents** per diagram (4 only when a 4-way taxonomy requires it):
+In the hand-drawn variant (§4) stage titles and object names take the ink of their panel, as in SAE-FD Fig. 1, and only connecting notes stay black; black words there turn the drawing into a slide. In every other diagram all words are black and the accent stays in the badge, outline, header strip and shapes. A symbol may carry the accent of the object it names. Greys are neutral. Use **at most 3 accents** per diagram (4 only when a 4-way taxonomy requires it):
 
 | Role | Mark / Symbol Hex | Contrast on white | Whisper Tint Fill | Light Border |
 |---|---|---|---|---|
 | Words, main arrows | `#000000` | 21:1 | — | — |
 | Secondary lines | `#404040` | 10.4:1 | `#F3F3F3` | `#BFBFBF` |
-| Accent 1 — Blue | `#2172C2` | 4.9:1 | `#E9F1F9` | `#89B4DF` |
-| Accent 2 — Orange | `#EB7811` | 2.9:1 (shapes; symbols from `8.5 pt`) | `#FDF0E5` | `#F4B379` |
-| Accent 3 — Green | `#2E7D32` | 5.1:1 | `#E9F1EA` | `#89B58B` |
+| Accent 1 — Blue | `#0B62B0` | 6.2:1 | `#E7EFF7` | `#85B0D7` |
+| Accent 2 — Orange | `#D55E00` | 3.9:1 (bold words from `7.5 pt`) | `#FBEFE5` | `#EAAE80` |
+| Accent 3 — Green | `#2B8248` | 4.8:1 | `#E9F2EC` | `#95C0A3` |
 | Accent 4 — Violet | `#6E36C9` | 6.9:1 | `#F1EBFA` | `#B79BE4` |
 
-Blue and orange match the plots (`result-plots.md` §2); green is the hue of SLIM Fig. 1 and violet of SAE-FD Fig. 1. An object keeps its colour from the diagram to the plots.
+Blue and orange sit beside the plots' `#0072B2` and `#D55E00` (`result-plots.md` §2); violet is the hue of SAE-FD Fig. 1. An object keeps its colour from the diagram to the plots.
 
 ### Color-Bound Equation Syntax by Engine
 - **LaTeX / TikZ** (requires `\usepackage{amsmath,xcolor}`):
   ```latex
   \mathcal{L} =
-  \textcolor[HTML]{EB7811}{\mathcal{L}_{\text{fit}}}
-  + \lambda_1 \textcolor[HTML]{2172C2}{\mathcal{L}_{\text{pres}}}
+  \textcolor[HTML]{D55E00}{\mathcal{L}_{\text{fit}}}
+  + \lambda_1 \textcolor[HTML]{0B62B0}{\mathcal{L}_{\text{pres}}}
   + \lambda_2 \textcolor[HTML]{6E36C9}{\mathcal{L}_{\text{reg}}}
   ```
-- **Typst**: `#text(fill: rgb("#EB7811"))[$cal(L)_"fit"$]`
-- **SVG**: `<tspan fill="#EB7811">L</tspan>`
-- **Matplotlib canvas**: Compose adjacent colored segments with `matplotlib.offsetbox.HPacker` + `TextArea(..., textprops={"color": "#EB7811"})`, because Matplotlib's default `mathtext` does not parse `\textcolor`.
+- **Typst**: `#text(fill: rgb("#D55E00"))[$cal(L)_"fit"$]`
+- **SVG**: `<tspan fill="#D55E00">L</tspan>`
+- **Matplotlib canvas**: Compose adjacent colored segments with `matplotlib.offsetbox.HPacker` + `TextArea(..., textprops={"color": "#D55E00"})`, because Matplotlib's default `mathtext` does not parse `\textcolor`.
 
 ## 4. Authoritative Typography, Strokes, and Spacing
 
-- **Hand-drawn variant** (method overviews; offer it first when the user asks for the Mingxu look): labels and headers in `Comic Sans MS` (bold for headers and object names), every quantity in serif math italic, a filled round badge with the stage number or letter, and per stage one accent for the badge, a `1–1.5 pt` rounded outline and a pale header strip. Result plots keep the plot typeface. Require `fc-match "Comic Sans MS"` to resolve natively and embed the font.
+- **Hand-drawn variant** (method overviews; offer it first when the user asks for the Mingxu look): labels and headers in `Comic Sans MS` (bold for headers and object names), every quantity in serif math italic, a filled round badge with the stage number or letter, and per stage one accent for the words, the badge, a `1.5 pt` rounded outline and a pale header strip. For a stronger hand-drawn feel, redraw the native lines as freeform pen strokes: sample each segment every ~11 pt, shift the points across the line by a smooth drift of at most `0.7 pt`, join them as cubic curves with round caps, let box corners overshoot by `0.3 pt`, keep connector ends exact, and leave the text alone. Edit the author's PowerPoint shapes directly so the drawing stays editable. Result plots keep the plot typeface. Require `fc-match "Comic Sans MS"` to resolve natively and embed the font.
 - **Font selection** (all other diagrams): Probe installed fonts with `fc-match` first. On Linux headless environments, use `Liberation Sans` or `DejaVu Sans` (use `Helvetica Neue`, `Avenir Next`, or `Inter` only when `fc-match` confirms native resolution without fallback). Pair with LaTeX Computer Modern or `STIXGeneral` math italics.
 - **Printed size targets** (evaluated at `f_printed` after paper scaling):
   - Stage headers: `9.5–11.0 pt` Bold (black)

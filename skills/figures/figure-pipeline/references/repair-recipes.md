@@ -67,7 +67,7 @@ and the report records the authorisation.
 |---|---|---|---|
 | A1 | Salience off the claim | Emphasise the claimed series (weight, colour, label) and mute context to grey, each grey labelled and used for one meaning | None if values stay; check no other series loses its label |
 | A2 | Key comparison hard to read | Direct labels at line ends; annotate the difference the caption claims | NUMERIC for an added difference: it must match the text or table |
-| A3 | Heavy non-data ink | Lighten grids and spines; drop frames and backgrounds | STYLE only |
+| A3 | Heavy non-data ink | Lighten grids and spines; drop decorative frames and backgrounds, never the axes | STYLE only |
 | A4 | Touching or misaligned elements | Move the label or connector; align panels on one grid; for near-tied markers, smaller markers, a distinct line pattern per series, the smaller shape drawn on top, and a thin white edge on filled marks in every plot of the set | Open markers can collide with a fill convention elsewhere in the set (16); jitter changes data positions and needs approval |
 | A5 | Flat or broken type hierarchy | One size per role (ticks < labels < panel titles), one weight for emphasis | STYLE only |
 | A6 | Palette noise or misleading colour | Fewer hues; one highlight; neutrals for context, a grey entity only when labelled and no other meaning shares its grey | Entity mapping across figures (16); simulate deuteranopia and protanopia on the most crowded region before adopting a new entity colour |
@@ -90,7 +90,8 @@ check's ID. Rows marked *representation* follow the Plan's representation-change
 | G4 | Unlabelled reference line; one grey, two meanings | Label the line directly or in the legend; give the second meaning its own neutral or line style | TEXT, STYLE |
 | G5–G7 | Slide-drawn diagram, boxed headers, clip-art | Redraw (SKILL.md, Plan) | Content inventory |
 | G8 | Mirror or equal panels | Merge, move a panel to the appendix, or give the primary evidence the width | *Representation*; the user decides |
-| G9 | Stock generated palette, slate or navy words | Words black, greys neutral, one accent for the subject and greys or one other hue family for the rest (`mingxu-figure-style/references/result-plots.md` §2); same mapping in every figure; captions that name a colour | STYLE |
+| G9 | Stock generated palette, slate or navy words | Words black in plots, greys neutral, one accent for ours and black or greys for the rest (`mingxu-figure-style/references/result-plots.md` §2); same mapping in every figure; captions that name a colour | STYLE |
+| G10 | Infographic drawing without axes | Redraw in ordinary framed axes (`paper-figure/scripts/plots/figkit.py`), move panel claims to the caption, drop bold and the numbers the text does not quote | *Representation*: plotted values identical; every caption that describes a removed mark |
 | B1 | Claim not drawn in the plot | Annotate the quantity the caption claims: a count ("24/24 below the baseline"), a delta with its number, a labelled better side | NUMERIC gained: matches the text or table |
 | B3 | Ordered or signed variable in categorical hues | Ordered magnitude: colour by rank from one sequential map. Signed or deviation: a diverging map centred on the meaningful midpoint (zero, a baseline). A colour bar for a continuous variable | STYLE; the centre is the data's midpoint, not the range's; the entity map elsewhere stays (16) |
 | B6 | Legend lookups for two to four series | Direct labels at line ends, in black | TEXT; check collisions on the crop |

@@ -4,19 +4,20 @@ mpl.use("Agg")
 from matplotlib import colors as mc, pyplot as plt
 import numpy as np
 
-ACCENT, SECOND = "#EB7811", "#2172C2"          # the claim's subject; its named counterpart. Marks only: words are INK
-INK, GRID = "#000000", "#E0E0E0"
+ACCENT, STRESS = "#0072B2", "#D55E00"          # ours; the one thing a figure stresses. Marks only: words are INK
+INK, GRID = "#000000", "#D9D9D9"
 GREYS = ("#595959", "#8C8C8C", "#BFBFBF")      # context, dark to light
 WIDTH = {"icml": (3.25, 6.75), "neurips": (5.5, 5.5), "iclr": (5.5, 5.5), "acl": (3.03, 6.3), "cvpr": (3.25, 6.875)}
 
 
 def style(font="Times New Roman"):
     mpl.rcParams.update({
-        "font.family": font, "mathtext.fontset": "stix", "font.size": 8, "axes.labelsize": 8, "axes.titlesize": 9,
-        "xtick.labelsize": 7.4, "ytick.labelsize": 7.4, "text.color": INK, "axes.labelcolor": INK,
-        "xtick.color": INK, "ytick.color": INK, "axes.edgecolor": INK, "axes.linewidth": .7,
-        "axes.spines.top": False, "axes.spines.right": False, "xtick.major.size": 0, "ytick.major.size": 0,
-        "axes.axisbelow": True, "lines.linewidth": 1.5, "pdf.fonttype": 42, "ps.fonttype": 42, "savefig.bbox": None})
+        "font.family": font, "mathtext.fontset": "stix", "font.size": 8, "axes.labelsize": 8.5, "axes.titlesize": 8.5,
+        "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "legend.fontsize": 7.5, "text.color": INK, "axes.labelcolor": INK,
+        "xtick.color": INK, "ytick.color": INK, "axes.edgecolor": INK, "axes.linewidth": .6,
+        "xtick.major.width": .6, "ytick.major.width": .6, "xtick.major.size": 2.5, "ytick.major.size": 2.5,
+        "legend.fancybox": False, "legend.edgecolor": "#BFBFBF", "legend.framealpha": 1, "legend.borderpad": .3,
+        "grid.color": GRID, "grid.linewidth": .4, "patch.linewidth": .5, "axes.axisbelow": True, "lines.linewidth": 1.3, "pdf.fonttype": 42, "ps.fonttype": 42, "savefig.bbox": None})
 
 
 def figure(venue="icml", height=1.8, full=False, **grid):
@@ -24,8 +25,12 @@ def figure(venue="icml", height=1.8, full=False, **grid):
     return plt.subplots(figsize=(WIDTH[venue][full], height), layout="constrained", **grid)
 
 
-def title(ax, text):
-    ax.set_title(text, loc="left", fontweight="bold")
+def subcaptions(fig, axes, texts, room=13):
+    """Panel names on one line below the panels, as LaTeX subfigures print them. Call last, before savefig."""
+    r = room / 72 / fig.get_figheight(); fig.canvas.draw()
+    fig.get_layout_engine().set(rect=(0, r, 1, 1 - r)); fig.canvas.draw(); fig.set_layout_engine("none")
+    for ax, text in zip(axes, texts):
+        b = ax.get_position(); fig.text((b.x0 + b.x1) / 2, r * .38, text, ha="center", va="center", fontsize=8.5)
 
 
 def ramp(n, color=ACCENT):
@@ -59,4 +64,4 @@ def delta(ax, x, y0, y1, text, color=INK, side=1):
     """An arrow from the reference value to the compared one, with the difference beside it."""
     ax.annotate("", (x, y1), (x, y0), arrowprops=dict(arrowstyle="-|>", color=color, lw=1, shrinkA=2, shrinkB=2, mutation_scale=8))
     ax.annotate(text, (x, (y0 + y1) / 2), xytext=(4 * side, 0), textcoords="offset points", va="center",
-                ha="left" if side > 0 else "right", fontweight="bold", fontsize=8)
+                ha="left" if side > 0 else "right", fontsize=8, bbox=dict(fc="white", ec="none", pad=.6))
