@@ -33,7 +33,7 @@ from the user take priority.
   trace which component flows where. A simplified schematic still keeps dimension directions and transposes.
 - Choose the look with the user, then hold it through the figure. *Plain*: objects on white, grouped by alignment
   and whitespace, "(a)" letters, the typeface of the paper's plots. *Hand-drawn* (Mingxu Zhang's method figures):
-  numbered badges, one thin coloured outline and pale header per stage, a rounded handwritten face for labels;
+  numbered badges, one 1.5 pt coloured outline and pale header per stage, a rounded handwritten face in the stage's ink for labels;
   build it with `mingxu-figure-style`. A figure that already has a look keeps it when revised.
 - The main object is the largest thing on the canvas: the matrix, gate or loop the method changes, drawn once and
   reused. Supporting steps are smaller and lighter.

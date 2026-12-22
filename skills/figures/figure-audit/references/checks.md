@@ -76,7 +76,8 @@ Check:
 ## 5. Layout and Sizing
 
 - Width matches float type: `\columnwidth` → `figure`, `\textwidth` → `figure*`
-- Panel labels: (a), (b), (c) matching caption. Bold, consistent position (top-left standard)
+- Panel labels: (a), (b), (c) matching caption, in one position and weight across the set (below the panel as LaTeX
+  subfigures print them, or top-left)
 - **Aspect ratio follows the data**, not a fixed 4:3 or 16:9. Trend plots keep the slopes of
   interest mid-range (banking and arc-length heuristics guide it; 45° is a starting point, not a
   target); parity plots (predicted versus true, method A versus B) are square with equal ranges

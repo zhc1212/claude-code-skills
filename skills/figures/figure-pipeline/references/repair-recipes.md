@@ -29,7 +29,7 @@ label is a candidate placement: inspect the 300 dpi crop before accepting it.
 | 4 | Colour-only cues, red–green, grey collapse | Add line style or marker per series; switch to Okabe–Ito or a perceptually uniform map | Entity–colour mapping must stay consistent across figures (Check 16) |
 | 4b | One colour, two meanings | Give the second meaning its own channel; state both in the caption | Caption edit is a TeX change: promote only if selected |
 | 5 | Width mismatch with the float | Set `figsize` to the placed width; regenerate | Re-flowed ticks are AXES |
-| 5 | Missing or inconsistent panel labels | `ax.text(-0.1, 1.05, "(a)", transform=ax.transAxes, fontweight="bold")`, one helper for all panels | None |
+| 5 | Missing or inconsistent panel labels | One helper for all panels, in the position the set already uses: `subcaptions` in `paper-figure/scripts/plots/figkit.py` (below the panels) or `ax.text(-0.1, 1.05, "(a)", transform=ax.transAxes)` | None |
 | 6 | Missing axis label or unit | Add the label with its unit in parentheses | TEXT only |
 | 6 | Bars not starting at zero | Start the value axis at zero, or change to dots if the range must stay | DATA must not change; AXES does. Changing the mark type is a representation change: user decision |
 | 6 | Log axis unlabelled | Add "(log scale)" or "(log₂ scale)" to the axis label | TEXT only |

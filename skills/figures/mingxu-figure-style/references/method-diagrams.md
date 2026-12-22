@@ -76,7 +76,7 @@ Blue and orange sit beside the plots' `#0072B2` and `#D55E00` (`result-plots.md`
 - **Hand-drawn variant** (method overviews; offer it first when the user asks for the Mingxu look): labels and headers in `Comic Sans MS` (bold for headers and object names), every quantity in serif math italic, a filled round badge with the stage number or letter, and per stage one accent for the words, the badge, a `1.5 pt` rounded outline and a pale header strip. For a stronger hand-drawn feel, redraw the native lines as freeform pen strokes: sample each segment every ~11 pt, shift the points across the line by a smooth drift of at most `0.7 pt`, join them as cubic curves with round caps, let box corners overshoot by `0.3 pt`, keep connector ends exact, and leave the text alone. Edit the author's PowerPoint shapes directly so the drawing stays editable. Result plots keep the plot typeface. Require `fc-match "Comic Sans MS"` to resolve natively and embed the font.
 - **Font selection** (all other diagrams): Probe installed fonts with `fc-match` first. On Linux headless environments, use `Liberation Sans` or `DejaVu Sans` (use `Helvetica Neue`, `Avenir Next`, or `Inter` only when `fc-match` confirms native resolution without fallback). Pair with LaTeX Computer Modern or `STIXGeneral` math italics.
 - **Printed size targets** (evaluated at `f_printed` after paper scaling):
-  - Stage headers: `9.5–11.0 pt` Bold (black)
+  - Stage headers: `9.5–11.0 pt` Bold (black; the stage's ink in the hand-drawn variant)
   - Block titles / focal equations: `8.5–9.5 pt` Bold/Medium
   - Node labels / primary annotations: `7.5–8.5 pt` Regular
   - Secondary notes: `7.0–7.5 pt` Regular (black)
