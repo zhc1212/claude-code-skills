@@ -113,4 +113,4 @@ if __name__ == "__main__":
     out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); style()
     for f in ALL:
         if len(sys.argv) == 2 or f.__name__ in sys.argv[2:]:
-            fig = f(); fig.savefig(out / f"{f.__name__}.pdf"); fig.savefig(out / f"{f.__name__}.png", dpi=220); plt.close(fig); print(f.__name__)
+            fig = f(); save(fig, out / f"{f.__name__}.pdf"); fig.savefig(out / f"{f.__name__}.png", dpi=220); plt.close(fig); print(f.__name__)

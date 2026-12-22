@@ -2,6 +2,8 @@
 import matplotlib as mpl
 mpl.use("Agg")
 from matplotlib import colors as mc, pyplot as plt
+from matplotlib.collections import PathCollection
+from matplotlib.transforms import Bbox
 import numpy as np
 
 ACCENT, STRESS = "#0072B2", "#D55E00"          # ours; the one thing a figure stresses. Marks only: words are INK
@@ -65,3 +67,33 @@ def delta(ax, x, y0, y1, text, color=INK, side=1):
     ax.annotate("", (x, y1), (x, y0), arrowprops=dict(arrowstyle="-|>", color=color, lw=1, shrinkA=2, shrinkB=2, mutation_scale=8))
     ax.annotate(text, (x, (y0 + y1) / 2), xytext=(4 * side, 0), textcoords="offset points", va="center",
                 ha="left" if side > 0 else "right", fontsize=8, bbox=dict(fc="white", ec="none", pad=.6))
+
+
+def covered(ax, renderer):
+    """Names of the data artists that the legend of `ax` lies on; reference lines and bands across the axes do not count."""
+    if ax.get_legend() is None: return []
+    box, out = ax.get_legend().get_frame().get_window_extent(renderer), []
+    for a in [*ax.lines, *ax.patches, *ax.collections]:
+        t = a.get_transform()
+        if isinstance(a, PathCollection):  # scatter
+            hit = any(box.contains(*q) for q in a.get_offset_transform().transform(a.get_offsets()))
+        elif not all(t.contains_branch_seperately(ax.transData)): continue
+        elif a in ax.lines and a.get_linestyle() == "None": hit = any(box.contains(*q) for q in t.transform(a.get_xydata()))
+        else:
+            paths = a.get_paths() if a in ax.collections else [a.get_path()]
+            hit = any(q.transformed(t).intersects_bbox(box, filled=a not in ax.lines) for q in paths)
+        if hit: out.append(str(a.get_label()))
+    return out
+
+
+def save(fig, path):
+    """Write the PDF, or stop when a legend covers data or something runs off the page: both are easy to miss by eye."""
+    fig.canvas.draw(); r = fig.canvas.get_renderer(); w, h = fig.get_size_inches()
+    labels = [t.get_window_extent(r).transformed(fig.dpi_scale_trans.inverted())  # the tight box ignores a label longer than its axis
+              for ax in fig.axes for t in (ax.xaxis.label, ax.yaxis.label) if t.get_text()]
+    b = Bbox.union([fig.get_tightbbox(r), *labels])
+    bad = [f"the legend of panel {k + 1} covers data ({', '.join(c)})" for k, ax in enumerate(fig.axes) if (c := covered(ax, r))]
+    off = [s for s, d in (("left", -b.x0), ("bottom", -b.y0), ("right", b.x1 - w), ("top", b.y1 - h)) if d > .01]
+    if off: bad.append("content runs off the page: " + ", ".join(off))
+    if bad: raise ValueError(f"{path}: " + "; ".join(bad))
+    fig.savefig(path)

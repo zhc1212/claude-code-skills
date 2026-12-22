@@ -266,6 +266,15 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## Pen strokes for PowerPoint figures and a save check for plots — v1.0.52
+
+On 2026-12-22 the drawing skills were tried on a method slide and two plots they had not been tuned on.
+
+- New `mingxu-figure-style/scripts/pen_strokes.py` redraws the lines of any PowerPoint slide as hand-drawn strokes that
+  stay editable; text, colours, line widths and arrowheads do not change. Presets it does not know are listed and left alone.
+- `paper-figure`'s `figkit.save` stops when a legend covers data or something runs off the page, the two errors the
+  trial plots showed.
+
 ## Framed axes for plots, panel ink for hand-drawn overviews — v1.0.51
 
 On 2026-12-22 two recolours of the same figures still read as generated; two outside reviews named the drawing style,

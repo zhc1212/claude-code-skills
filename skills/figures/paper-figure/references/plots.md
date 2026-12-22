@@ -18,6 +18,9 @@ their data is synthetic.
 A claim outside the table: name the two things the reader compares and put them on one common scale, adjacent.
 Several numbers with nothing to see between them are a table or a sentence.
 
+Write every figure with `save(fig, path)`: it stops when a legend covers data or something runs off the page. Free the
+room by raising the axis limit above the data; an opaque legend over a bar looks like a missing bar.
+
 ## Rules the templates follow
 
 - **Ordinary axes.** Four spines, ticks, an axis label with its unit, a light grid along the value, a framed legend,
