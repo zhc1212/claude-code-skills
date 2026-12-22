@@ -297,7 +297,7 @@
       "name": "figure-audit",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "c20fc9b2a737c2bde148b0d85afe4b864ec14bb6f90f629f5e4283d5b3e213ba"
+      "installed_skill_sha256": "a84b85c721b2bd0af9f071fc04b77ce35586aca4ab188a4a6d39eee119cad1b0"
     },
     {
       "name": "figure-designer",
@@ -598,7 +598,7 @@
       "name": "mingxu-figure-style",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "ee20456a17e9d231eb3b849dbdb7132a440ed978bad21f0faa6b49d1bea35dbb"
+      "installed_skill_sha256": "d4de3da1d653a11053b82a2d9d448a3654918d56f54e0926c500f0246ad02723"
     },
     {
       "name": "monitor-experiment",

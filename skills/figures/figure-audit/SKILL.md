@@ -217,7 +217,7 @@ Bar: exemplars [paper:Fn, … / none: reason] | B [row: disposition, …] | G [r
 finding, which lists its figures. Check is 1–14, 3a–3d, 4b, A1–A7 or 16. One defect gets one ID even
 when it cites several checks, and keeps it for life: a Recheck reuses baseline IDs and mints new
 ones only for new findings. `figure-pipeline` selects and tracks findings by these IDs. A finding
-that applies a top-venue row (`B1`–`B8`, `G1`–`G8`) names it after its tag, as in the format above.
+that applies a top-venue row (`B1`–`B8`, `G1`–`G9`) names it after its tag, as in the format above.
 
 **Status**: PASS, ISSUE, REVIEW NEEDED, NOT AUDITABLE (evidence missing), N/A.
 

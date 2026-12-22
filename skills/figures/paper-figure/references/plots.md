@@ -21,7 +21,9 @@ Several numbers with nothing to see between them are a table or a sentence.
 ## Rules the templates follow
 
 - **The accent goes to the subject of the claim.** Often that is our method; when the claim is about a cost that
-  vanishes, it is that cost. Everything else is grey.
+  vanishes, it is that cost. Everything else is grey, or one other hue family when the reader compares named methods.
+- **Words are black, greys are neutral; colour is for marks.** Slate or navy text and muted navy, terracotta and teal
+  marks read as generated (measured against 49 award and LLM-efficiency papers, 2026-12-22).
 - **One variable, one channel.** Method, setting, seed and time each get their own: hue, lightness, marker, dash,
   position or panel. Position is read most accurately, so the compared quantity gets it.
 - **Label in place.** Names sit at line ends, beside points or on rows; `end_labels` spreads labels that would touch.

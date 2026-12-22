@@ -20,7 +20,7 @@ def crossing():
         ax.plot(p, i, "o", mfc="white", mec=c, ms=4.6)
     ax.set(yticks=range(5), yticklabels=names, ylim=(4.6, -.6), xlim=(-.56, .26), xlabel="Loss difference, X − Y")
     for x, s, h in ((-.3, "X better", "center"), (0, "tie", "center"), (.145, "Y better", "center")):
-        ax.text(x, 1.02, s, transform=ax.get_xaxis_transform(), ha=h, va="bottom", color=MUTED)
+        ax.text(x, 1.02, s, transform=ax.get_xaxis_transform(), ha=h, va="bottom")
     ax.spines["left"].set_visible(False)
     return fig
 
@@ -32,8 +32,8 @@ def gap_curve():
     ax.fill_between(x, ours, base, color=ACCENT, alpha=.10, lw=0)
     ax.plot(x, base, color=GREYS[1]); ax.plot(x, ours, color=ACCENT, lw=1.9)
     ax.set(xticks=x, xticklabels=[f"{v}%" for v in x], xlim=(39, 90), ylim=(8, 24.5), xlabel="Compression", ylabel="Perplexity")
-    delta(ax, 80, base[-1], ours[-1], "−24%", ACCENT)
-    end_labels(ax, 80, [base[-1], ours[-1]], ["Baseline", "Ours"], [MUTED, ACCENT])
+    delta(ax, 80, base[-1], ours[-1], "−24%")
+    end_labels(ax, 80, [base[-1], ours[-1]], ["Baseline", "Ours"])
     return fig
 
 
@@ -43,9 +43,9 @@ def paired_diff():
     fig, ax = figure(height=1.5)
     c = [ACCENT if v < 0 else GREYS[1] for v in d]
     ax.vlines(range(len(d)), 0, d, color=c, lw=1.6); ax.scatter(range(len(d)), d, c=c, s=16, zorder=3, lw=0)
-    ax.axhline(0, color=RULE, lw=.8); ax.set(xticks=[], ylabel="Ours − baseline (%)", xlabel="18 settings, sorted")
+    ax.axhline(0, color=INK, lw=.8); ax.set(xticks=[], ylabel="Ours − baseline (%)", xlabel="18 settings, sorted")
     ax.spines["bottom"].set_visible(False)
-    ax.text(.98, .1, f"lower in {sum(d < 0)} of {len(d)}", transform=ax.transAxes, ha="right", color=ACCENT, fontweight="bold")
+    ax.text(.98, .1, f"lower in {sum(d < 0)} of {len(d)}", transform=ax.transAxes, ha="right", fontweight="bold")
     return fig
 
 
@@ -62,8 +62,8 @@ def index_shift():
     for s in ("left", "bottom"): a.spines[s].set_visible(False)
     fig.colorbar(im, ax=a, ticks=[-m, 0, m], format=lambda v, _: f"{v:+.1f}" if v else "0", aspect=12, pad=.01).outline.set_visible(False)
     for i, (p, q) in enumerate(zip(before, after)):
-        b.plot([p, q], [i, i], color=ACCENT, lw=1.4); b.plot(p, i, "o", mfc="white", mec=GREYS[0], ms=4.6); b.plot(q, i, "o", color=ACCENT, ms=4.8)
-        b.annotate(f"+{q - p:.1f}", (q, i), xytext=(6, 0), textcoords="offset points", va="center", color=ACCENT)
+        b.plot([p, q], [i, i], color=ACCENT, lw=1.4); b.plot(p, i, "o", mfc="white", mec=SECOND, ms=4.6); b.plot(q, i, "o", color=ACCENT, ms=4.8)
+        b.annotate(f"+{q - p:.1f}", (q, i), xytext=(6, 0), textcoords="offset points", va="center")
     b.set_xlim(30, after.max() + 3); b.spines["left"].set_visible(False)
     return fig
 
@@ -75,12 +75,12 @@ def stacked_focus():
     ax.bar(names, wait, .56, color=ACCENT); y = wait.copy()
     for part, c in zip(rest, GREYS[1:]): ax.bar(names, part, .56, bottom=y, color=c); y += part
     for i, (w, t) in enumerate(zip(wait, y)):
-        ax.text(i, t + .06, f"{t:.1f} s", ha="center", va="bottom", color=INK)
+        ax.text(i, t + .06, f"{t:.1f} s", ha="center", va="bottom")
         ax.text(i, w / 2, f"{w:.2f}", ha="center", va="center", color="white", fontweight="bold") if w > .3 else \
-            ax.annotate(f"{w:.2f}", (i + .28, w / 2), xytext=(3, 5), textcoords="offset points", va="center", color=ACCENT, fontweight="bold")
+            ax.annotate(f"{w:.2f}", (i + .28, w / 2), xytext=(3, 5), textcoords="offset points", va="center", fontweight="bold")
     mid = [wait[0] / 2, wait[0] + rest[0, 0] / 2, wait[0] + rest[0, 0] + rest[1, 0] / 2]
     ax.set(yticks=mid, yticklabels=["Waiting", "Backward", "Forward"], ylim=(0, 3.15)); ax.spines["left"].set_visible(False)
-    ax.get_yticklabels()[0].set(color=ACCENT, fontweight="bold")
+    ax.get_yticklabels()[0].set(fontweight="bold")
     return fig
 
 
@@ -89,7 +89,7 @@ def fit_slope():
     x = np.logspace(1, 4, 14); y = 40 * x ** -.5 * np.exp(R.normal(0, .12, 14)); k, c = np.polyfit(np.log(x), np.log(y), 1)
     fig, ax = figure(height=1.8)
     ax.loglog(x, y, "o", color=ACCENT, ms=4.6, mec="white", mew=.5); ax.loglog(x, np.exp(c) * x ** k, "--", color=INK, lw=1.1)
-    ax.text(x[8], np.exp(c) * x[8] ** k * 1.7, f"slope {k:.2f}".replace("-", "−"), color=INK)
+    ax.text(x[8], np.exp(c) * x[8] ** k * 1.7, f"slope {k:.2f}".replace("-", "−"))
     ax.minorticks_off(); ax.set(xlabel="Model dimension", ylabel="Loss")
     return fig
 
@@ -99,10 +99,10 @@ def tradeoff():
     pts = dict(MethodA=(1.2, .81), MethodB=(2.4, .86), MethodC=(14, .89), MethodD=(24, .84)); ours = (150, .905)
     fig, ax = figure(height=1.8)
     for n, (x, y) in pts.items():
-        ax.plot(x, y, "o", color=GREYS[0], ms=4.6); ax.annotate(n, (x, y), xytext=(5, 0), textcoords="offset points", va="center", color=MUTED)
-    ax.plot(*ours, "*", color=SECOND, ms=11, mew=0); ax.annotate("Ours", ours, xytext=(-7, 0), textcoords="offset points", va="center", ha="right", color=SECOND, fontweight="bold")
+        ax.plot(x, y, "o", color=GREYS[0], ms=4.6); ax.annotate(n, (x, y), xytext=(5, 0), textcoords="offset points", va="center")
+    ax.plot(*ours, "*", color=ACCENT, ms=11, mew=0); ax.annotate("Ours", ours, xytext=(-7, 0), textcoords="offset points", va="center", ha="right", fontweight="bold")
     ax.set(xscale="log", xlim=(.8, 300), ylim=(.78, .93), xlabel="Speed (frames/s)", ylabel="Accuracy"); ax.minorticks_off()
-    ax.text(.985, .03, "better: up and right", transform=ax.transAxes, ha="right", color=MUTED)
+    ax.text(.985, .03, "better: up and right", transform=ax.transAxes, ha="right")
     return fig
 
 
@@ -113,7 +113,7 @@ def ordered_sweep():
     for d, c in zip(depth, C):
         y = 100 * (np.log2(d) / 6.4) * (1 - np.exp(-t / 22)); ax.plot(t, y, color=c, lw=1.6); end.append(y[-1])
     ax.set(xlim=(0, 122), ylim=(0, 100), xticks=[0, 50, 100], xlabel="Training step (thousands)", ylabel="Success (%)"); ax.hlines(range(20, 101, 20), 0, 100, color=GRID, lw=.6, zorder=0)
-    end_labels(ax, 100, end, ["Depth 4"] + [str(d) for d in depth[1:]], [INK] * 5)
+    end_labels(ax, 100, end, ["Depth 4"] + [str(d) for d in depth[1:]])
     return fig
 
 

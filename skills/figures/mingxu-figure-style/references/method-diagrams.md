@@ -17,7 +17,7 @@ col_widths_pt = [w * net_pt for w in weights]  # sum(weights) == 1.0
 Suited to multi-stage frameworks (*EMRB*, *SCBT*, *SLIM*, *IRDS*).
 - **Column weights**: `weights = (0.28, 0.42, 0.30)` (widest column for the core mechanism) or equal `(1/3, 1/3, 1/3)` over `net_pt`.
 - **Stage headers**: Place a `2.2 pt` solid colored top accent bar flush across each column top, paired with a compact step badge (`01` / `A`) and bold title.
-- **Stage connectors**: Separate columns with a `0.65 pt` vertical dashed hairline (`#CBD5E1`) or a single `1.1 pt` arrow carrying the handoff tensor/symbol.
+- **Stage connectors**: Separate columns with a `0.65 pt` vertical dashed hairline (`#BFBFBF`) or a single `1.1 pt` arrow carrying the handoff tensor/symbol.
 
 ### B. Left Inputs → Center Visual Metaphor → Right Derivation / Deployment
 Suited to optimization, representation geometry, and theoretical methods (*RidgeSteer*).
@@ -41,44 +41,45 @@ Select a concrete visual primitive for each mechanism before drafting any text c
 | Sequential token states across layers | Horizontal node chain `h_{l,t} → h_{l,t+1}` encoding within-layer token transitions `Δh`, stacked vertically by layer `l` with vertical connectors for cross-layer alignment |
 | Covariance / attention / similarity matrix | Compact `6×6` or `8×8` monochromatic heatmap grid (one hue per matrix role) |
 | Greedy / top-k subset selection | Candidate point cloud → descending marginal-gain bar strip → compact selected subset cards |
-| Trainable vs. frozen modules | Vector geometric badge (e.g., solid accent border + small vector flame path vs. dashed slate border + vector crystal/lock path) paired with a 2-item inline legend |
-| Verification / branching loop | Compact diamond decision node splitting into two light-tinted rectangular outcome cards (`Stable / Keep` in teal tint vs. `Flip / Discard` in coral tint) |
+| Trainable vs. frozen modules | Vector geometric badge (e.g., solid accent border + small vector flame path vs. dashed grey border + vector crystal/lock path) paired with a 2-item inline legend |
+| Verification / branching loop | Compact diamond decision node splitting into two light-tinted rectangular outcome cards (`Stable / Keep` in green tint vs. `Flip / Discard` in orange tint) |
 
-## 3. Diagram Palette (WCAG-Verified Text & Mark Roles)
+## 3. Diagram Palette
 
-Keep neutral scaffolding separate from semantic accents. Use **at most 3 semantic accents** per diagram (4 only when a 4-way taxonomy strictly requires it). Across `#FFFFFF`, `#FAFBFC`, and all six whisper tints below, every text/equation hex achieves **≥ 5.1:1** contrast and every mark/bar hex achieves **≥ 4.4:1** contrast:
+**Every word is black**, stage titles included; a stage shows its accent in the badge, outline, header strip and shapes. A symbol may carry the accent of the object it names. Greys are neutral. Use **at most 3 accents** per diagram (4 only when a 4-way taxonomy requires it):
 
-| Role | Text / Equation Hex (≥5.1:1) | Mark / Bar Hex (≥4.4:1) | Whisper Tint Fill | Light Border |
+| Role | Mark / Symbol Hex | Contrast on white | Whisper Tint Fill | Light Border |
 |---|---|---|---|---|
-| Primary ink | `#1F2D3D` | `#1F2D3D` | — | — |
-| Secondary annotation text | `#4B5B6B` | `#5C6975` | `#F6F8FA` | `#CBD5E1` (decorative) |
-| Accent 1 — Editorial Blue (Primary / Ours) | `#184E8A` | `#1B6CA8` | `#F2F7FC` | `#9EC5E5` |
-| Accent 2 — Deep Teal (Verify / Preserve) | `#0B765A` | `#0F8060` | `#F2FBF8` | `#8FD4BF` |
-| Accent 3 — Terracotta Coral (Target / Loss) | `#B44424` | `#C24D29` | `#FDF5F2` | `#EDB4A3` |
-| Accent 4 — Muted Violet (Regularization / Stage 3) | `#674AB3` | `#674AB3` | `#F7F5FC` | `#C3B5E8` |
-| Accent 5 — Deep Ochre (Optional 4th accent) | `#8A5A00` | `#986300` | `#FDF9EE` | `#E8CD8C` |
+| Words, main arrows | `#000000` | 21:1 | — | — |
+| Secondary lines | `#404040` | 10.4:1 | `#F3F3F3` | `#BFBFBF` |
+| Accent 1 — Blue | `#2172C2` | 4.9:1 | `#E9F1F9` | `#89B4DF` |
+| Accent 2 — Orange | `#EB7811` | 2.9:1 (shapes; symbols from `8.5 pt`) | `#FDF0E5` | `#F4B379` |
+| Accent 3 — Green | `#2E7D32` | 5.1:1 | `#E9F1EA` | `#89B58B` |
+| Accent 4 — Violet | `#6E36C9` | 6.9:1 | `#F1EBFA` | `#B79BE4` |
+
+Blue and orange match the plots (`result-plots.md` §2); green is the hue of SLIM Fig. 1 and violet of SAE-FD Fig. 1. An object keeps its colour from the diagram to the plots.
 
 ### Color-Bound Equation Syntax by Engine
 - **LaTeX / TikZ** (requires `\usepackage{amsmath,xcolor}`):
   ```latex
   \mathcal{L} =
-  \textcolor[HTML]{B44424}{\mathcal{L}_{\text{fit}}}
-  + \lambda_1 \textcolor[HTML]{184E8A}{\mathcal{L}_{\text{pres}}}
-  + \lambda_2 \textcolor[HTML]{674AB3}{\mathcal{L}_{\text{reg}}}
+  \textcolor[HTML]{EB7811}{\mathcal{L}_{\text{fit}}}
+  + \lambda_1 \textcolor[HTML]{2172C2}{\mathcal{L}_{\text{pres}}}
+  + \lambda_2 \textcolor[HTML]{6E36C9}{\mathcal{L}_{\text{reg}}}
   ```
-- **Typst**: `#text(fill: rgb("#B44424"))[$cal(L)_"fit"$]`
-- **SVG**: `<tspan fill="#B44424">L</tspan>`
-- **Matplotlib canvas**: Compose adjacent colored segments with `matplotlib.offsetbox.HPacker` + `TextArea(..., textprops={"color": "#B44424"})`, because Matplotlib's default `mathtext` does not parse `\textcolor`.
+- **Typst**: `#text(fill: rgb("#EB7811"))[$cal(L)_"fit"$]`
+- **SVG**: `<tspan fill="#EB7811">L</tspan>`
+- **Matplotlib canvas**: Compose adjacent colored segments with `matplotlib.offsetbox.HPacker` + `TextArea(..., textprops={"color": "#EB7811"})`, because Matplotlib's default `mathtext` does not parse `\textcolor`.
 
 ## 4. Authoritative Typography, Strokes, and Spacing
 
-- **Hand-drawn variant** (method overviews; offer it first when the user asks for the Mingxu look): labels and headers in `Comic Sans MS` (bold for headers and object names), every quantity in serif math italic, a filled round badge with the stage number or letter, and per stage one accent for the badge, the header text, a `1–1.5 pt` rounded outline and a pale header strip. Result plots keep the plot typeface. Require `fc-match "Comic Sans MS"` to resolve natively and embed the font.
+- **Hand-drawn variant** (method overviews; offer it first when the user asks for the Mingxu look): labels and headers in `Comic Sans MS` (bold for headers and object names), every quantity in serif math italic, a filled round badge with the stage number or letter, and per stage one accent for the badge, a `1–1.5 pt` rounded outline and a pale header strip. Result plots keep the plot typeface. Require `fc-match "Comic Sans MS"` to resolve natively and embed the font.
 - **Font selection** (all other diagrams): Probe installed fonts with `fc-match` first. On Linux headless environments, use `Liberation Sans` or `DejaVu Sans` (use `Helvetica Neue`, `Avenir Next`, or `Inter` only when `fc-match` confirms native resolution without fallback). Pair with LaTeX Computer Modern or `STIXGeneral` math italics.
 - **Printed size targets** (evaluated at `f_printed` after paper scaling):
-  - Stage headers: `9.5–11.0 pt` Bold (`#1F2D3D`)
+  - Stage headers: `9.5–11.0 pt` Bold (black)
   - Block titles / focal equations: `8.5–9.5 pt` Bold/Medium
   - Node labels / primary annotations: `7.5–8.5 pt` Regular
-  - Secondary notes: `7.0–7.5 pt` Regular (`#4B5B6B`)
+  - Secondary notes: `7.0–7.5 pt` Regular (black)
   - Floor: `>= 6.5 pt` for primary text labels (math sub/superscripts scale proportionally and are verified visually).
 - **Authoritative stroke & spacing specs**:
   - Stage top accent bar: `2.2 pt` solid

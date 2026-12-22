@@ -266,6 +266,16 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## Black text and a measured palette for the drawing skills — v1.0.50
+
+On 2026-12-22 the navy/terracotta/teal palette with slate text was replaced in the own drawing skills, after an author
+read it as generated and 286 vector figures from 49 award and LLM-efficiency papers were measured: a median 98% of
+their figure text is black, their greys are neutral, and a figure uses about two hues.
+
+- `mingxu-figure-style` and `paper-figure` print every word in black, keep greys neutral, give the compared methods a
+  blue family and ours orange, and list two measured alternatives (greys with one crimson, Okabe-Ito).
+- `figure-audit` gains the generated-look signal G9 for the old palette, and `figure-pipeline` its repair.
+
 ## Hand-drawn method figures restored — v1.0.49
 
 On 2026-12-22 the hand-drawn look came back as a named option: v1.0.48 had dropped it from `paper-figure`.

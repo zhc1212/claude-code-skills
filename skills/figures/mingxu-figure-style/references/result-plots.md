@@ -40,17 +40,17 @@ def apply_mingxu_style(serif: bool = True, base_pt: float = 8.5) -> None:
 
         # Restrained backdrop & accessible property cycle
         "figure.facecolor": "#FFFFFF",
-        "axes.facecolor": "#FAFBFC",
-        "axes.edgecolor": "#4B5563",
+        "axes.facecolor": "#FFFFFF",
+        "axes.edgecolor": "#000000",
         "axes.linewidth": 0.75,
         "axes.spines.top": False,
         "axes.spines.right": False,
         "axes.grid": True,
         "axes.axisbelow": True,
         "axes.prop_cycle": cycler(color=[
-            "#184E8A", "#5C6975", "#B44424", "#0B765A", "#674AB3", "#8A5A00"
+            "#EB7811", "#2172C2", "#172C51", "#8DB8E2", "#8C8C8C"
         ]),
-        "grid.color": "#E5E7EB",
+        "grid.color": "#E0E0E0",
         "grid.linewidth": 0.6,
         "grid.alpha": 0.9,
 
@@ -86,32 +86,38 @@ plt.close(fig)
   - Horizontal bars: `ax.grid(False); ax.grid(True, axis="x")`
   - Heatmaps: `ax.grid(False)`
 
-## 2. Plot Palette (WCAG-Verified & Grayscale-Safe)
+## 2. Plot Palette
 
-Every ordinary text/label hex achieves **≥ 5.3:1** contrast on `#FFFFFF` and `#FAFBFC`; every essential mark hex achieves **≥ 4.4:1**. Pair every series color with a distinct marker or linestyle so curves remain separable in grayscale and color-vision deficiency:
+**Words are black, greys are neutral, colour belongs to the marks.** In 286 vector figures from 49 award and LLM-efficiency papers (2023–2026, measured 2026-12-22) a median 98% of the figure text is black, at least nine papers in ten have no slate or navy text, and a figure uses about two hues. Navy, terracotta and teal on slate-blue neutrals, the earlier palette here, read as generated.
 
-| Data Role | Text / Label Hex | Line / Mark Hex | Redundant Encoding |
-|---|---|---|---|
-| **Ours (focal method)** | `#184E8A` | `#184E8A` | Solid `2.0 pt`, square `'s'`, `markeredgecolor='#FFFFFF'`, `markeredgewidth=0.9` |
-| **Primary baseline** | `#4B5B6B` | `#5C6975` | Solid or dashed `1.6 pt`, circle `'o'`, white marker edge |
-| **Additional baselines** | `#4B5B6B` | `#5C6975` / `#64748B` | Distinct linestyles (`'--'`, `':'`, `'-.'`) and hollow/triangle markers |
-| **Secondary focal / Mean overlay** | `#B44424` | `#C24D29` | Diamond `'D'` (`edgecolor='#FFFFFF'`) or dashed `1.8 pt` |
-| **Third focal series** | `#0B765A` | `#0F8060` | Triangle `'^'` (`edgecolor='#FFFFFF'`) |
-| **Reference threshold / guide** | `#4B5B6B` | `#64748B` | Dashed `1.0 pt` (`'--'`) with inline `#4B5B6B` label |
-| **Sequential heatmap ramp** | Auto (`#1F2D3D` / `#FFFFFF` / `#000000`) | `#EFF6FF → #60A5FA → #1858A8 → #083878` | Select cell text via `annotation_color(bg)` in Recipe D (`≥ 4.5:1`) |
+The compared methods share one hue family and ours takes the contrasting hue, as in [JustGRPO Fig. 1](https://arxiv.org/abs/2601.15165):
+
+| Data Role | Line / Mark Hex | Redundant Encoding |
+|---|---|---|
+| **Ours (focal method)** | `#EB7811` | Solid `2.0 pt`, square `'s'`, white marker edge |
+| **Primary baseline** | `#2172C2` | Solid or dashed `1.6 pt`, circle `'o'`, white marker edge |
+| **Second baseline** | `#172C51` | Triangle `'^'` |
+| **Further baselines** | `#8DB8E2`, then `#8C8C8C` | Diamond `'D'`, inverted triangle `'v'`, or their own linestyle |
+| **Reference threshold / guide, axes** | `#404040` / `#000000` | Dashed `1.0 pt` (`'--'`) with a black inline label |
+| **Context, bands, grid** | `#A6A6A6`, `#EFEFEF`, `#E0E0E0` | — |
+| **Ordered shades of ours** | `#F9D5B5 → #F3AA6B → #EB7811` | Value printed at the mark |
+| **Sequential heatmap ramp** | `#E9F1F9 → #8DB8E2 → #2172C2 → #172C51` | Cell text from `annotation_color(bg)` in Recipe D (`≥ 4.5:1`) |
+| **Diverging map** | `#2172C2 → #FFFFFF → #EB7811` | Labelled end points |
+
+Under simulated colour-vision deficiency the closest two of the five method colours stay 22.8 apart (CAM02-UCS), and ours, first and second baseline differ by at least 19 in lightness, so they survive a grayscale print. `#EB7811` has 2.9:1 contrast on white: use it for filled marks and lines of at least `1.2 pt`, never for words. Measured alternatives: greys with one crimson (`#535453`, `#B8B8B8`, `#A31F34`; [AWQ](https://arxiv.org/abs/2306.00978)), or Okabe-Ito when five or more methods need separate hues.
 
 ## 3. Four High-Signal Plot Recipes
 
 ### Recipe A: Small-Multiples Scaling Dynamics (`PHF`-inspired)
 Suited to comparing Ours against 1–2 baselines across model scales or compression budgets (`1×3` panels, e.g., `figsize=(6.75, 2.05)`):
 - Place one subplot per scale with centered panel title and y-axis label on the leftmost panel only.
-- Draw baseline in `#5C6975` (`'o'`) and Ours in `#184E8A` (`'s'`, white marker edge). Place one frameless legend in the panel with open space.
-- **Computed endpoint delta**: Compute each final delta programmatically from the verified source array according to metric direction (e.g., `delta = ours[-1] - base[-1]` with explicit sign and unit, noting whether higher or lower is better; in *PHF*, the exemplar panels annotate `+3.9`, `+2.2`, `+1.1`). Annotate in bold `#184E8A` (or `#4B5B6B` when unfavorable) with a short leader line (`arrowprops={"arrowstyle": "-", "color": "#184E8A", "lw": 0.8}`).
+- Draw baseline in `#2172C2` (`'o'`) and Ours in `#EB7811` (`'s'`, white marker edge). Place one frameless legend in the panel with open space.
+- **Computed endpoint delta**: Compute each final delta programmatically from the verified source array according to metric direction (e.g., `delta = ours[-1] - base[-1]` with explicit sign and unit, noting whether higher or lower is better; in *PHF*, the exemplar panels annotate `+3.9`, `+2.2`, `+1.1`). Annotate in bold black with a short leader line (`arrowprops={"arrowstyle": "-", "color": "#404040", "lw": 0.8}`).
 
 ### Recipe B: Horizontal Ranked Bar + Cost–Quality Trade-off (`EMRB`-inspired)
 Suited to benchmark leaderboards paired with efficiency trade-offs (`1×2` panels, e.g., `figsize=(6.75, 3.10)`):
-- **Panel (a)**: Horizontal bars sorted by metric (`ax.grid(False); ax.grid(True, axis="x")`), exact source value printed right of each bar in `#1F2D3D` at uniform decimal precision, optional dashed threshold line with explicit meaning.
-- **Panel (b)**: Cost/Params/Calls (x) vs. Quality (y). Label each point directly beside its marker using `#1F2D3D` or the verified text hex from §2.
+- **Panel (a)**: Horizontal bars sorted by metric (`ax.grid(False); ax.grid(True, axis="x")`), exact source value printed right of each bar in black at uniform decimal precision, optional dashed threshold line with explicit meaning.
+- **Panel (b)**: Cost/Params/Calls (x) vs. Quality (y). Label each point directly beside its marker in black.
 - **Frontier & direction discipline**: Draw a Pareto frontier polyline **only** from computed nondominated observations for the stated optimization directions. For a conceptual direction cue, draw a geometric vector arrow rather than a Unicode arrow glyph (avoids sans-serif missing-glyph fallbacks):
   ```python
   ax.annotate(
@@ -119,8 +125,8 @@ Suited to benchmark leaderboards paired with efficiency trade-offs (`1×2` panel
       xy=(0.05, 0.95),
       xytext=(0.26, 0.72),
       xycoords="axes fraction",
-      color="#4B5B6B",
-      arrowprops={"arrowstyle": "->", "color": "#64748B", "lw": 0.9},
+      color="#000000",
+      arrowprops={"arrowstyle": "->", "color": "#404040", "lw": 0.9},
   )
   ```
 
@@ -142,15 +148,15 @@ ax.grid(True, axis="y")
 rng = np.random.default_rng(42)
 ax.boxplot(
     norm_groups, patch_artist=True, showfliers=False, widths=0.48,
-    boxprops={"facecolor": "#E6EEF8", "edgecolor": "#446B9E", "linewidth": 0.9},
-    medianprops={"color": "#1F2D3D", "linewidth": 1.3},
-    whiskerprops={"color": "#64748B", "linewidth": 0.8},
-    capprops={"color": "#64748B", "linewidth": 0.8},
+    boxprops={"facecolor": "#E9F1F9", "edgecolor": "#2172C2", "linewidth": 0.9},
+    medianprops={"color": "#000000", "linewidth": 1.3},
+    whiskerprops={"color": "#404040", "linewidth": 0.8},
+    capprops={"color": "#404040", "linewidth": 0.8},
 )
 for i, vals in enumerate(norm_groups, 1):
     ax.scatter(i + rng.uniform(-0.12, 0.12, vals.size), vals,
-               color="#5C6975", s=14, alpha=0.85, edgecolors="#FFFFFF", linewidths=0.5, zorder=3)
-    ax.scatter(i, np.mean(vals), color="#C24D29", marker="D", s=45,
+               color="#8C8C8C", s=14, alpha=0.85, edgecolors="#FFFFFF", linewidths=0.5, zorder=3)
+    ax.scatter(i, np.mean(vals), color="#EB7811", marker="D", s=45,
                edgecolors="#FFFFFF", linewidths=0.8, zorder=4)
 ```
 
@@ -158,7 +164,7 @@ for i, vals in enumerate(norm_groups, 1):
 Suited to model × task/layer breakdowns (`figsize=(6.75, 3.50)`, `ax.grid(False)`):
 - Separate logical column groups with clean white vertical gaps (`gridspec` width ratios), centered group headers, and a thin underline per group. Keep `1.2 pt` white cell borders.
 - Attach a detached bold **`Mean`** summary row at the bottom. Explicitly document in the caption the aggregation axis (e.g., unweighted mean across evaluated models per column), missing-value handling, and uniform decimal precision.
-- Select each cell's annotation color dynamically from the composited sRGB cell color using `#000000` as the WCAG fallback for mid-tone blues (guarantees `>= 4.5:1` across the entire 256-step `#EFF6FF → #083878` ramp):
+- Select each cell's annotation color dynamically from the composited sRGB cell color (black or white; one of the two always reaches `4.5:1`):
   ```python
   def _rel_lum(rgb):
       lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
@@ -170,7 +176,7 @@ Suited to model × task/layer breakdowns (`figsize=(6.75, 3.50)`, `ax.grid(False
 
   def annotation_color(bg_rgba):
       bg = bg_rgba[:3]
-      for hx in ("#1F2D3D", "#FFFFFF", "#000000"):
+      for hx in ("#000000", "#FFFFFF"):
           if contrast_ratio(mpl.colors.to_rgb(hx), bg) >= 4.5:
               return hx
       raise ValueError("No accessible annotation color found.")

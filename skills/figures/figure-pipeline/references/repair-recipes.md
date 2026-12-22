@@ -90,9 +90,10 @@ check's ID. Rows marked *representation* follow the Plan's representation-change
 | G4 | Unlabelled reference line; one grey, two meanings | Label the line directly or in the legend; give the second meaning its own neutral or line style | TEXT, STYLE |
 | G5–G7 | Slide-drawn diagram, boxed headers, clip-art | Redraw (SKILL.md, Plan) | Content inventory |
 | G8 | Mirror or equal panels | Merge, move a panel to the appendix, or give the primary evidence the width | *Representation*; the user decides |
+| G9 | Stock generated palette, slate or navy words | Words black, greys neutral, one accent for the subject and greys or one other hue family for the rest (`mingxu-figure-style/references/result-plots.md` §2); same mapping in every figure; captions that name a colour | STYLE |
 | B1 | Claim not drawn in the plot | Annotate the quantity the caption claims: a count ("24/24 below the baseline"), a delta with its number, a labelled better side | NUMERIC gained: matches the text or table |
 | B3 | Ordered or signed variable in categorical hues | Ordered magnitude: colour by rank from one sequential map. Signed or deviation: a diverging map centred on the meaningful midpoint (zero, a baseline). A colour bar for a continuous variable | STYLE; the centre is the data's midpoint, not the range's; the entity map elsewhere stays (16) |
-| B6 | Legend lookups for two to four series | Direct labels at line ends, in the series colour outside the Nature family | TEXT; check collisions on the crop |
+| B6 | Legend lookups for two to four series | Direct labels at line ends, in black | TEXT; check collisions on the crop |
 | B7 | Figure text below 0.8× the caption | Raise source sizes toward the caption size at the placed width; relocate before you shrink | AXES reflow; Recheck the page |
 
 B2, B4, B5 use the A6, A7 and 16 recipes above; a figure-level title, a value on every bar and dual
