@@ -117,7 +117,7 @@ nohup env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY \
 echo "PID: $!"
 ```
 
-Python preamble (ALWAYS include at the top of every upload script, before any imports):
+Python preamble when the probe picked direct egress (top of the upload script, before any imports). When the proxy is the only route, set only `HF_HUB_DISABLE_XET=1`:
 ```python
 import os
 for var in ["http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY",
@@ -190,7 +190,7 @@ Get explicit confirmation before proceeding, especially for public repos.
 
 Use the battle-tested template from `references/upload-methods.md`. Every generated upload script MUST include:
 
-1. **Proxy preamble** (Step 3) -- `env -u` wrapper + `os.environ.pop()` before imports
+1. **Proxy handling from Step 3's probe** -- direct egress works: `env -u` wrapper + `os.environ.pop()` before imports; proxy is the only route: neither
 2. **Token from env** -- `os.environ.get("HF_TOKEN")` or `HfApi()` auto-detect, NEVER hardcode
 3. **Skip-existing logic** -- `list_repo_files()` to build existing set, skip matches
 4. **Retry with backoff** -- 3 retries, exponential delay (30s/60s/90s)
@@ -271,7 +271,7 @@ for d in sorted(dirs):
 ## Step 9: Post-Upload
 
 - Offer to delete local checkpoints (with user approval) to free disk space
-- Suggest `/eval-model` to test the uploaded model from HF
+- Suggest testing the uploaded model from HF
 - If batch upload, offer to create a manifest for future use
 
 ## Safety Rules
@@ -334,4 +334,4 @@ Read these when you need deeper guidance on a specific step:
 ### General
 - Hashing 16 GB file: ~30s at ~500 MB/s disk read
 - `upload_large_folder` metadata lives in `.cache/huggingface/upload/` -- rerun to resume
-- Proxy must ALWAYS be stripped with `env -u` regardless of backend
+- Proxy: follow Step 3's probe for every backend; strip it only when direct egress works

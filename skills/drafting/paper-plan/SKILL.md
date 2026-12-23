@@ -33,14 +33,6 @@ The skill expects one or more of these in the project directory:
 
 If none exist, ask the user to describe the paper's contribution in 3-5 sentences.
 
-## Orchestra-Guided Writing Overlay
-
-Keep the existing `insleep` workflow and outputs, but use the shared references below to improve the quality of the story and outline.
-
-- Read `../shared-references/writing-principles.md` when framing the one-sentence contribution, Abstract, Introduction, Related Work, or hero figure.
-- Read `../shared-references/venue-checklists.md` before freezing the outline for a specific venue.
-- Only load these references when needed; do not paste their full contents into the working draft.
-
 ## Optional: Style reference (`— style-ref: <source>`, opt-in)
 
 Lets the user steer the **structural** layout of the outline (section ordering, subsection density, theorem-environment density, figure budget, citation style) toward a reference paper. **Default OFF — when the user does not pass `— style-ref`, do nothing differently from before.**
@@ -61,13 +53,13 @@ case $? in
 esac
 ```
 
-Sources accepted: local TeX dir / file, local PDF, arXiv id (`2501.12345` or `arxiv:2501.12345`), http(s) URL. Overleaf URLs and project IDs are rejected — clone via `/overleaf-sync setup <id>` first and pass the local clone path.
+Sources accepted: local TeX dir / file, local PDF, arXiv id (`2501.12345` or `arxiv:2501.12345`), http(s) URL. Overleaf URLs and project IDs are rejected — clone the project first and pass the local clone path.
 
 **Strict rules** (full contract in `tools/extract_paper_style.py` docstring):
 
 - Use `style_profile.md` as **structural** guidance only when proposing the outline's section list, subsection counts, theorem density, figure budget.
 - **Never copy prose, claims, examples, section names verbatim, or terminology** from anything reachable through the cache. The user's narrative is the only source of substance.
-- **Never pass `— style-ref` (or the cache contents) to reviewer / auditor sub-agents.** Cross-model review independence (`../shared-references/reviewer-independence.md`) requires reviewers see only the artifact and the user's prompt.
+- **Never pass `— style-ref` (or the cache contents) to reviewer / auditor sub-agents.** Cross-model review independence requires reviewers see only the artifact and the user's prompt.
 
 ## Workflow
 
@@ -98,13 +90,13 @@ Build a **Claims-Evidence Matrix**:
 
 Based on TARGET_VENUE and paper content, classify and select structure.
 
-Before committing to a structure, apply the narrative principle from `../shared-references/writing-principles.md`:
+Before committing to a structure, apply this narrative principle:
 
 - The paper should tell one coherent technical story.
 - By the end of the Introduction, the outline should make the **What**, **Why**, and **So What** explicit.
 - Front-load the most important material: title, abstract, introduction, and hero figure. Reviewers often form a judgment before reading the full method.
 
-**IMPORTANT**: The section count is FLEXIBLE (5-8 sections). Choose what fits the content best. The templates below are starting points, not rigid constraints.
+Choose 5-8 sections, whatever fits the content best. The templates below are starting points.
 
 **Empirical/Diagnostic paper:**
 ```
@@ -216,7 +208,7 @@ List every figure and table:
 | Table 2 | Theory comparison | Prior bounds vs. ours | manual | HIGH (theory papers) |
 ```
 
-**CRITICAL for Figure 1 / Hero Figure**: Describe in detail what the figure should contain, including:
+**Figure 1 / hero figure**: describe in detail what the figure should contain, including:
 - Which methods are being compared
 - What the visual difference should demonstrate
 - Caption draft that clearly states the comparison
@@ -302,7 +294,6 @@ Save the final outline to `PAPER_PLAN.md` in the project root:
 ```
 
 ## Key Rules
-- **Large file handling**: If the Write tool fails due to file size, immediately retry using Bash (`cat << 'EOF' > file`) to write in chunks. Do NOT ask the user for permission — just do it silently.
 - **Do NOT generate author information** — leave author block as placeholder or anonymous
 - **Be honest about evidence gaps** — mark claims as "needs experiment" rather than overclaiming
 - **Page budget is hard** — if content exceeds MAX_PAGES, suggest what to move to appendix
@@ -319,7 +310,4 @@ Outline methodology inspired by [Research-Paper-Writing-Skills](https://github.c
 
 ## Output Protocols
 
-> Follow these shared protocols for all output files:
-> - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
-> - **[Output Language Protocol](../shared-references/output-language.md)** — respect the project's language setting
+For all output files: write a timestamped file first, then copy it to the fixed name; log every output to MANIFEST.md; use the project's language setting.

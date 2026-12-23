@@ -19,7 +19,7 @@ Autonomously iterate: review → implement fixes → re-review, until the extern
 - POSITIVE_THRESHOLD: score >= 6/10, or verdict contains "accept", "sufficient", "ready for submission"
 - REVIEW_DOC: `review-stage/AUTO_REVIEW.md` (cumulative log) *(fall back to `./AUTO_REVIEW.md` for legacy projects)*
 - REVIEWER_MODEL = `gpt-6.3-astra` — Model used via Codex CLI. Must be an OpenAI model (e.g., `gpt-6.3-astra`, `gpt-6.2-sol`)
-- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (`gpt-6.3-astra`, high). Override with `— reviewer: oracle-pro` for GPT-5.6-sol via Oracle MCP. See `shared-references/reviewer-routing.md`.
+- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (`gpt-6.3-astra`, high).
 - **OUTPUT_DIR = `review-stage/`** — All review-stage outputs go here. Create the directory if it doesn't exist.
 - **HUMAN_CHECKPOINT = false** — When `true`, pause after each round's review (Phase B) and present the score + weaknesses to the user. Wait for user input before proceeding to Phase C. The user can: approve the suggested fixes, provide custom modification instructions, skip specific fixes, or stop the loop early. When `false` (default), the loop runs fully autonomously.
 - **COMPACT = false** — When `true`, (1) read `EXPERIMENT_LOG.md` and `findings.md` instead of parsing full logs on session recovery, (2) append key findings to `findings.md` after each round.
@@ -37,7 +37,6 @@ Long-running loops may hit the context window limit, triggering automatic compac
 ```json
 {
   "round": 2,
-  "threadId": "019cd392-...",
   "status": "in_progress",
   "difficulty": "medium",
   "last_score": 5.0,
@@ -53,10 +52,7 @@ Long-running loops may hit the context window limit, triggering automatic compac
 
 ## Output Protocols
 
-> Follow these shared protocols for all output files:
-> - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
-> - **[Output Language Protocol](../shared-references/output-language.md)** — respect the project's language setting
+For all output files: write a timestamped file first, then copy it to the fixed name; log every output to MANIFEST.md; use the project's language setting.
 
 ## Workflow
 
@@ -67,7 +63,7 @@ Long-running loops may hit the context window limit, triggering automatic compac
    - If it exists AND `status` is `"completed"`: **fresh start** (previous loop finished normally)
    - If it exists AND `status` is `"in_progress"` AND `timestamp` is older than 24 hours: **fresh start** (stale state from a killed/abandoned run — delete the file and start over)
    - If it exists AND `status` is `"in_progress"` AND `timestamp` is within 24 hours: **resume**
-     - Read the state file to recover `round`, `threadId`, `last_score`, `pending_experiments`
+     - Read the state file to recover `round`, `last_score`, `pending_experiments`
      - Read `review-stage/AUTO_REVIEW.md` to restore full context of prior rounds *(fall back to `./AUTO_REVIEW.md`)*
      - If `pending_experiments` is non-empty, check if they have completed (e.g., check screen sessions)
      - Resume from the next round (round = saved round + 1)
@@ -93,10 +89,7 @@ codex exec:
   model: REVIEWER_MODEL
   config: {"model_reasoning_effort": "high"}
   prompt: |
-    [Round N/MAX_ROUNDS of autonomous review loop]
-
-    [Full research context: claims, methods, results, known weaknesses]
-    [Changes since last round, if any]
+    [Full research context as it stands now: claims, methods, results, known weaknesses]
 
     Please act as a senior ML reviewer (NeurIPS/ICML level).
 
@@ -108,7 +101,7 @@ codex exec:
     Be brutally honest. If the work is ready, say so clearly.
 ```
 
-If this is round 2+, use `codex exec resume` with the saved threadId to maintain conversation context.
+Every round uses this prompt in a fresh `codex exec` thread. Do not tell the reviewer what changed since the last round or what it scored before; improvement has to show in the current claims, methods and results.
 
 ##### Hard — Curated Review + Reviewer Memory
 
@@ -129,7 +122,7 @@ codex exec:
     The author (Claude) controls what context you see — be skeptical
     of convenient omissions.
 
-    [Full research context, changes since last round...]
+    [Full research context as it stands now, without a list of changes]
 
     Please act as a senior ML reviewer (NeurIPS/ICML level).
     1. Score this work 1-10 for a top venue
@@ -183,7 +176,7 @@ PROMPT
 
 #### Phase B: Parse Assessment
 
-**CRITICAL: Save the FULL raw response** from the external reviewer verbatim (store in a variable for Phase E). Do NOT discard or summarize — the raw text is the primary record.
+Save the external reviewer's full raw response verbatim (store it in a variable for Phase E), not a summary: the raw text is the primary record.
 
 Then extract structured fields:
 - **Score** (numeric 1-10)
@@ -242,12 +235,12 @@ Rules for Claude's rebuttal:
 
 **Step 2 — GPT Rules on Rebuttal:**
 
-Send Claude's rebuttal back to GPT for a ruling:
+Send Claude's rebuttal back to GPT for a ruling. This is the one call that resumes a thread, because the same round's reviewer has to rule on its own points:
 
 *Hard mode (curated):*
 ```
 codex exec resume:
-  threadId: [saved]
+  threadId: [from this round's review]
   config: {"model_reasoning_effort": "high"}
   prompt: |
     The author rebuts your review:
@@ -349,7 +342,7 @@ Prioritization rules:
 If experiments were launched:
 - Monitor remote sessions for completion
 - Collect results from output files and logs
-- **Training quality check** — if W&B is configured, invoke `/training-check` to verify training was healthy (no NaN, no divergence, no plateau). If W&B not available, skip silently. Flag any quality issues in the next review round.
+- **Training quality check** — if W&B is configured, check the training curves for NaN, divergence or a plateau. If W&B not available, skip silently. Flag any quality issues in the next review round.
 
 #### Phase E: Document Round
 
@@ -399,7 +392,7 @@ This is the authoritative record. Do NOT truncate or paraphrase.]
 - Difficulty: [medium/hard/nightmare]
 ```
 
-**Write `review-stage/REVIEW_STATE.json`** with current round, threadId, score, verdict, and any pending experiments.
+**Write `review-stage/REVIEW_STATE.json`** with current round, score, verdict, and any pending experiments.
 
 **Append to `findings.md`** (when `COMPACT = true`): one-line entry per key finding this round:
 
@@ -426,10 +419,8 @@ When loop ends (positive assessment or max rounds):
 
 ## Key Rules
 
-- **Large file handling**: If the Write tool fails due to file size, immediately retry using Bash (`cat << 'EOF' > file`) to write in chunks. Do NOT ask the user for permission — just do it silently.
-
 - ALWAYS set `config: {"model_reasoning_effort": "high"}` — without it the call runs at the config default (`shared-references/codex-cli.md`), and the key must be `model_reasoning_effort` (a bare `reasoning_effort` is silently ignored)
-- Save threadId from first call, use `codex exec resume` for subsequent rounds
+- Start every review round in a fresh `codex exec` thread. In `/auto-paper-improvement-loop`, resumed threads with "since last round" prompts scored a real 3/10 paper at 8/10. Use `codex exec resume` only for the same round's rebuttal ruling.
 - **Anti-hallucination citations**: When adding references during fixes, NEVER fabricate BibTeX. Use the same DBLP → CrossRef → `[VERIFY]` chain as `/paper-write`: (1) `curl -s "https://dblp.org/search/publ/api?q=TITLE&format=json"` → get key → `curl -s "https://dblp.org/rec/{key}.bib"`, (2) if not found, `curl -sLH "Accept: application/x-bibtex" "https://doi.org/{doi}"`, (3) if both fail, mark with `% [VERIFY]`. Do NOT generate BibTeX from memory.
 - Be honest — include negative results and failed experiments
 - Do NOT hide weaknesses to game a positive score
@@ -439,27 +430,6 @@ When loop ends (positive assessment or max rounds):
 - Document EVERYTHING — the review log should be self-contained
 - Update project notes after each round, not just at the end
 
-## Prompt Template for Round 2+
-
-```
-codex exec resume:
-  threadId: [saved from round 1]
-  config: {"model_reasoning_effort": "high"}
-  prompt: |
-    [Round N update]
-
-    Since your last review, we have:
-    1. [Action 1]: [result]
-    2. [Action 2]: [result]
-    3. [Action 3]: [result]
-
-    Updated results table:
-    [paste metrics]
-
-    Please re-score and re-assess. Are the remaining concerns addressed?
-    Same format: Score, Verdict, Remaining Weaknesses, Minimum Fixes.
-```
-
 ## Review Tracing
 
-After each `codex exec` or `codex exec resume` reviewer call, save the trace following `shared-references/review-tracing.md`. Use `tools/save_trace.sh` or write files directly to `.aris/traces/<skill>/<date>_run<NN>/`. Respect the `--- trace:` parameter (default: `full`).
+After each `codex exec` or `codex exec resume` reviewer call, save the trace to `.aris/traces/<skill>/<date>_run<NN>/`. Respect the `--- trace:` parameter (default: `full`).

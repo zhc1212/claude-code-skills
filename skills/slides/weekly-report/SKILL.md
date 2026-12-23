@@ -170,7 +170,7 @@ else
 fi
 ```
 
-**IMPORTANT**: If `pretex.tex` cannot be found, ask the user for its location before proceeding. Do NOT write main.tex without it — compilation will fail.
+If `pretex.tex` cannot be found, ask the user for its location before writing main.tex, which does not compile without it.
 
 The `pretex.tex` contains the `\lecture` command (framebox header style), theorem/lemma/proof environments, math macros (`\bra{}`, `\ket{}`, `\norm{}`, `\tr`, `\RR`, calligraphic `\cA`–`\cZ`, etc.), colored boxes (`tBox`, `dBox`, `rBox`), and page numbering. Do NOT redefine `\lecture` in main.tex — it is inherited from pretex.
 
@@ -402,13 +402,12 @@ pdflatex -interaction=nonstopmode main.tex
 pdflatex -interaction=nonstopmode main.tex
 ```
 
-**CRITICAL: The `cp` to final filename must be the ABSOLUTE LAST operation.**
-If you edit and recompile main.tex after copying, the final PDF becomes stale.
-Never do any edits between the last compile and the cp. The pattern is:
+**The `cp` to the final filename comes last.** If you edit or recompile main.tex
+after copying, the final PDF becomes stale. The order is:
 1. Make all edits
 2. Run full compile cycle
 3. `cp main.pdf 张惠程-<MMDD>-<MMDD>.pdf`
-4. Verify with `md5sum main.pdf 张惠程-<MMDD>-<MMDD>.pdf` — they MUST match
+4. Verify with `md5sum main.pdf 张惠程-<MMDD>-<MMDD>.pdf` — they must match
 
 Verify:
 - PDF renders without errors

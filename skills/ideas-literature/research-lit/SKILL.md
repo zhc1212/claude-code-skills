@@ -12,7 +12,7 @@ Research topic: $ARGUMENTS
 ## Constants
 
 
-- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (`gpt-6.3-astra`, high). Override with `— reviewer: oracle-pro` for GPT-5.6-sol Pro via Oracle MCP. See `shared-references/reviewer-routing.md`.
+- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (`gpt-6.3-astra`, high).
 - **PAPER_LIBRARY** — Local directory containing user's paper collection (PDFs). Check these paths in order:
   1. `papers/` in the current project directory
   2. `literature/` in the current project directory
@@ -359,15 +359,11 @@ If Zotero BibTeX was exported, include a `references.bib` snippet for direct use
 ### Step 6: Update Research Wiki
 
 **Required when `research-wiki/` exists.** Skip entirely (no action, no
-error) if the directory is absent. Per
-[`shared-references/integration-contract.md`](../shared-references/integration-contract.md),
-this step follows the canonical ingest contract — business logic lives
-in `tools/research_wiki.py`, not in this prose.
+error) if the directory is absent. The business logic lives in
+`tools/research_wiki.py`, not in this prose.
 
-When `research-wiki/` exists, resolve `$WIKI_SCRIPT` per the canonical
-chain documented in
-[`shared-references/wiki-helper-resolution.md`](../shared-references/wiki-helper-resolution.md)
-(Variant B — warn-and-skip):
+When `research-wiki/` exists, resolve `$WIKI_SCRIPT` with this
+chain, which warns and skips when nothing is found:
 
 ```bash
 cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" || exit 1
@@ -405,8 +401,7 @@ WIKI_SCRIPT=".aris/tools/research_wiki.py"
 rebuild, `query_pack.md` rebuild, and log append in a single call —
 **do not manually write `papers/<slug>.md`**. If the helper is
 unavailable (e.g., offline on a non-ARIS machine, or `$WIKI_SCRIPT`
-empty), log the gap and let `/research-wiki sync --arxiv-ids …`
-backfill later.
+empty), log the gap with the arXiv IDs so they can be ingested later.
 
 For non-arXiv sources (Semantic Scholar only, IEEE/ACM journals without
 arXiv mirrors, blog posts), pass manual metadata instead:

@@ -22,7 +22,7 @@ Given a broad research direction from the user, systematically generate, validat
 - **MAX_PILOT_IDEAS = 3** — Pilot at most 3 ideas in parallel. Additional ideas are validated on paper only.
 - **MAX_TOTAL_GPU_HOURS = 8** — Total GPU budget for all pilots combined.
 - **REVIEWER_MODEL = `gpt-6.3-astra`** — Model used via Codex CLI for review, at `high`. Phase 2 idea generation is a brainstorm and runs on `gpt-6.3-astra` at `xhigh` (`../shared-references/codex-cli.md`). Must be an OpenAI model (e.g., `gpt-6.3-astra`, `gpt-6.2-sol`).
-- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (review on `gpt-6.3-astra` at high, idea generation on `gpt-6.3-astra` at xhigh). Override with `— reviewer: oracle-pro` for GPT-5.6-sol via Oracle MCP. See `shared-references/reviewer-routing.md`.
+- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (review on `gpt-6.3-astra` at high, idea generation on `gpt-6.3-astra` at xhigh).
 - **OUTPUT_DIR = `idea-stage/`** — All idea-stage outputs go here. Create the directory if it doesn't exist.
 
 > 💡 Override via argument, e.g., `/idea-creator "topic" — pilot budget: 4h per idea, 20h total`.
@@ -33,9 +33,7 @@ Given a broad research direction from the user, systematically generate, validat
 
 **Skip this phase entirely if `research-wiki/` does not exist.**
 
-If `research-wiki/` exists, resolve the canonical helper using the
-shared resolution chain (see `../research-wiki/SKILL.md` for the
-contract):
+If `research-wiki/` exists, resolve the helper with this chain:
 
 ```bash
 cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" || exit 1
@@ -288,14 +286,9 @@ if research-wiki/ exists:
 
 ## Output Protocols
 
-> Follow these shared protocols for all output files:
-> - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
-> - **[Output Language Protocol](../shared-references/output-language.md)** — respect the project's language setting
+For all output files: write a timestamped file first, then copy it to the fixed name; log every output to MANIFEST.md; use the project's language setting.
 
 ## Key Rules
-
-- **Large file handling**: If the Write tool fails due to file size, immediately retry using Bash (`cat << 'EOF' > file`) to write in chunks. Do NOT ask the user for permission — just do it silently.
 
 - The user provides a DIRECTION, not an idea. Your job is to generate the ideas.
 - Quantity first, quality second: brainstorm broadly, then filter ruthlessly.
@@ -320,4 +313,4 @@ implement                     → write code
 
 ## Review Tracing
 
-After each `codex exec` or `codex exec resume` reviewer call, save the trace following `shared-references/review-tracing.md`. Use `tools/save_trace.sh` or write files directly to `.aris/traces/<skill>/<date>_run<NN>/`. Respect the `--- trace:` parameter (default: `full`).
+After each `codex exec` or `codex exec resume` reviewer call, save the trace to `.aris/traces/<skill>/<date>_run<NN>/`. Respect the `--- trace:` parameter (default: `full`).

@@ -14,7 +14,7 @@ Get a multi-round critical review of research work from an external LLM at high 
 ## Constants
 
 - REVIEWER_MODEL = `gpt-6.3-astra` — Model used via Codex CLI. Must be an OpenAI model (e.g., `gpt-6.3-astra`, `gpt-6.2-sol`)
-- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (`gpt-6.3-astra`, high). Override with `— reviewer: oracle-pro` for GPT-5.6-sol Pro via Oracle MCP. See `shared-references/reviewer-routing.md`.
+- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (`gpt-6.3-astra`, high).
 
 ## Context: $ARGUMENTS
 
@@ -81,7 +81,7 @@ Update project memory/notes with key review conclusions.
 
 ## Key Rules
 
-- ALWAYS use `config: {"model_reasoning_effort": "high"}` for reviews
+- Use `config: {"model_reasoning_effort": "high"}` for reviews; without it the call runs at the config default
 - Send comprehensive context in Round 1 — the external model cannot read your files
 - Be honest about weaknesses — hiding them leads to worse feedback
 - Push back on criticisms you disagree with, but accept valid ones
@@ -108,4 +108,4 @@ Update project memory/notes with key review conclusions.
 
 ## Review Tracing
 
-After each `codex exec` or `codex exec resume` reviewer call, save the trace following `shared-references/review-tracing.md`. Use `tools/save_trace.sh` or write files directly to `.aris/traces/<skill>/<date>_run<NN>/`. Respect the `--- trace:` parameter (default: `full`).
+After each `codex exec` or `codex exec resume` reviewer call, save the trace to `.aris/traces/<skill>/<date>_run<NN>/`. Respect the `--- trace:` parameter (default: `full`).

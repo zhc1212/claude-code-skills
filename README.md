@@ -266,6 +266,25 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## Prompt audit fixes for Opus 5.6 — v1.0.55
+
+On 2026-12-23 the user-level configuration was audited for instructions that are out of date or contradict each other.
+
+- `paper-writing`: the submission gate called a removed verifier script. Phase 6 now reads the three audit artifacts
+  itself; a missing audit is NOT RUN and the report says `Submission-ready: no`. Round 2 reviews use a fresh thread.
+- `upload-hf`: every proxy instruction follows the Step 3 probe instead of always stripping the proxy.
+- `figure-pipeline`: FigureSpec JSON is edited and re-rendered with `figure-spec`.
+- Twelve skills drop pointers to shared files that are not installed and keep the rule in place, and ten drop calls to
+  skills that are not installed. The `oracle-pro` reviewer override and the silent write-retry rule are gone.
+- Emphasis in capitals is restated plainly in six skills; every constraint stays.
+- `USER_CLAUDE.md`: the ADHD reply style is scoped to replies to Dr.Z.
+- `auto-review-loop` starts every review round in a fresh Codex thread and no longer tells the reviewer what changed
+  since the last round. Only the rebuttal ruling within a round resumes a thread.
+- `~/.claude/skills/` loses 94 folders, none of them in this repository's current user-level set: 69 `gsd-*` skills and
+  `academic-research-suite` (Codex builds), `run-pipeline` and `run-gpu-experiment` (project-scoped), seven
+  integrity-audit skills that need a Codex MCP tool this machine no longer has, and 15 skills retired in v1.0.27,
+  v1.0.29 and v1.0.30 that had reappeared.
+
 ## Figure skills: straight lines and one question per panel — v1.0.54
 
 - `mingxu-figure-style`: the hand-drawn look now comes from the lettering and the colour. Lines are straight and outlines thin

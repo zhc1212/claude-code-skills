@@ -1,6 +1,6 @@
 ---
 name: paper-writing
-description: "Workflow 3: Full paper writing pipeline. Orchestrates paper-plan → paper-figure → editable method drawings or figure-spec → paper-write → paper-compile → auto-paper-improvement-loop to go from a narrative report to a polished PDF. At `— effort: max | beast` (or explicit `— assurance: submission`), Phase 6 gates the Final Report on `# (verify_paper_audits removed — use paper-presubmit-audit skill)`; the PDF is labelled `submission-ready` only when the external verifier is green. Use when user says \"写论文全流程\", \"write paper pipeline\", \"从报告到PDF\", \"paper writing\", or wants the complete paper generation workflow."
+description: "Workflow 3: Full paper writing pipeline. Orchestrates paper-plan → paper-figure → editable method drawings or figure-spec → paper-write → paper-compile → auto-paper-improvement-loop to go from a narrative report to a polished PDF. At `— effort: max | beast` (or explicit `— assurance: submission`), Phase 6 checks the mandatory audits; the PDF is labelled `submission-ready` only when every one of them has run with no blocking verdict. Use when user says \"写论文全流程\", \"write paper pipeline\", \"从报告到PDF\", \"paper writing\", or wants the complete paper generation workflow."
 argument-hint: "[narrative-report-path-or-topic] [— style-ref: <source>]"
 allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, Agent, Skill
 ---
@@ -72,20 +72,20 @@ Then forward `— style-ref: <source>` only to the **writer-side** sub-skills:
 - `/paper-write` (Phase 3) — section-by-section prose
 - `/paper-figure` (Phase 2b) — figure structural matching, optional
 
-Sources accepted: local TeX dir / file, local PDF, arXiv id, http(s) URL. Overleaf URLs/IDs are rejected — clone via `/overleaf-sync setup <id>` first and pass the local clone path.
+Sources accepted: local TeX dir / file, local PDF, arXiv id, http(s) URL. Overleaf URLs/IDs are rejected — clone the project first and pass the local clone path.
 
 **Strict rules** (full contract in `tools/extract_paper_style.py` docstring):
 
 - Use `style_profile.md` as **structural** guidance only. Match section-count tendency, theorem density, caption-length distribution, sentence cadence, math display ratio, citation style.
 - **Never copy prose, claims, examples, or terminology** from anything reachable through the cache.
-- **Never pass `— style-ref` (or the cache contents) to reviewer / auditor sub-skills** — Phase 4.5 (`/proof-checker`), Phase 4.7 / 5.5 (`/paper-claim-audit`), Phase 5 (`/auto-paper-improvement-loop` reviewer), Phase 5.8 (`/citation-audit`) MUST run on the artifact alone. Cross-model review independence (`../shared-references/reviewer-independence.md`).
+- **Never pass `— style-ref` (or the cache contents) to reviewer / auditor sub-skills** — Phase 4.5 (`/proof-checker`), Phase 4.7 / 5.5 (`/paper-claim-audit`), Phase 5 (`/auto-paper-improvement-loop` reviewer), Phase 5.8 (`/citation-audit`) MUST run on the artifact alone.
 
 ## Pipeline
 
 ### Phase 0: Assurance Setup
 
-Resolve the active `assurance` level and persist it so Phase 6's external
-verifier reads the same value. **Run once at pipeline start, before Phase 1.**
+Resolve the active `assurance` level and persist it so Phase 6 reads the
+same value. **Run once at pipeline start, before Phase 1.**
 
 **Resolution order** (first match wins):
 
@@ -110,19 +110,19 @@ echo "<resolved-level>" > paper/.aris/assurance.txt   # draft or submission
 - **`submission`** — The three mandatory audits (proof-checker,
   paper-claim-audit, citation-audit) are treated as load-bearing gates. Each
   sub-audit must emit its JSON artifact (PASS / WARN / FAIL / NOT_APPLICABLE /
-  BLOCKED / ERROR) — never silent-skip. Phase 6 runs
-  `# (verify_paper_audits removed — use paper-presubmit-audit skill)`; a non-zero exit blocks the Final Report.
+  BLOCKED / ERROR) — never silent-skip. In Phase 6 a FAIL, BLOCKED or ERROR
+  blocks the Final Report, and a missing audit is NOT RUN, so the PDF is not
+  `submission-ready`.
 
 **Escape hatch:** a user wanting the old "beast = depth-only, no audit gate"
 can pass `— effort: beast, assurance: draft` explicitly. Legal but
-discouraged for actual submissions. See
-`shared-references/assurance-contract.md` for the full contract.
+discouraged for actual submissions.
 
 **Announce the resolved level in-line before Phase 1:**
 
 ```
 📋 Assurance: <level> (derived from effort: <effort>)
-   <either "current behavior, no audit gate" OR "mandatory audits gated by # (verify_paper_audits removed — use paper-presubmit-audit skill)">
+   <either "current behavior, no audit gate" OR "mandatory audits checked in Phase 6">
 ```
 
 ### Phase 1: Paper Plan
@@ -321,7 +321,7 @@ If `— style-ref: <source>` was passed in `$ARGUMENTS` and the helper succeeded
 
 **Round 1:** GPT-6.3-Astra (high) reviews the full paper → identifies CRITICAL/MAJOR/MINOR issues → Claude Code implements fixes → recompile → save `main_round1.pdf`
 
-**Round 2:** GPT-6.3-Astra (high) re-reviews with conversation context → identifies remaining issues → Claude Code implements fixes → recompile → save `main_round2.pdf`
+**Round 2:** GPT-6.3-Astra (high) re-reviews in a fresh thread → identifies remaining issues → Claude Code implements fixes → recompile → save `main_round2.pdf`
 
 **Typical improvements:**
 - Fix assumption-model mismatches
@@ -385,7 +385,7 @@ fi
 | Assurance level | THEORY/SCOPE detected | Behavior |
 |---|---|---|
 | `submission` | yes | **MANDATORY**. `FAIL` blocks the final report; `WARN` requires explicit user acknowledgment; `BLOCKED`/`ERROR` blocks the final report (cannot ship without an adversarial pass). |
-| `submission` | no | Skip — `KILL_ARGUMENT.json` is written with `verdict: NOT_APPLICABLE, reason_code: not_theory_or_scope_paper` so the submission verifier sees a record. |
+| `submission` | no | Skip — `KILL_ARGUMENT.json` is written with `verdict: NOT_APPLICABLE, reason_code: not_theory_or_scope_paper` so Phase 6 sees a record. |
 | `internal` / `draft` | yes | **Advisory**. Run if the user passed `— kill-argument: true`; otherwise skip. `WARN`/`FAIL` is logged but does not block. |
 | `internal` / `draft` | no | Skip. |
 
@@ -461,9 +461,9 @@ echo "$ASSURANCE" > paper/.aris/assurance.txt
 If `ASSURANCE=draft`, skip directly to the Final Report template below —
 **current behavior, no change** for the default `balanced` user.
 
-If `ASSURANCE=submission`, run the pre-flight checklist below, then the
-verifier. The verifier's exit code is the source of truth — do NOT
-self-declare "audits complete" based on conversation memory.
+If `ASSURANCE=submission`, run the pre-flight checklist below. The JSON
+artifacts on disk are the source of truth; do not declare "audits complete"
+from conversation memory.
 
 #### Submission pre-flight checklist
 
@@ -476,21 +476,15 @@ skipping audits while claiming to have run them.
    [ ] 1. /proof-checker        → paper/PROOF_AUDIT.json
    [ ] 2. /paper-claim-audit    → paper/PAPER_CLAIM_AUDIT.json
    [ ] 3. /citation-audit       → paper/CITATION_AUDIT.json
-   [ ] 4. bash <ARIS_REPO>/# (verify_paper_audits removed — use paper-presubmit-audit skill) paper/ --assurance submission
-   [ ] 5. Block Final Report iff verifier exit code != 0
+   [ ] 4. Each artifact exists, parses, and is newer than the last paper edit
+   [ ] 5. FAIL / BLOCKED / ERROR blocks the Final Report; NOT RUN means Submission-ready: no
 ```
-
-> `<ARIS_REPO>` placeholder — replace with the absolute path to your ARIS
-> clone (e.g. `~/Desktop/Auto-claude-code-research-in-sleep` or the path
-> returned by `dirname $(readlink ~/.claude/skills/paper-writing/SKILL.md)/../..`).
-> The path is stable across runs; store it in a shell variable if you
-> prefer (`export ARIS_REPO=~/…` and use `"$ARIS_REPO"` in the command).
 
 #### Invoking the three audits
 
 Each sub-audit runs in a **fresh Codex thread** (never `codex-reply`,
 never pass prior audit output as context — this preserves reviewer
-independence per `shared-references/reviewer-independence.md`).
+independence).
 
 Each sub-audit **always** emits its JSON artifact, even when the content
 detector is negative. A detector-negative run emits verdict
@@ -507,49 +501,23 @@ Order:
 3. `/citation-audit "paper/"` → writes `paper/CITATION_AUDIT.json`
    (emits `NOT_APPLICABLE` if no `.bib` file or no `\cite{...}` usage)
 
-#### Running the verifier
+#### Checking the artifacts
 
-```bash
-bash <ARIS_REPO>/# (verify_paper_audits removed — use paper-presubmit-audit skill) paper/ --assurance submission
-```
+No verifier script is installed, so read the three JSON artifacts directly:
 
-- **Exit 0** — All mandatory audits present, JSON schema-valid, hashes fresh,
-  no blocking verdicts. Proceed to the Final Report below.
-- **Exit 1** — Surface `paper/.aris/audit-verifier-report.json` to the user
-  verbatim, **refuse to generate the Final Report**, and list the specific
-  remediation for each failing row:
-  - `MISSING` → rerun that audit
-  - `STALE` → paper files edited after the audit ran; rerun the affected audit
-  - `BLOCKING_VERDICT` (FAIL / BLOCKED / ERROR) → fix the underlying issue,
-    then rerun the audit
-  - `SCHEMA_INVALID` → audit artifact malformed; rerun the audit
+- Missing because the skill is not installed → NOT RUN. Write the Final Report
+  with `Submission-ready: no` and name the audit; never record it as a pass.
+- Older than the last paper edit, or malformed → rerun that audit.
+- FAIL / BLOCKED / ERROR → do not write the Final Report. List the fix for each
+  failing row, then rerun the audit.
 
-The verifier is cheap to rerun (< 1 s). After fixing any issue, rerun it
-before claiming green.
-
-#### Optional hardening (not default)
-
-Teams that want hook-level enforcement — i.e., the harness physically
-prevents a Stop event while the verifier is red — can register a Stop hook
-in `~/.claude/settings.json`:
-
-```json
-{
-  "hooks": {
-    "Stop": [
-      {"command": "bash <ARIS_REPO>/# (verify_paper_audits removed — use paper-presubmit-audit skill) paper/ --assurance submission"}
-    ]
-  }
-}
-```
-
-This is documented here, not required. Phase 6.0's verifier-as-truth
-pattern is the default repo behavior.
+For a pre-submission check on this machine, suggest `/paper-presubmit-audit` to
+the user.
 
 ---
 
-**Phase 6.1 — Final Report** (runs only after the submission gate is green,
-or directly if `assurance=draft`)
+**Phase 6.1 — Final Report** (runs when no audit verdict blocks it, or
+directly if `assurance=draft`)
 
 ```markdown
 # Paper Writing Pipeline Report
@@ -557,7 +525,7 @@ or directly if `assurance=draft`)
 **Input**: [NARRATIVE_REPORT.md or topic]
 **Venue**: [ICLR/NeurIPS/ICML/CVPR/ACL/AAAI/ACM/IEEE_JOURNAL/IEEE_CONF]
 **Assurance**: [draft | submission]
-**Submission-ready**: [yes | no]   <!-- yes iff assurance=submission AND verifier exit 0 -->
+**Submission-ready**: [yes | no]   <!-- yes iff assurance=submission AND every mandatory audit ran with no blocking verdict -->
 **Date**: [today]
 
 ## Pipeline Summary
@@ -573,7 +541,7 @@ or directly if `assurance=draft`)
 | 4.5 Proof Audit | [PASS\|WARN\|FAIL\|NOT_APPLICABLE\|BLOCKED\|ERROR] | PROOF_AUDIT.{md,json} |
 | 5.5 Paper Claim Audit | [PASS\|WARN\|FAIL\|NOT_APPLICABLE\|BLOCKED\|ERROR] | PAPER_CLAIM_AUDIT.{md,json} |
 | 5.8 Citation Audit | [PASS\|WARN\|FAIL\|NOT_APPLICABLE\|BLOCKED\|ERROR] | CITATION_AUDIT.{md,json} |
-| 6.0 Assurance Verifier | [OK\|STALE\|BLOCKING_VERDICT\|HAS_ISSUES\|SCHEMA_INVALID\|MISSING] per audit; exit [0\|1] overall (N/A if draft) | .aris/audit-verifier-report.json |
+| 6.0 Audit Check | per audit: [OK\|STALE\|BLOCKING_VERDICT\|MALFORMED\|NOT RUN] (N/A if draft) | the three JSON artifacts |
 
 ## Improvement Scores
 | Round | Score | Key Changes |
@@ -591,7 +559,6 @@ or directly if `assurance=draft`)
 - paper/PROOF_AUDIT.{md,json} — Proof-obligation verification (always emitted at `assurance=submission`; `NOT_APPLICABLE` when no theorems)
 - paper/PAPER_CLAIM_AUDIT.{md,json} — Numerical claim verification (always emitted at `assurance=submission`; `NOT_APPLICABLE` when no numeric claims; omitted in `draft` mode if Phase 5.5 detector was negative)
 - paper/CITATION_AUDIT.{md,json} — Bibliography verification (always emitted at `assurance=submission`; `NOT_APPLICABLE` when no `.bib` or no `\cite{...}`; omitted in `draft` mode if Phase 5.8 detector was negative)
-- paper/.aris/audit-verifier-report.json — External verifier report (submission only)
 
 ## Remaining Issues (if any)
 - [items from final review that weren't addressed]
@@ -604,14 +571,10 @@ or directly if `assurance=draft`)
 
 ## Output Protocols
 
-> Follow these shared protocols for all output files:
-> - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
-> - **[Output Language Protocol](../shared-references/output-language.md)** — note: paper-writing always outputs English LaTeX for venue submission
+For all output files: write a timestamped file first, then copy it to the fixed name; log every output to MANIFEST.md; write English LaTeX for venue submission.
 
 ## Key Rules
 
-- **Large file handling**: If the Write tool fails due to file size, immediately retry using Bash (`cat << 'EOF' > file`) to write in chunks. Do NOT ask the user for permission — just do it silently.
 - **Don't skip phases.** Each phase builds on the previous one — skipping leads to errors.
 - **Checkpoint between phases** when AUTO_PROCEED=false. Present results and wait for approval.
 - **Method figures.** Create requested drawings in Phase 2b. Ask for outside material only if it is necessary and unavailable.
