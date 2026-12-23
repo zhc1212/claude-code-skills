@@ -33,8 +33,8 @@ from the user take priority.
   trace which component flows where. A simplified schematic still keeps dimension directions and transposes.
 - Choose the look with the user, then hold it through the figure. *Plain*: objects on white, grouped by alignment
   and whitespace, "(a)" letters, the typeface of the paper's plots. *Hand-drawn* (Mingxu Zhang's method figures):
-  numbered badges, one 1.5 pt coloured outline and pale header per stage, a rounded handwritten face in the stage's ink for labels;
-  build it with `mingxu-figure-style`, whose `scripts/pen_strokes.py` turns a slide's lines into pen strokes. A figure that already has a look keeps it when revised.
+  numbered badges, one thin coloured outline and pale header per stage, a rounded handwritten face in the stage's ink for labels
+  (bold only in panel titles), straight lines; build it with `mingxu-figure-style`. A figure that already has a look keeps it when revised.
 - The main object is the largest thing on the canvas: the matrix, gate or loop the method changes, drawn once and
   reused. Supporting steps are smaller and lighter.
 - Every output has a visible path to its next use. An object that a later stage consumes keeps its colour and size

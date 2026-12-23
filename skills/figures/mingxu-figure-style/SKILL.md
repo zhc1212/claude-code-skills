@@ -51,6 +51,7 @@ Execute Steps 1–4 in order. Record each step's artifact before advancing.
 ### Step 2: Specify the Visual Blueprint
 
 Record a concise blueprint before writing plotting or diagram code:
+- **Question per panel**: one sentence each; merge or drop panels that answer the same one.
 - **Reading flow & panel layout**: Left-to-right stage order (`01 → 02 → 03` or `(a) → (b)`) with physical gutters subtracted before distributing remaining column widths.
 - **Primitive / encoding map**: Every mechanism mapped to a visual primitive (diagram) or every variable mapped to axes, marks, line styles, and direct annotations (plot).
 - **Accessible semantic palette**: Assign neutral scaffolding and at most 3 semantic accents (4 only when a 4-way taxonomy requires it) from the loaded branch reference, pairing every color role with a redundant cue (marker shape, line style, hatch, or label).
@@ -78,6 +79,7 @@ Run the automated checks and inspect rendered images before delivering:
 5. **Rendered visual & accessibility inspection**: Render `pdftoppm -png -r 200 -singlefile <fig.pdf> <preview>` and inspect both the 200-DPI color PNG and a grayscale copy:
    - Text padding respects the branch minimum with zero label collisions, border touches, or clipped elements.
    - Primary vs. baseline hierarchy and all categorical distinctions remain legible in grayscale.
+   - Panel outlines are unbroken, no connector runs through a label, and every legend entry appears in the drawing.
    - Numeric annotations and legends match the Step 1 source data and units.
 6. **Integrated Manuscript Mode check** (required only in Integrated mode): Recompile the paper, confirm zero `Overfull \hbox` warnings on the figure float, render the compiled PDF page at 200 DPI, and confirm the placed figure matches caption labels `(a)/(b)` or `Stage 1/2/3` without repeating the caption as an internal `suptitle`.
 

@@ -106,6 +106,11 @@ A signed quantity along an index reads better as a cumulative line or signed bar
 
 ## 3. Four High-Signal Plot Recipes
 
+Decide these before choosing a recipe (the exemplar names below say where an idea came from; the rules here override their styling):
+- **One question per panel.** Drop a panel that restates another panel's number, and give near-equal scalars (`42.3`, `41.8`, `40.9`) to the text or a table.
+- **The scale must show the claim.** A claim that gaps shrink needs one linear axis for both states; a log or symmetric-log axis hides the shrinkage. Add an enlarged second panel for signs and small values.
+- **One colour, one meaning in the whole paper**, method figure included. When every curve is ours, separate models by panel, not by the colours of the compared methods.
+
 ### Recipe A: Small-Multiples Scaling Dynamics (`PHF`-inspired)
 Suited to comparing Ours against 1–2 baselines across model scales or compression budgets (`1×3` panels, e.g., `figsize=(6.75, 2.05)`):
 - Place one subplot per scale with a centered, regular-weight panel title and y-axis label on the leftmost panel only.

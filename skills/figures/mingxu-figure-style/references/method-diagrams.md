@@ -73,10 +73,15 @@ Blue and orange sit beside the plots' `#0072B2` and `#D55E00` (`result-plots.md`
 
 ## 4. Authoritative Typography, Strokes, and Spacing
 
-- **Hand-drawn variant** (method overviews; offer it first when the user asks for the Mingxu look): labels and headers in `Comic Sans MS` (bold for headers and object names), every quantity in serif math italic, a filled round badge with the stage number or letter, and per stage one accent for the words, the badge, a `1.5 pt` rounded outline and a pale header strip. For a stronger hand-drawn feel, finish the slide and then run `python3 scripts/pen_strokes.py in.pptx out.pptx --slide N --width 6.75` (the printed width in inches): lines, boxes, ellipses, connectors and freeforms become slightly uneven pen strokes that stay editable, while text, colours, line widths and arrowheads do not change. `--amp 0.5` is calmer. Run it last, because connectors turn into freeforms and stop following their shapes. A pale header strip can cover the inner half of a panel outline: put a copy of the outline, without fill, above the strip.
+- **Hand-drawn variant** (method overviews; offer it first when the user asks for the Mingxu look). The hand-drawn feel comes from the lettering and the colour, never from uneven lines. Measured values: [`corpus-evidence.md`](corpus-evidence.md) §2.
+  - **Lettering**: `Comic Sans MS`, bold only in panel titles and badges, regular everywhere else; quantities in serif math italic. Panel titles at least `1.3x` the body labels (e.g. `11.5 pt` over `8.75 pt`). Comic Sans has no arrow glyph: set `→` in Times New Roman.
+  - **Lines**: straight. One solid outline per panel in the panel's ink, `0.10-0.12x` the body text size (about `1 pt`), drawn above the pale header strip and never cut where a connector crosses it.
+  - **Colour**: per panel one accent for title, object names, badge and outline; connecting notes black.
+  - **Content**: state how often each panel runs ("every update", "once, at the best checkpoint"), show one measured example with real numbers, and draw every stored or returned part beside its object. A legend entry without a counterpart in the drawing is an error.
+  - **Editing**: change native shapes in PowerPoint or Figma, keep connectors as connectors, and export the PDF from that file.
 - **Font selection** (all other diagrams): Probe installed fonts with `fc-match` first. On Linux headless environments, use `Liberation Sans` or `DejaVu Sans` (use `Helvetica Neue`, `Avenir Next`, or `Inter` only when `fc-match` confirms native resolution without fallback). Pair with LaTeX Computer Modern or `STIXGeneral` math italics.
 - **Printed size targets** (evaluated at `f_printed` after paper scaling):
-  - Stage headers: `9.5–11.0 pt` Bold (black; the stage's ink in the hand-drawn variant)
+  - Stage headers: `9.5–12.0 pt` Bold (black; the stage's ink in the hand-drawn variant)
   - Block titles / focal equations: `8.5–9.5 pt` Bold/Medium
   - Node labels / primary annotations: `7.5–8.5 pt` Regular
   - Secondary notes: `7.0–7.5 pt` Regular (black)

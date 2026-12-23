@@ -598,7 +598,7 @@
       "name": "mingxu-figure-style",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "07c5d26d1c7f7bf1e401f19501299e6b41d4aff6efc97d80d18493bec1b4701a"
+      "installed_skill_sha256": "eab36bba8444ed67d61f14baa7ab85b31986ef05882690d6a75c1ecdc99555f9"
     },
     {
       "name": "monitor-experiment",

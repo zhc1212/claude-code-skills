@@ -266,6 +266,15 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## Figure skills: straight lines and one question per panel — v1.0.54
+
+- `mingxu-figure-style`: the hand-drawn look now comes from the lettering and the colour. Lines are straight and outlines thin
+  (about 0.10-0.12x the body text size), after measuring the vector content of three published overviews.
+- `mingxu-figure-style/scripts/pen_strokes.py`, added in an earlier release, is removed because uneven lines did not match those figures.
+- Result plots start from three decisions: one question per panel, a scale that shows the claim, and one meaning per colour
+  in the whole paper.
+- `paper-figure/references/composition.md` describes the same look and no longer points to the removed script.
+
 ## oral-paragraph-audit learns from its own misses — v1.0.53
 
 On 2026-12-23 the skill was revised from defects that its own audits and rewrites had let through in one paper's
