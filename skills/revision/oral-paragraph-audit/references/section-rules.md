@@ -17,8 +17,17 @@ Progressive: problem → challenge → positioning. Each paragraph carries one m
 
 - Opening ¶: task importance + landscape (not problem + solution mixed)
 - Challenge ¶(s): lead to the EXACT technical challenge solved; do not present naive
-  baseline then improve it (makes work look incremental)
-- Solution ¶: insight first, then method name, then surprise/key finding
+  baseline then improve it (makes work look incremental). Name each prior method the gap
+  covers and say what it does ("X scores …, Y solves …"), in place of "some … others". The
+  paper's own finding enters as one sentence with a forward reference; its numbers wait for
+  the result sentences or Experiments, because here they pull the reader from the gap to a
+  comparison not yet set up
+- Solution ¶: open with the method and the change it makes ("In this paper, we propose X,
+  which …") so that it answers the gap the previous ¶ ends on; then mechanism, control
+  comparison, headline result, finding. When no earlier ¶ states the insight, it goes first
+- Contribution titles: each bold title states the contribution or finding itself ("A sampler
+  that needs one pass"), where "Three findings on sampling" only names a topic, and it holds
+  for every sentence under it
 - Final ¶ (or contribution list): Thesis → method sketch → headline number → scope → deepest insight.
   Every contribution claim must be verifiable in Experiments.
 

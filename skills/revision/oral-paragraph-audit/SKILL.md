@@ -1,6 +1,6 @@
 ---
 name: oral-paragraph-audit
-description: "Audits or rewrites one to several paragraphs of an ML/NLP paper draft against the top-venue ('oral') prose bar: sentence clarity, transitions, paragraph structure, consistency with the rest of the paper, and claim–evidence boundaries. Use when the user asks to check a paper paragraph or whether it reads well or flows (检查一下这段, 帮我看看这段写的怎么样, 衔接顺不顺, audit or review this paragraph), or to rewrite one (帮我改段落, 改一下这段). Not for grammar-only proofreading, translation, whole-paper outlining, full-section drafting, abstract/intro structure (abstract-intro-audit), or a whole-paper defensive-writing sweep (defensive-writing-sweep)."
+description: "Audits or rewrites one to several paragraphs of an ML/NLP paper draft against the top-venue ('oral') prose bar: sentence clarity, transitions, paragraph structure, consistency with the rest of the paper, and claim–evidence boundaries. Use when the user asks to check a paper paragraph or whether it reads well or flows (检查一下这段, 帮我看看这段写的怎么样, 一句一句看, 衔接顺不顺, audit or review this paragraph), or to rewrite one (帮我改段落, 改一下这段). Not for grammar-only proofreading, translation, whole-paper outlining, full-section drafting, abstract/intro structure (abstract-intro-audit), or a whole-paper defensive-writing sweep (defensive-writing-sweep)."
 ---
 
 # Oral-Level Paragraph Audit
@@ -49,6 +49,11 @@ does not apply says "skipped" and why. Skipped is valid, silence is not.
    directory>/../deai-latex/scripts/audit_style.py compare ORIGINAL REVISED`,
    and resolve each difference and review signal; rerun it after any change.
    A statement that fails the check becomes `[fill: …]`.
+   Then audit the Revised text as if another author had submitted it: run
+   Checks 1, 2, and 8 on it together with the unchanged sentence on each side,
+   and fix what they find before output. A rewrite removes the defect it aims
+   at and brings its own: a dropped linking phrase, two comparisons merged into
+   one sentence, a phrase that parses two ways.
 5. Whenever you apply Revised texts to a file, in this turn or after the
    author approves them later, recheck before reporting. The
    `compare` report covers protected spans and new content words only; it
@@ -57,12 +62,16 @@ does not apply says "skipped" and why. Skipped is valid, silence is not.
    the sentence on each side of it re-pass Checks 1–4; every sentence a clause
    was moved or deleted *out of* still holds for each item it describes; text
    moved *into* another paragraph keeps its numbers, scope, and conditions and
-   relates to that paragraph's S1; and the blank lines around the edited span
-   match the original. A regression gets its own F-line. The report on the
-   applied edits ends with `Recheck: <each changed sentence by location> and
+   relates to that paragraph's S1; every acronym expansion, definition, and
+   citation the edit deleted still stands where the paper first needs it (grep
+   the source); the sentences that make the same claim elsewhere (abstract,
+   introduction, contributions, captions, conclusion) agree with the edited one,
+   and any that share its defect are listed as siblings; and the blank lines
+   around the edited span match the original. A regression gets its own F-line.
+   The report on the applied edits ends with `Recheck: <each changed sentence by location> and
    its neighbours re-passed Checks 1–4; moved into: …; deletion sites: …;
-   blank lines match; regressions: F… or none`; a report without this line
-   has skipped the step.
+   first uses: …; siblings: …; blank lines match; regressions: F… or none`; a
+   report without this line has skipped the step.
 
 ## Severity
 
@@ -98,15 +107,15 @@ are rated by the severity test.
 |---|---|---|---|
 | Section role | a ¶ that does another section's job; a `\paragraph{}` heading naming a job the body does not do | | |
 | 1 Sentence | | a misreading that changes the claim or the computation; a hidden premise the paper later contradicts or a later ¶ relies on | other reorder, wording, referent, and hidden-premise findings |
-| 2 Transitions | | a connector masking a genuine gap | |
+| 2 Transitions | | a connector masking a genuine gap; a baseline or metric that changes between result sentences without the text saying so | |
 | 3a Structure | | a sentence with no relation to S1; two messages in one ¶; an empty final sentence | a progressive chain whose S1 states only the first link; an S1 that under-scopes consecutive steps |
 | 3b Density | | a sentence that is echo or filler | a filler phrase inside a sentence that earns its place |
 | 4 ¶ bridge | | consecutive ¶s that read as a list; a gap or claim resting on a premise no earlier ¶ states | |
 | 5a Consistency | | a word whose two senses change a number's object | a word with two senses in the reader's view |
 | 5c Placement | | an argument of several sentences that another section already states | a repeated sentence |
 | 6 De-AI | | hits that cluster in one sentence | isolated hits |
-| 7 Section | an Experiments or Discussion ¶ that opens on numbers whose metric or claim the reader cannot tell | | |
-| 8 Claims | a strong claim the supplied text neither supports nor scopes ("outperforms all", "significantly", "the primary cause") | a class that includes the paper's own method; a citation assigned to the wrong category; a standalone defensive boundary, or one that retreats from a supported claim | one citation list shared by several adjectives; a redundant qualifier inside a correct sentence |
+| 7 Section | an Experiments or Discussion ¶ that opens on numbers whose metric or claim the reader cannot tell | an Introduction gap ¶ that faults unnamed methods ("some … others") or carries the paper's own result numbers | |
+| 8 Claims | a strong claim the supplied text neither supports nor scopes ("outperforms all", "significantly", "the primary cause") | an evidence pointer to cells that are absent, pending, or show another quantity; a class that includes the paper's own method; a citation assigned to the wrong category; a standalone defensive boundary, or one that retreats from a supported claim | one citation list shared by several adjectives; a redundant qualifier inside a correct sentence |
 | 9 Formulas | a symbol undefined at first use or carrying two meanings | an ambiguity that changes what is computed (a dimension that does not match its use, an unstated domain or constraint that alters the result) | a convention or wording the reader can resolve from context (factor orientation, sum vs. mean normalization) |
 
 **Anchors**:
@@ -164,13 +173,17 @@ Within each sentence:
   appears twice in one sentence ("differentiable gates make the loss
   differentiable"); a quantity named in prose carries the right unit ("rank
   shares that sum to the parameter budget" adds ranks to parameters — a wrong
-  dimension, rated by the Anchors).
-- **Referents**: every anaphor ("it", "there", "the same setting", "the
-  methods above") binds to the candidate a first-time reader would pick, which
-  is usually the nearest. When the nearest candidate is the wrong one, flag it.
+  dimension, rated by the Anchors); every phrase parses one way on first read
+  ("what training during warm-up gains" first reads as "warm-up gains").
+- **Referents**: name the antecedent of each anaphor ("it", "them", "both",
+  "there", "the same setting", "the methods above") and what "also" or "too"
+  adds to. It binds to the candidate a first-time reader would pick, which is
+  usually the nearest. When the nearest candidate is the wrong one, or the only
+  one sits inside a parenthesis, flag it.
 - **Hidden premise**: the sentence reads correctly only if the reader already
   holds an unstated fact ("Even per-matrix optimal truncation…" presumes
-  Eckart–Young).
+  Eckart–Young). A contrast by negation ("needs neither the retry loop of X nor
+  the reserve of Y") presumes the reader knows what those cost; state the cost.
 
 ### 2. Transitions (sentence pair)
 
@@ -183,6 +196,12 @@ Refinement, Extension, Contrast, Limitation**.
 usually what S(n) ended on. A cited work named as an instance of a category S1
 introduced counts as known. When S(n+1) opens on new material and the link to
 S(n) arrives later, flag it and move the linking phrase to the front.
+
+**Comparison frame**: for each result sentence, note what is compared with
+what, on which metric, in which settings. A sentence that changes one of these
+says so at its front, and a sentence with two comparisons on different metrics
+is split. The control behind the paper's main comparison gets its own sentence
+before its first number.
 
 **Gap-masking connectors**: Furthermore, Additionally, Moreover, In addition
 assert a relation without naming it. Remove the connector and read the pair:
@@ -314,7 +333,7 @@ subsections at its end (Footnotes; Number, Unit, and Date Formatting) — not th
 rest of the file.
 
 Key patterns: Abstract (no bare symbols, no jargon, self-contained), Intro
-(progressive: problem→challenge→positioning), Related Work (one dimension/¶,
+(progressive: problem→challenge→positioning; the gap names its methods), Related Work (one dimension/¶,
 gap at end), Method (definition→equation→interpretation), Experiments
 (claim-first, not number-first), Discussion (insight-first, no unmarked
 speculation), Conclusion (short, no problem restatement at S1).
@@ -334,6 +353,16 @@ Every strong claim needs support within or near the paragraph. Check:
   false as written
 - "increasingly / growing / more and more" → evidence of change over time; a
   list of instances shows only that the thing exists
+
+**Evidence pointers**: open the table, figure, or section a sentence points to
+and find the cells that carry the claim, since a reader who follows the pointer
+and finds an empty cell stops trusting the sentence. Recount every "N of M"
+from those cells by the criterion the sentence states.
+
+**Unstated strength**: with the table open, check whether the same comparison
+also wins on a further metric or in more settings than the text says. Offer
+such a result under `Decisions for the author:`, with the settings where it
+fails.
 
 **Boundaries**: a claim is as wide as its evidence. Its boundary is the scope
 words that make the sentence true ("optimal for this surrogate", "on WT2 in
@@ -383,12 +412,19 @@ Skip for non-technical sections.
 
 ## Output Format
 
-Pick the shape from the request's verb:
+Pick the shape from the request's wording:
+- **Walkthrough**: the user asks to go through the sentences (逐句, 一句一句看,
+  sentence by sentence). Run every check, then write one short block per
+  sentence, in order: the original sentence, one line on its job in the ¶, one
+  line per problem with its F-number or "stays", and the Revised sentence. End
+  with the revised ¶ in full, the F-lines one line each, the `Finding summary:`
+  line, and `Added facts:`. The blocks replace the ledger and the check lines; a
+  check with no finding writes nothing, as in Rewrite.
 - **Rewrite**: the user asks to change the text (改, 帮我改, 改一下, rewrite,
   fix, polish) and not to check it (检查, 看看, audit, review). Run every check,
-  then output exactly four parts, in this order, and end there: the revised
-  paragraph, the F-lines one line each, the `Finding summary:` line, and
-  `Added facts:`. The checks speak through the F-lines; the Section role,
+  then output exactly these parts, in this order, and end there: the revised
+  paragraph, `Decisions for the author:` when it has an item, the F-lines one
+  line each, the `Finding summary:` line, and `Added facts:`. The checks speak through the F-lines; the Section role,
   check lines, and ledger belong to the Audit shape. This shape overrides the
   zero-skip principle and the Handoff notes: a check with no finding writes
   nothing, and a Needs-verification item or a reflow note becomes one line
@@ -396,7 +432,15 @@ Pick the shape from the request's verb:
 - **Audit**: every other request. Read `references/audit-format.md` and emit
   its template, every labelled line verbatim.
 
-Both shapes write the F-lines in this form, then the summary line, which
+Audit and Walkthrough open with `Decisions for the author:`, a numbered list of
+what only the author can settle or supply, each with your recommendation, or
+`none`. A result added or dropped, a claim widened or narrowed, a missing fact,
+and anything still open from earlier turns on this text go here, the most
+consequential first; wording fixes stay in the F-lines, and a Needs-verification
+item stays in its check line unless a Revised text depends on it. An author who
+has to dig for the question answers late or answers the wrong one.
+
+All shapes write the F-lines in this form, then the summary line, which
 counts the F-lines above it:
 
 ```
@@ -404,7 +448,7 @@ F1 [BLOCKING / MAJOR / MINOR] (Checks _, _): [the defect, one line]
 Finding summary: N Blocking / N Major / N Minor
 ```
 
-Both end with `Added facts:` followed by `none`, or by each statement about a
+All end with `Added facts:` followed by `none`, or by each statement about a
 cited work, a number, or a mechanism that a Revised text makes and the
 supplied text does not, so the author can verify it.
 
@@ -416,7 +460,8 @@ See `references/examples.md` for good vs bad audit examples.
   the tells cluster across 2+ paragraphs, the problem is the section rather than
   the paragraph — recommend a full-section `/deai-latex` pass.
 - **Reflow**: if a rewrite changed length in a page-capped or near-final paper,
-  say so and recommend a rebuild. A length change reflows every later page.
+  build a temporary copy with the Revised text and report where the body ends,
+  or recommend a rebuild when you cannot. A length change reflows every later page.
 - **Figure/table issues**: if Check 8 reveals claim-data mismatches involving
   figures, recommend `/figure-audit` for a visual inspection.
 - **Full-paper sweep**: if multiple paragraphs have Blocking issues, suggest

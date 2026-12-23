@@ -5,6 +5,8 @@ The Audit shape (SKILL.md, Output Format). The Rewrite shape does not use this f
 ## Template
 
 ```
+Decisions for the author: [none / numbered: what to settle or supply — recommendation]
+
 ¶ [section / heading]
 
 Section role: [section type, structure] — this ¶ serves as [role]. [OK / BLOCKING: role mismatch]

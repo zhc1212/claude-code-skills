@@ -266,6 +266,18 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## oral-paragraph-audit learns from its own misses — v1.0.53
+
+On 2026-12-23 the skill was revised from defects that its own audits and rewrites had let through in one paper's
+abstract and introduction. Codex then ran the old and the new version blind on invented paragraphs.
+
+- A Revised text is audited as if another author had written it before it is shown.
+- New checks: the antecedent of every "both", "them" and "too"; a baseline or metric that changes between result
+  sentences; evidence pointers to empty or pending table cells; a stronger result that the table supports.
+- An Introduction gap paragraph names the methods it faults and leaves the paper's own numbers to the results.
+- The recheck after an edit looks for lost acronym expansions and citations, and for the same defect elsewhere.
+- Audits open with `Decisions for the author:`, and a request to go sentence by sentence gets a walkthrough.
+
 ## Pen strokes for PowerPoint figures and a save check for plots — v1.0.52
 
 On 2026-12-22 the drawing skills were tried on a method slide and two plots they had not been tuned on.

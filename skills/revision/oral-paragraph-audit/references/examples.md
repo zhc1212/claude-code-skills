@@ -13,6 +13,9 @@ Input:
 > of our approach."
 
 ```
+Decisions for the author:
+1. Supply the metric and the table behind 42.1 → 19.1 → 11.4 — F1 and F3 need both.
+
 ¶ Experiments / Overall Performance
 
 Section role: Experiments, claim→evidence — this ¶ serves as the opening claim. OK.
@@ -69,6 +72,8 @@ Input:
 > replaced by A_j B_j as the trainable variables."
 
 ```
+Decisions for the author: none
+
 ¶ Method / L3 Objective
 
 Section role: Method, setup→derivation — formulation paragraph. OK.
