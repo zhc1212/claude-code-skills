@@ -268,6 +268,21 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## oral-paragraph-audit: one standard check, structure first — v1.0.57
+
+On 2026-12-24 the skill passed a section opening that listed steps before its claim, and it showed a rewrite that had
+not been through the full check. Both misses led to the changes below.
+
+- Every audit now has one format: decisions, structure, one block per sentence, nine check lines, the revised paragraph
+  and a second audit of it. The separate Audit, Rewrite and Walkthrough shapes are gone.
+- Structure is settled before the sentences: the first sentence states the point, and a paragraph that opens a section
+  gives one claim and then one sentence per part, in order.
+- The de-AI check loads `deai-latex` and reads for words, sentences and paragraphs; a script report alone is not a pass.
+- A result sentence that changes the metric or the baseline names the new one before its verb.
+- Applying approved edits gives a short report that ends with a `Recheck:` line.
+- Eval 14 covers overview paragraphs and points that come last. All 13 cases, six of them private, met their expected behaviour with Sonnet
+  subagents; seven small wording fixes came after that run and were not retested.
+
 ## Register the remaining installed skills — v1.0.56
 
 On 2026-12-24 the nine installed skills that the manifest did not list were traced to their sources.

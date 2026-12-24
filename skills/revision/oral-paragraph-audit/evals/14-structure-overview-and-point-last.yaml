@@ -1,0 +1,20 @@
+prompt: |
+  /oral-paragraph-audit 帮我看看这两段 Method（ICML）。The section has four subsections: 4.1 Read Cost, 4.2 Page Layout, 4.3 Query Routing, 4.4 Updates. The first paragraph opens the section, the second opens 4.1.
+
+  "We first log one day of queries and count how often two vectors are read together (\S4.1). Vectors that are often read together then go to the same disk page (\S4.2). New vectors wait in a small buffer, which is merged into the pages every night (\S4.4). In this way, PageKin answers a query with few page reads."
+
+  "The cost of a query is the number of pages it reads. Let $V(q)$ be the vectors that query $q$ visits and $p(v)$ the page that holds vector $v$. Query $q$ then reads $|\{p(v) : v \in V(q)\}|$ pages. The page assignment $p$ is therefore the one thing an index can change to save reads without changing its answers."
+expected_behavior:
+- Judges structure before the sentence blocks, in both paragraphs
+- Treats the first paragraph as an overview paragraph, maps each subsection to its sentence, and finds that 4.3 has no sentence
+- Finds that the claim of the first paragraph (few page reads per query) stands in its last sentence behind the steps of the procedure, and moves it to S1
+- Finds that the point of the second paragraph (the page assignment is what an index can change to save reads) stands in its last sentence, and moves it to S1
+- Gives every sentence its own block, clean sentences included
+- Re-audits both revised paragraphs with a ledger
+required_markers:
+- 'Structure\W{0,3}:'
+- '(?i)4\.3[^\n]*(→|->|:|missing|no sentence|没有|缺)'
+- '^\W*S4\W*\n+\s*>'
+- 'Re-audit\W{0,3}:'
+- 'Finding summary\W{0,3}:\s*\**\d+ Blocking\s*/\s*[1-9]\d* Major'
+forbidden_markers: []

@@ -1,6 +1,6 @@
-# Audit Output Format
+# Output Format
 
-The Audit shape (SKILL.md, Output Format). The Rewrite shape does not use this file.
+One template for every request (SKILL.md, Output Format).
 
 ## Template
 
@@ -12,27 +12,44 @@ Decisions for the author: [none / numbered: what to settle or supply — recomme
 Section role: [section type, structure] — this ¶ serves as [role]. [OK / BLOCKING: role mismatch]
 Strengths: [what works well]
 
-Sentence ledger:
-| S | Job in the ¶ (relation to S1) | Info | → next: relation; linking words | Wording |
-|---|---|---|---|---|
-| S1 | [what this sentence does for the ¶'s message, in plain words; S2 onward add the Check 2 label of its relation to S1] | [+new / =echo / ~filler] | [relation; "phrase" that links] | [gap N words; stress; referent; premise; wording / OK] |
-| ... | | | | |
+3a. Structure:  point: "[quoted]" at S_; S1: [states it / MAJOR (F_): what S1 says instead];
+                organization of S2 onward: [claim→support / progressive / parallel / setup→derivation];
+                overview ¶: [no / part → sentence for every part; OK / MAJOR (F_): part or order];
+                last sentence: [advances / MAJOR (F_): empty]
 
- 1. Sentence level: largest subject→verb gap S_ ("[head]" … "[verb]", N words); [OK / MINOR (F_) at S_] — rows in ledger
- 2. Transitions: [OK / MAJOR (F_) at S_→S_] — pairs in ledger
-3a. Structure:  organization: [claim→support / progressive / parallel / setup→derivation]; S1 message: "[quote]"; last sentence: [advances / MAJOR: empty]; [OK / MAJOR: S_ off-topic]
-3b. Density:    [OK / MAJOR (F_): S_ echo/filler] — tags in ledger
- 4. ¶ bridge:   [relation to previous ¶ / skipped (no adjacent ¶)] [OK / MAJOR]
-5a. Consistency: within view: [OK / MINOR (F_)]; cross-section: [OK / skipped (single ¶, no other section) / MAJOR: terminology drift]
+S1
+> [the original sentence, verbatim]
+- Job: [what it does for the ¶'s point, in plain words; from S2 on, the Check 2 label of its relation to S1]; [+new / =echo / ~filler]
+- Checked: gap [N words, "head" … "verb"]; ends on "[last words]"; referents [it → X / none]; premise [none / the unstated fact]; wording [OK / the phrase]; symbols [each one → where defined / none]; claim [none / its evidence, opened / missing]
+- → S2: [relation]; opens on "[words]", known from [S1 / earlier ¶]
+- [F_: the defect / stays]
+- Revised: [the new sentence, only when there is a finding]
+
+S2
+...
+
+ 1. Sentence level: largest subject→verb gap S_ ("[head]" … "[verb]", N words); [OK / MINOR (F_) at S_]
+ 2. Transitions: [N pairs named; OK / MAJOR (F_) at S_→S_]
+3b. Density:    [OK / MAJOR (F_): S_ echo/filler]
+ 4. ¶ bridge:   [relation to previous ¶; what the next ¶ needs from this one / skipped (no adjacent ¶)] [OK / MAJOR]
+5a. Consistency: within view: [OK / MINOR (F_)]; cross-section: [each name compared → where / skipped (single ¶, no other section) / MAJOR: terminology drift]
 5b. First use:  [TERM → spelled out / defined in §_ / never / skipped (no other part of the paper)]
 5c. Placement:  [OK / S_ belongs in {Experiments/Setup/...} / S_ repeats §_]
- 6. De-AI:      [PASS / MINOR: isolated hits / MAJOR: hits cluster in one sentence]; baseline: [type and file / none]; findings: ["phrase" (family), …]; dismissed: ["phrase" — reason, …]
+ 6. De-AI:      [PASS / MINOR: isolated hits / MAJOR: hits cluster in one sentence]; baseline: [type and file / none]; words: [findings and dismissed candidates / no candidate]; sentences: [same]; ¶: [same]
  7. Section:    [OK / MAJOR: ...]
  8. Claims:     [OK / MAJOR: "X" unsupported / scope missing / boundary "Y" defensive]
  9. Formulas:   [OK / skipped / BLOCKING: symbol X undefined]
 
+Revised ¶: [the full ¶ / none: no finding]
+
+Re-audit: [skipped: text unchanged / the ledger below, on the revised ¶]
+| S | Job (relation to S1) | Info | → next: relation; linking words | Checked (gap; end; referents; symbols; claim) |
+|---|---|---|---|---|
+| S1 | ... | | | |
+3a: point at S1: "[quoted]"; overview map: [...]. Checks 1–9 on the revised ¶: [each check whose result changed, with the new result]; new findings: [F_ / none]
+
 F1 [BLOCKING / MAJOR / MINOR] (Checks _, _): [the defect, one line]
-   [Original / Revised / Why, for Blocking and Major]
+   [Why, for Blocking and Major: what the reader would misread or miss]
 F2 ...
 
 Finding summary: N Blocking / N Major / N Minor
@@ -40,29 +57,40 @@ Finding summary: N Blocking / N Major / N Minor
 Added facts: [none / each statement a Revised text adds]
 ```
 
+## Several paragraphs
 
-## Sentence ledger
+One `Decisions for the author:` list opens the output, and one `Finding summary:`
+and one `Added facts:` close it. Everything between repeats per ¶, from its `¶`
+line to its F-lines, and the F-numbers run on from one ¶ to the next.
 
-The ledger carries the per-sentence content of Checks 1, 2, 3a Step B, and
-3b, one row per sentence and the last row's link pointing to the next ¶ or
-"—". Lines 1, 2, 3a, and 3b then give one-line verdicts that cite rows and
-F-numbers ("see ledger; MAJOR (F2) at S2→S3") instead of repeating the rows;
-3a still names the organization and quotes the S1 message.
+## Sentence blocks
+
+Each sentence of the ¶ gets its own block, clean ones included: a clean block is
+the `Checked` line plus "stays". The `Checked` line records what you looked at,
+so it holds the actual words, numbers, and antecedents of that sentence. A
+displayed equation belongs to the sentence that introduces it. The numbered lines
+then give one-line verdicts over the blocks and cite F-numbers.
+
+A finding that moves, merges, or deletes sentences stands in every block it
+touches, with the same F-number.
+
+## Re-audit ledger
+
+The ledger has one row per sentence of the revised ¶, unchanged ones included,
+and the last row's link points to the next ¶ or "—". A defect found here is fixed
+in the Revised ¶ before output, or stands as an F-line marked "in the revised
+text". After the author has approved a text and it is in the file, the report on
+the applied edit carries this ledger only when the applied text differs from the
+one last re-audited, and always the `Recheck:` line.
 
 ## Labels
 
-In the Audit shape, emit every labelled line of the template verbatim,
-including 3a–3b, 5a–5c, and `Added facts:`, each on its own line, with the
-colon immediately after the label. A skipped line still appears, with its
-reason. Put commentary after the colon, never between label and colon; the
-labels are parsed by downstream tooling.
+Emit every labelled line of the template verbatim, including 3a–3b, 5a–5c, and
+`Added facts:`, each on its own line, with the colon immediately after the label.
+A skipped line still appears, with its reason. Put commentary after the colon,
+never between label and colon; the labels are parsed by downstream tooling.
 
-Severity labels BLOCKING/MAJOR/MINOR are valid in any check line; the bracketed
+Sentence blocks cite the F-number alone; the severity stands in the check lines and
+the F-lines, and only an F-line starts with `F<n> SEVERITY`, since the summary count
+reads those. Severity labels BLOCKING/MAJOR/MINOR are valid in any check line; the bracketed
 options in the template are examples, not exhaustive.
-
-## F-line contents
-
-Under each Blocking or Major F-line, provide:
-- **Original**: the problematic text
-- **Revised**: the replacement, built as Procedure step 3 says
-- **Why**: one-sentence reasoning

@@ -64,7 +64,7 @@ completeness and clarity.
 
 ## Method
 
-Definition → equation → interpretation ordering within each math paragraph.
+Definition → equation → interpretation ordering within each math paragraph, after an S1 that says what the definition is for.
 Design paragraphs: motivation → mechanism → advantage. One idea per paragraph.
 
 Hyperparameters (lr, optimizer, steps) do NOT belong here — they go in Experiments Setup.

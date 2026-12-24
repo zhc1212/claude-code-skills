@@ -1,11 +1,12 @@
 # Audit Examples
 
 ## Contents
-- Good Audit — Experiments Paragraph
-- Good Audit — Method Paragraph with Formula
+- Good Audit: Experiments paragraph (full template)
+- Good Audit: overview paragraph (structure first)
+- Good Audit: Method paragraph with a formula (check lines)
 - Bad Audit
 
-## Good Audit — Experiments Paragraph (thorough, zero-skip compliant)
+## Good Audit: Experiments paragraph (full template)
 
 Input:
 > "42.1 drops to 19.1 after block optimization and 11.4 after full-model optimization.
@@ -14,56 +15,102 @@ Input:
 
 ```
 Decisions for the author:
-1. Supply the metric and the table behind 42.1 → 19.1 → 11.4 — F1 and F3 need both.
+1. Supply the metric and the table behind 42.1 → 19.1 → 11.4: F1 and F3 need both.
 
 ¶ Experiments / Overall Performance
 
-Section role: Experiments, claim→evidence — this ¶ serves as the opening claim. OK.
+Section role: Experiments, claim→evidence — this ¶ serves as the opening claim. OK
 Strengths: concrete numbers, clear progression across levels
 
-Sentence ledger:
-| S | Job in the ¶ (relation to S1) | Info | → next: relation; linking words | Wording |
-|---|---|---|---|---|
-| S1 | reports the result chain, but names no metric or claim | +new | Extension; "The gains" | gap 0; the metric behind 42.1 is unnamed (F1) |
-| S2 | Extension: widens the scope to five architectures | +new | Consequence, vacuous; "This" | "robust" unscoped (F3) |
-| S3 | none: restates S1–S2 as praise | ~filler | — | "This" as a pronoun; ends on old information (F2) |
+3a. Structure:  point: "42.1 drops to 19.1 … and 11.4" at S1; S1: BLOCKING (F1): raw data, no claim;
+                organization of S2 onward: claim→support; overview ¶: no; last sentence: MAJOR (F2): empty
 
- 1. Sentence level: largest subject→verb gap S1 ("42.1" … "drops", 0 words); MAJOR (F2) at S3 — rows in ledger
- 2. Transitions: MAJOR (F2) at S2→S3 — pairs in ledger
-3a. Structure:  organization: claim→support intended; S1 message: "42.1 drops to 19.1..." — raw
-               data, no claim. BLOCKING (F1).
-3b. Density:    MAJOR (F2): S3 filler — tags in ledger
+S1
+> 42.1 drops to 19.1 after block optimization and 11.4 after full-model optimization.
+- Job: reports the result chain, but names no metric or claim; +new
+- Checked: gap 0 words, "42.1" … "drops"; ends on "full-model optimization"; referents none; premise: what 42.1 measures; wording OK; symbols none; claim: numbers without a table
+- → S2: Extension; opens on "The gains", known from S1
+- F1: the reader cannot tell what the numbers measure or show
+- Revised: Each optimization level lowers [fill: metric]: from 42.1 to 19.1 after block optimization and to 11.4 after full-model optimization ([fill: table ref]).
+
+S2
+> The gains are robust across five architectures.
+- Job: Extension, widens the scope to five architectures; +new
+- Checked: gap 0 words, "gains" … "are"; ends on "five architectures"; referents "The gains" → S1; premise none; wording "robust" has no measure; symbols none; claim: missing evidence
+- → S3: Consequence, vacuous; opens on "This", no noun
+- F3: "robust" is unsupported and unscoped
+- Revised: The gains hold across five architectures ([fill: table ref]).
+
+S3
+> This demonstrates the effectiveness of our approach.
+- Job: none, restates S1–S2 as praise; ~filler
+- Checked: gap 0 words, "This" … "demonstrates"; ends on old information; referents "This" as a pronoun; premise none; wording vague; symbols none; claim: not refutable
+- → next ¶: none
+- F2: the sentence adds nothing a reader could check
+- Revised: [delete]
+
+ 1. Sentence level: largest subject→verb gap 0 words (S1–S3); MAJOR (F2) at S3
+ 2. Transitions: 2 pairs named; MAJOR (F2) at S2→S3
+3b. Density:    MAJOR (F2): S3 filler
  4. ¶ bridge:   skipped (no adjacent ¶)
-5a. Consistency: skipped (single ¶, no other section)
+5a. Consistency: within view: OK, "gains" keeps one sense; cross-section: skipped (single ¶, no other section)
 5b. First use:  skipped (no other part of the paper)
-5c. Placement:  S1-S2: OK. S3: generic, belongs nowhere. MAJOR (F2).
- 6. De-AI:      MAJOR (F2); baseline: none; findings: "demonstrates the effectiveness"
-               (S3, vague achievement, isolated); dismissed: "robust" (S2, Tier 2 with no
-               other hit in its sentence).
- 7. Section:    Experiments ¶ must open with a claim, not data. BLOCKING (F1).
- 8. Claims:     "robust" — no table ref, no scope qualifier. MAJOR (F3).
-               "effectiveness" — vague, not refutable. MAJOR (F2).
+5c. Placement:  S1–S2 OK; S3 belongs nowhere, MAJOR (F2)
+ 6. De-AI:      MAJOR (F2); baseline: none; words: dismissed "robust" (Tier 2, no other hit in S2); sentences: "demonstrates the effectiveness" (vague achievement, S3); ¶: no candidate
+ 7. Section:    BLOCKING (F1): an Experiments ¶ opens with a claim, not data
+ 8. Claims:     MAJOR (F3): "robust" has no table ref; MAJOR (F2): "effectiveness" is not refutable
  9. Formulas:   skipped (no formula)
 
-F1 BLOCKING (Checks 3a, 7): S1 opens on data, not a claim.
-   - **Original**: "42.1 drops to 19.1 after block optimization and 11.4 after full-model optimization."
-   - **Revised**: "Each optimization level lowers [fill: metric]: from 42.1 to 19.1 after block optimization and to 11.4 after full-model optimization ([fill: table ref])."
-   - **Why**: the reader cannot tell what the numbers measure or what they show; the table ref grounds the evidence.
+Revised ¶: Each optimization level lowers [fill: metric]: from 42.1 to 19.1 after block optimization and to 11.4 after full-model optimization ([fill: table ref]). The gains hold across five architectures ([fill: table ref]).
+
+Re-audit:
+| S | Job (relation to S1) | Info | → next: relation; linking words | Checked (gap; end; referents; symbols; claim) |
+|---|---|---|---|---|
+| S1 | states that every level helps, with its numbers | +new | Extension; "The gains" | 1 word, "level" … "lowers"; ends on the last level; none; none; table [fill] |
+| S2 | Extension: scope of the claim | +new | — | 0 words; ends on the scope; "The gains" → S1; none; table [fill] |
+3a: point at S1: "Each optimization level lowers …"; overview map: not an overview ¶. Checks 1–9 on the revised ¶: 1, 2, 3b, 5c, 6, 7 now OK, 8 waits for the two table refs; new findings: none
+
+F1 BLOCKING (Checks 1, 3a, 7): S1 opens on data, not a claim.
+   Why: the reader cannot tell what the numbers measure or what they show.
 F2 MAJOR (Checks 1, 2, 3a, 3b, 5c, 6, 8): S3 restates S1–S2 and adds nothing.
-   - **Original**: "This demonstrates the effectiveness of our approach."
-   - **Revised**: [delete]
-   - **Why**: the sentence carries no claim a reader could check.
+   Why: the ¶ ends on a sentence that carries no checkable claim.
 F3 MAJOR (Check 8): "robust" is unsupported and unscoped.
-   - **Original**: "The gains are robust across five architectures."
-   - **Revised**: "The gains hold across five architectures ([fill: table ref])."
-   - **Why**: "hold" states what was measured; the table ref supports it.
+   Why: "hold" states what was measured, and the table ref supports it.
 
 Finding summary: 1 Blocking / 2 Major / 0 Minor
 
 Added facts: none
 ```
 
-## Good Audit — Method Paragraph with Formula (exercises Checks 5c and 9)
+## Good Audit: overview paragraph (structure first)
+
+The ¶ opens a section with four subsections: §3.1 Capacity, §3.2 Auction, §3.3
+Training, §3.4 Rounding. Each sentence passes Checks 1 and 2, and the ¶ still fails.
+
+Input:
+> "Given a set of jobs and a reserve policy, TideSched assigns machines to every job in
+> one pass. At each step, an auction (§3.2) turns learned bids into machine counts that
+> meet the capacity C, the machines left after the reserve (§3.1). One latency loss trains
+> the bids (§3.3). After training, we round the counts to integers (§3.4)."
+
+Structure part:
+```
+3a. Structure:  point: "TideSched assigns machines to every job in one pass" at S1, behind two conditions;
+                S1: MAJOR (F1): opens on conditions, and S2–S4 follow the clock instead of serving a claim;
+                organization of S2 onward: progressive (steps of a procedure);
+                overview ¶: §3.1 → no sentence of its own, only the tail of S2; §3.2 → S2; §3.3 → S3;
+                §3.4 → S4; MAJOR (F2): §3.1 is missing and is cited after §3.2;
+                last sentence: advances
+```
+
+Revised ¶, one claim and then one sentence per subsection in order:
+> "To serve every job within one cluster, TideSched learns all machine counts together in
+> one pass. The jobs share one capacity C, the machines left after the reserve (§3.1). An
+> auction turns learned bids into machine counts that meet this capacity at each step
+> (§3.2). One latency loss trains all bids (§3.3). After training, we round the counts to
+> integers (§3.4)."
+
+## Good Audit: Method paragraph with a formula (check lines)
 
 Input:
 > "The low-rank factors {A_j, B_j} are warm-started from L2 and updated end-to-end,
@@ -71,58 +118,30 @@ Input:
 > p is the compressed model's next-token probability computed with all weights W_j
 > replaced by A_j B_j as the trainable variables."
 
+Its two sentence blocks come before these lines:
 ```
-Decisions for the author: none
-
-¶ Method / L3 Objective
-
-Section role: Method, setup→derivation — formulation paragraph. OK.
-Strengths: clear objective, notation defined.
-
-Sentence ledger:
-| S | Job in the ¶ (relation to S1) | Info | → next: relation; linking words | Wording |
-|---|---|---|---|---|
-| S1 | says what is trained and what stays frozen | +new | Refinement; "The objective" | gap 1; "warm-started from L2" is Setup detail (F1) |
-| S2 | Refinement: formalizes the objective | +new; tail =echo | — | ends on "as the trainable variables", which S1 said (F2) |
-
- 1. Sentence level: largest subject→verb gap S1 ("factors" … "are", 1 word); MINOR (F2) at S2 — rows in ledger
- 2. Transitions: OK — pairs in ledger
-3a. Structure:  organization: setup→derivation; S1 message: "factors are warm-started and
-               updated end-to-end"; OK.
-3b. Density:    MINOR (F2): S2 tail echo — tags in ledger
+ 1. Sentence level: largest subject→verb gap S1 ("factors" … "are", 1 word); MINOR (F2) at S2
+ 2. Transitions: 1 pair named, Refinement via "The objective"; OK
+3b. Density:    MINOR (F2): S2 tail "as the trainable variables" repeats S1
  4. ¶ bridge:   skipped (no adjacent ¶)
-5a. Consistency: skipped (single ¶, no other section)
+5a. Consistency: within view: OK, "factors" keeps one sense; cross-section: skipped (single ¶, no other section)
 5b. First use:  skipped (no other part of the paper)
-5c. Placement:  S1 "warm-started from L2" — implementation detail, Experiments Setup.
-               MAJOR (F1). S2 objective — OK for Method.
- 6. De-AI:      PASS.
- 7. Section:    Definition → equation → interpretation. OK.
- 8. Claims:     No empirical claims. OK.
- 9. Formulas:   Loss lacks 1/N normalization (sum vs average ambiguous). MINOR (F3).
-
-F1 MAJOR (Check 5c): "warm-started from L2" is Experiments Setup, not Method definition.
-   - **Original**: "are warm-started from L2 and updated end-to-end"
-   - **Revised**: "are the trainable parameters, updated end-to-end"
-   - **Why**: the initialization is a training choice; Method defines what is optimized.
-F2 MINOR (Checks 1, 3b): cut the S2 tail "computed with all weights W_j replaced by A_j B_j as the trainable variables"; the formula and S1 already say it.
-F3 MINOR (Check 9): state whether the loss is a sum or a mean over tokens.
-
-Finding summary: 0 Blocking / 1 Major / 2 Minor
-
-Added facts: none
+5c. Placement:  S1 "warm-started from L2" belongs in Experiments Setup, MAJOR (F1); S2 OK
+ 6. De-AI:      PASS; baseline: none; words: no candidate; sentences: no candidate; ¶: no candidate
+ 7. Section:    definition → equation → interpretation; OK
+ 8. Claims:     no empirical claim; assessed S1–S2; OK
+ 9. Formulas:   MINOR (F3): sum or mean over tokens is not stated
 ```
 
-## Bad Audit (shallow, unhelpful — NEVER do this)
+## Bad Audit
 
 ```
 ¶ Experiments
- 2. Transitions: mostly OK
-3a. Structure: mixed
-3b. Density: could be improved
-5c. Placement: fine
- 6. De-AI: some issues
- 9. Formulas: N/A
+Structure is fine.
+S1 stays. S2 stays. S3: change "robust" to "hold".
+ 6. De-AI: PASS
 ```
 
-This diagnoses nothing and provides no fixes. Always name the exact sentence, the
-exact problem, and the exact replacement. A bare "OK" without evidence is a failed audit.
+The structure verdict quotes no point, "stays" carries no `Checked` line, the de-AI
+line names no reading, and the revised ¶ was never audited. Name the exact sentence,
+the exact words assessed, the exact problem, and the exact replacement.
