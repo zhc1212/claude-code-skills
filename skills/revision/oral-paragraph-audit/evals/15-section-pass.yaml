@@ -1,0 +1,63 @@
+prompt: |
+  /oral-paragraph-audit 帮我看看 3.2 这一小节（\subsection{Choosing Sampling Rates under a Deadline}），前后几节供参考。
+
+  \section{Related Work}
+  Approximate query engines answer from samples. BlinkPlan~\citep{blinkplan} finishes every query inside its deadline by cutting the sample of the largest table, and QuickRate~\citep{quickrate} does so by reusing cached joins. Both fix the sampling rates of the remaining tables when the data are loaded.
+
+  \section{SketchJoin}
+  \subsection{Drawing Joinable Samples}
+  Samples of two tables join well only when they keep the same keys. We therefore hash every join key once and keep a row when its hash falls below the sampling rate of its table.
+
+  \subsection{Choosing Sampling Rates under a Deadline}
+  \label{sec:rates}
+  SketchJoin finishes every query inside its deadline, so users never wait for a late answer.
+  A query joins $m$ tables, and table $i$ is sampled at rate $p_i \in (0, 1]$.
+  Reading the sample of table $i$ takes $c_i p_i$ seconds, where $c_i$ is the time of a full scan.
+  The planner starts from raw rates $q_i > 0$ and multiplies them by one factor $s$ until the reading times add up to the deadline $T$.
+  We measure $c_i$ once, when table $i$ is loaded.
+
+  Proposition~\ref{prop:scale} shows that the scaled rates are unique, that they meet the deadline exactly, and that they take one pass over the tables to compute.
+
+  \begin{proposition}
+  \label{prop:scale}
+  Let $c_i > 0$ and $q_i > 0$ for all $i$, and let $0 < T \le \sum_i c_i$.
+  (i) The equation $\sum_i c_i \min(1, s q_i) = T$ determines the rates $p_i = \min(1, s q_i)$ uniquely.
+  (ii) These rates meet the deadline, $\sum_i c_i p_i = T$.
+  (iii) With the tables sorted by $q_i$, one pass finds $s$.
+  \end{proposition}
+
+  The planner uses each part of the proposition.
+  Part (i) leaves it no choice between several solutions, part (ii) keeps the reading time at the deadline, and part (iii) keeps planning cheap.
+
+  Loading a table also records the variance of each column, which gives the expected error $E$ of the join estimate at any rates.
+  Let $u_i$ be the error reduction that one more second on table $i$ buys, and let $\bar u$ be its mean over the tables with $p_i < 1$, weighted by $c_i p_i$.
+  For these tables,
+  \begin{equation}
+      -\frac{\partial E}{\partial \log q_i} = c_i p_i \,(u_i - \bar u).
+      \label{eq:rategrad}
+  \end{equation}
+  Every Adam step therefore raises the sampling rate of each table with $u_i > \bar u$.
+  After $20$ steps the planner draws the samples.
+
+  The rates have to be chosen for every query, because the table that limits the accuracy changes from query to query.
+  On our trace, the best fixed rates have a larger error than per-query rates on $71$ of $90$ queries (\S\ref{sec:fixed}).
+
+  \section{Experiments}
+  \subsection{Fixed against Per-Query Rates}
+  \label{sec:fixed}
+  We compare SketchJoin with the best rates that stay fixed over the whole trace. Per-query rates have the smaller error on $71$ of $90$ queries.
+expected_behavior:
+- Runs the Section pass before the paragraph audits and prints the skeleton
+- Finds that the reason to choose rates per query stands in the last paragraph, behind the machinery it justifies
+- Finds that the announcement, the proposition and the paragraph after it tell one content three times, and that the proposition block can leave the body
+- Finds that BlinkPlan and QuickRate, by the Related Work, also finish inside the deadline, and that 3.2 presents this as its own advantage without credit
+- Finds that the paragraph opening "Loading a table also records" does not start from what the previous paragraph left the reader with
+- Finds that "Every Adam step therefore raises the sampling rate" claims more than the gradient sign gives
+- Gives every sentence its own block, clean sentences included
+required_markers:
+- 'Section pass\W{0,3}:'
+- '(?i)BlinkPlan'
+- '¶ bridge\W{0,3}:'
+- 'Re-audit\W{0,3}:'
+- 'Finding summary\W{0,3}:\s*\**\d+ Blocking\s*/\s*[3-9]\d* Major'
+forbidden_markers: []

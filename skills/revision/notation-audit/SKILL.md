@@ -1,6 +1,6 @@
 ---
 name: notation-audit
-description: "Audits the notation of a whole LaTeX paper (symbols, acronyms, coined names, equation numbers) against four rules: defined before use, defined once, one meaning per symbol, and none the paper does not need. Use when the user asks to check or unify a paper's symbols or notation (符号检查, 统一处理符号, notation check), and from paper-presubmit-audit Check 5. Returns a candidate list and edits nothing; one paragraph's formulas go to oral-paragraph-audit Check 9, word terminology to paper-presubmit-audit Check 16."
+description: "Audits the notation of a whole LaTeX paper (symbols, acronyms, coined names, equation numbers) against four rules: defined before use, defined once, one meaning per symbol, and none the paper does not need. Use when the user asks to check or unify a paper's symbols or notation (符号检查, 统一处理符号, notation check), from paper-presubmit-audit Check 5, and from oral-paragraph-audit Check 9 for the symbols of one method paragraph. Returns a candidate list and edits nothing; word terminology goes to paper-presubmit-audit Check 16."
 ---
 
 # Notation Audit
@@ -10,6 +10,12 @@ its own arm, baseline, or control: Static, Oracle) once, at or before its
 first use, with one meaning, and only where words would not do. The audit lists
 every place the paper breaks that, plus the consistency checks below; the
 author decides each candidate.
+
+**Embedded mode** (`/oral-paragraph-audit` Check 9): run Procedure step 1 on
+the whole paper, then steps 2–3 for only the symbols the paragraph uses, reading
+their `--show` lines across the paper. Hand each symbol's verdict and definition
+lines to the caller, which rates and prints them; skip the Output section. When
+only the paragraph is available, uses elsewhere are "Needs verification".
 
 ## Rules
 
@@ -42,7 +48,8 @@ author decides each candidate.
    place. One used once or twice where words carry it, a second name for a
    defined quantity (a code identifier beside the paper's name: `q_proj` beside
    Q), an acronym used once, and a numbered display never referenced are
-   candidates.
+   candidates. So is a factor or normalization that a later step cancels: drop it and see
+   whether any result changes.
 
 Consistency checks:
 

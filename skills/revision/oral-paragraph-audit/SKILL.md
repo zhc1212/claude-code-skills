@@ -24,6 +24,11 @@ fix changes the paragraph count or a heading, show it as `Restructure
 (proposal):` an old → new outline, and keep each Revised text within the
 current paragraph.
 
+**Section pass**: a ¶-by-¶ audit cannot see a defect that spans ¶s, such as a central
+reason that comes last or a point told three times. When the request covers a
+whole subsection or section, and when the last ¶ of one has been revised, read
+`references/section-pass.md` and run it before the ¶ audits.
+
 **Standard check**: every request gets the same full check, whatever its wording:
 the structure of the ¶ first, then one block per sentence, then all nine check
 lines, and the same check again on the revised ¶. Every check shows its work. A
@@ -61,9 +66,7 @@ the user asks for (Edge Cases, Light review), which runs the same check.
    Then re-audit the whole revised ¶ as if another author had submitted it: all
    nine checks again, 3a first, every sentence and its neighbours, unchanged ones
    included. Fix what this finds and repeat until nothing new appears. A rewrite
-   removes the defect it aims at and brings its own: a dropped linking phrase,
-   two comparisons merged into one sentence, a phrase that parses two ways, a
-   second name for a concept. Done when: the output carries the re-audit ledger
+   brings defects of its own. Done when: the output carries the re-audit ledger
    of the revised ¶ (`references/audit-format.md`).
 5. Whenever you apply Revised texts to a file, in this turn or after the
    author approves them later, read the ¶ back from the file and recheck before
@@ -81,13 +84,8 @@ the user asks for (Edge Cases, Light review), which runs the same check.
    around the edited span match the original. A regression gets its own F-line.
    When the applied text differs from the text last re-audited, repeat the step-4
    re-audit and print its ledger.
-   This report replaces the full template, which belongs to the audit before it:
-   `Decisions for the author:`, the ledger when due, the F-lines with the approved
-   ones marked applied, `Finding summary:`, `Added facts:`, and last `Recheck: <each changed sentence by location> and
-   its neighbours re-passed Checks 1–4; moved into: …; deletion sites: …;
-   first uses: …; siblings: …; blank lines match; regressions: F… or none`; a
-   sentence that fails is named with its F-number instead of "re-passed". A
-   report without this line has skipped the step.
+   Report in the applied-edit format of `references/audit-format.md`, which ends on
+   the `Recheck:` line; a report without that line has skipped the step.
 
 ## Severity
 
@@ -110,10 +108,7 @@ computation.
 **Calibration**: do not invent defects to satisfy a check — an evidence-backed
 PASS is a successful audit result. A clean paragraph ends with `0 Blocking /
 0 Major` plus the evidence lines. A missing citation for a background technique
-is a finding only when the text claims novelty or priority (Check 8); a
-technical description that could be read as an implicit claim ("we whiten
-before truncation, reducing the error from A to B") is audited for
-well-formedness under Check 9, not as an unsupported claim under Check 8.
+is a finding only when the text claims novelty or priority (Check 8).
 
 **Defaults by check.** Rate each finding from its check's row. A case the
 table does not list, and a number-first opening the reader can map to a claim,
@@ -122,6 +117,7 @@ are rated by the severity test.
 | Check | Blocking | Major | Minor |
 |---|---|---|---|
 | Section role | a ¶ that does another section's job; a `\paragraph{}` heading naming a job the body does not do | | |
+| Section pass | | a central reason stated after the machinery it justifies, or nowhere; a point told three times; a display, theorem, or condition list the body never uses; a property claimed as the paper's own that another section attributes to prior work too | a point told twice |
 | 1 Sentence | | a misreading that changes the claim or the computation; a hidden premise the paper later contradicts or a later ¶ relies on | other reorder, wording, referent, and hidden-premise findings |
 | 2 Transitions | | a connector masking a genuine gap; a baseline or metric that changes between result sentences without the text saying so | |
 | 3a Structure | | the ¶'s point in a later sentence than S1; an overview ¶ that leaves out a part or takes the parts in another order; a sentence with no relation to S1; two messages in one ¶; an empty final sentence | an S1 that states the point but under-scopes a later step |
@@ -133,7 +129,7 @@ are rated by the severity test.
 | 6 De-AI | | hits that cluster in one sentence | isolated hits |
 | 7 Section | an Experiments or Discussion ¶ that opens on numbers whose metric or claim the reader cannot tell | an Introduction gap ¶ that faults unnamed methods ("some … others") or carries the paper's own result numbers | |
 | 8 Claims | a strong claim the supplied text neither supports nor scopes ("outperforms all", "significantly", "the primary cause"), or one whose only evidence is an absent or pending cell | an evidence pointer to cells that are absent, pending, or show another quantity, when other evidence still carries the claim; a class that includes the paper's own method; a citation assigned to the wrong category; a standalone defensive boundary, or one that retreats from a supported claim | one citation list shared by several adjectives; a redundant qualifier inside a correct sentence |
-| 9 Formulas | a symbol undefined at first use or carrying two meanings | an ambiguity that changes what is computed (a dimension that does not match its use, an unstated domain or constraint that alters the result) | a convention or wording the reader can resolve from context (factor orientation, sum vs. mean normalization) |
+| 9 Formulas | a symbol undefined at first use or carrying two meanings | an ambiguity that changes what is computed (a dimension that does not match its use, an unstated domain or constraint that alters the result) | a convention or wording the reader can resolve from context (factor orientation, sum vs. mean normalization); a definition stated twice; a symbol the paper does not need |
 
 **Anchors**:
 | Case | Severity |
@@ -277,7 +273,6 @@ item, and the title covers every sentence under it.
 (restates an earlier sentence), or `~filler` (adds nothing). A sentence earns
 its place by advancing the argument, introducing evidence, or specifying a
 mechanism; one that does none is deletable. Red flags:
-- Participial tails that echo the main clause
 - Boilerplate formalisms (move to the appendix)
 - Discussion with >3 inline numbers
 - **Mechanical signposts**: "In what follows…", "Having established X, we now
@@ -285,8 +280,6 @@ mechanism; one that does none is deletable. Red flags:
   they narrate the paper's structure instead of advancing the argument
 - **Throat-clearing**: "It is important to note that…", "It should be
   mentioned that…", "Worth highlighting is…"
-- **Same-paragraph repetition**: a point made 1–2 sentences earlier, restated
-  in different words
 
 ### 4. ¶ bridge (adjacent paragraphs)
 
@@ -332,38 +325,29 @@ When other sections are supplied or the paragraph came from a file, also flag
 a sentence or argument that another section already states: name both
 locations and keep the copy where the claim does its work. An Introduction
 preview, a contribution or findings list, a Limitations item, or a Conclusion
-that restates the argument in a sentence is not a repeat. A repeated argument
-takes page space the argument needs.
+that restates the argument in a sentence is not a repeat.
 
 ### 6. De-AI Pass (delegated)
 
-`/deai-latex` owns the full pattern catalogue (inflation, staging, rhythm by
-rule, punctuation and connectives against the author's baseline, edit residue,
-chat leftovers) and the list of what is not a tell, which keeps the pass from
-gutting good prose. Do not restate it here.
+`/deai-latex` owns the pattern catalogue and the list of what is not a tell, which
+keeps the pass from gutting good prose. Load it in embedded mode before the first ¶
+of a conversation, and again when its catalogue is no longer in this window. Its
+script only counts marks and compares wording; the audit is your own three readings
+of the ¶ (words, sentences, whole ¶), on the original and again on the revised ¶.
 
-**Procedure.** Load `/deai-latex` in embedded mode before the first ¶ of a
-conversation, and again when its catalogue is no longer in this window; on later
-paragraphs apply the catalogue already here. Its script counts marks and compares
-wording, which covers part of step 1 and step 5 only: the audit itself is your
-three readings of the ¶ (words, sentences, whole ¶), on the original and again on
-the revised ¶. Apply it to this
-paragraph yourself — invoking a skill loads its instructions into your own
-context, so this is you doing the work, not a call that hands back a result.
-Record each finding with its family and the phrase that triggered it, and each
-dismissed candidate with its reason.
-Those phrases are the evidence; a tally or a clean script report is not. Done
-when: the 6. line names the baseline (or "none") and gives, for each of the three
-readings, its findings and dismissed candidates or the words "no candidate".
+Record each finding with its family and triggering phrase, and each dismissed
+candidate with its reason: those phrases are the evidence, not a tally or a clean
+script report. Done when: the 6. line names the baseline (or "none") and gives, for
+each of the three readings, its findings and dismissed candidates or the words "no
+candidate".
 
-**Clustering.** A single em dash is nothing, but em dashes plus a forced triple
-plus an unsupported booster inside one sentence is a confession. Judge whether the hits pile into the
-same sentence or scatter across the paragraph, not how many there are.
+**Clustering.** Judge whether the hits pile into one sentence or scatter across the
+¶, not how many there are: one em dash is nothing, but em dashes plus a forced
+triple plus an unsupported booster in one sentence is a confession.
 
 **Guardrail.** `/deai-latex`'s adjudication step decides which candidates are
-findings; a pattern that reads clearly in context is dismissed there, not here.
-Its limits on merging and reordering sentences bind de-AI fixes only; a Check 3a
-fix may do both.
+findings. Its limits on merging and reordering sentences bind de-AI fixes only; a
+Check 3a fix may do both.
 
 ### 7. Section-Specific Rules
 
@@ -371,12 +355,6 @@ Apply the rules for the identified section type. Read the applicable section's
 subsection in `references/section-rules.md` plus the two *(all sections)*
 subsections at its end (Footnotes; Number, Unit, and Date Formatting) — not the
 rest of the file.
-
-Key patterns: Abstract (no bare symbols, no jargon, self-contained), Intro
-(progressive: problem→challenge→positioning; the gap names its methods), Related Work (one dimension/¶,
-gap at end), Method (definition→equation→interpretation), Experiments
-(claim-first, not number-first), Discussion (insight-first, no unmarked
-speculation), Conclusion (short, no problem restatement at S1).
 
 ### 8. Claim-Evidence Alignment
 
@@ -417,9 +395,7 @@ reader: a sentence on what the result does not show ("does not establish", "we
 do not claim"), a doubt the evidence does not raise, a generic scope ("in the
 evaluated settings"), "should be read as X rather than Y", a qualifier that
 repeats a scope the ¶ already states, an unfavourable side result the claim's scope already excludes,
-or an untested explanation attached to one. Such a boundary leaves the reader's
-understanding unchanged and lowers their confidence in a result the evidence
-supports. Test each boundary by deleting it. If the claim it qualifies stays
+or an untested explanation attached to one. Test each boundary by deleting it. If the claim it qualifies stays
 true on the paper's evidence, the boundary is defensive: delete it. If that
 claim becomes false, the boundary is part of the claim: fold it into the
 claim's scope words, once in the reader's view. Dropping a reported result is the author's call:
@@ -443,10 +419,16 @@ paper's own description of that work.
 
 ### 9. Formula Rigor (Method/Appendix only)
 
-Symbol hygiene (defined near first use, no dual meanings, consistent
-subscripts), dimensional consistency of the formulas (units named in prose are
-Check 1's Wording), completeness (explicit min/sum/domain),
-notation consistency with rest of paper.
+**Symbols (delegated).** `/notation-audit` owns the symbol rules: defined
+before use, defined once, one meaning, none the paper does not need. Load it in
+embedded mode once per conversation and apply it to every symbol the ¶ uses, at
+every line of the paper that uses it. A definition repeated two subsections
+later, or a symbol no later line needs, is invisible from inside the ¶.
+
+**Formulas.** Dimensional consistency (units named in prose are Check 1's
+Wording) and completeness (explicit min/sum/domain). A sentence that reads a formula
+claims only what the formula fixes: the sign of a gradient is not the direction of
+the optimizer's step, and an upper bound is not a value.
 
 Skip for non-technical sections.
 
@@ -487,11 +469,12 @@ See `references/examples.md` for good vs bad audit examples.
 - **De-AI escalation**: Check 6 already runs `/deai-latex` on this paragraph. If
   the tells cluster across 2+ paragraphs, the problem is the section rather than
   the paragraph — recommend a full-section `/deai-latex` pass.
+- **Fresh reader**: once every ¶ of a section has been revised in this conversation,
+  you have read it too often to trip where a first reader does. Offer the author one
+  independent reader (`references/section-pass.md`, last part).
 - **Reflow**: if a rewrite changed length in a page-capped or near-final paper,
   build a temporary copy with the Revised text and report where the body ends,
   or recommend a rebuild when you cannot. A length change reflows every later page.
-- **Figure/table issues**: if Check 8 reveals claim-data mismatches involving
-  figures, recommend `/figure-audit` for a visual inspection.
 - **Full-paper sweep**: if multiple paragraphs have Blocking issues, suggest
   `/paper-presubmit-audit` for a holistic pass.
 
@@ -500,6 +483,7 @@ Do not auto-invoke other skills. Present findings, let the user decide.
 ## Reference Files
 
 - `references/audit-format.md` — the output template, the sentence block, the re-audit ledger, and the label rules
+- `references/section-pass.md` — the check across the ¶s of a subsection or section, and the brief for a fresh reader
 - `references/writing-philosophy.md` — the eleven principles behind the checks, with academic sources
 - `references/section-rules.md` — detailed per-section conventions (Abstract, Intro, Method, etc.)
 - `references/examples.md` — good vs bad audit examples with severity labels

@@ -7,6 +7,8 @@ One template for every request (SKILL.md, Output Format).
 ```
 Decisions for the author: [none / numbered: what to settle or supply — recommendation]
 
+Section pass: [skipped: one ¶ of an unfinished subsection / the skeleton and the four answers of references/section-pass.md]
+
 ¶ [section / heading]
 
 Section role: [section type, structure] — this ¶ serves as [role]. [OK / BLOCKING: role mismatch]
@@ -38,13 +40,14 @@ S2
  6. De-AI:      [PASS / MINOR: isolated hits / MAJOR: hits cluster in one sentence]; baseline: [type and file / none]; words: [findings and dismissed candidates / no candidate]; sentences: [same]; ¶: [same]
  7. Section:    [OK / MAJOR: ...]
  8. Claims:     [OK / MAJOR: "X" unsupported / scope missing / boundary "Y" defensive]
- 9. Formulas:   [OK / skipped / BLOCKING: symbol X undefined]
+ 9. Formulas:   symbols: [each one → defined at _, defined again at _ / once, used later at _ / nowhere]; formulas: [OK / F_]; or skipped (non-technical section)
 
 Revised ¶: [the full ¶ / none: no finding]
 
 Re-audit: [skipped: text unchanged / the ledger below, on the revised ¶]
 | S | Job (relation to S1) | Info | → next: relation; linking words | Checked (gap; end; referents; symbols; claim) |
 |---|---|---|---|---|
+| prev | last sentence of the previous ¶ | — | → S1: relation; linking words | |
 | S1 | ... | | | |
 3a: point at S1: "[quoted]"; overview map: [...]. Checks 1–9 on the revised ¶: [each check whose result changed, with the new result]; new findings: [F_ / none]
 
@@ -82,6 +85,16 @@ in the Revised ¶ before output, or stands as an F-line marked "in the revised
 text". After the author has approved a text and it is in the file, the report on
 the applied edit carries this ledger only when the applied text differs from the
 one last re-audited, and always the `Recheck:` line.
+
+## Report on an applied edit
+
+It replaces the full template, which belongs to the audit before it, and holds, in
+this order: `Decisions for the author:`; the ledger when due; the F-lines, with the
+approved ones marked applied; `Finding summary:`; `Added facts:`; and last
+`Recheck: <each changed sentence by location> and its neighbours re-passed Checks
+1–4; moved into: …; deletion sites: …; first uses: …; siblings: …; blank lines
+match; regressions: F… or none`. A sentence that fails is named with its F-number
+instead of "re-passed".
 
 ## Labels
 

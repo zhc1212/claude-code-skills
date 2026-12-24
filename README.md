@@ -268,6 +268,23 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## oral-paragraph-audit looks across paragraphs — v1.0.59
+
+On 2026-12-24 a method section passed paragraph by paragraph, and an independent reader then found that its central
+reason came last and that one theorem was told three times.
+
+- New Section pass (`references/section-pass.md`), run before the paragraph audits when a whole subsection is audited: a
+  skeleton table, then four questions on the argument, repeats, blocks a reviewer would skip, and shared properties
+  presented without credit. It ends with a brief for one fresh reader, started only when the author agrees.
+- Check 9: a sentence that reads a formula claims only what the formula fixes. The sign of a gradient is not the
+  direction of the optimizer's step.
+- The check loads `notation-audit` for the symbols of a method paragraph, and `notation-audit` now lists a factor that a
+  later step cancels as a candidate.
+- Eval 15 covers the Section pass. Sonnet subagents found all six planted defects with the released version; the
+  previous version found five of six there and none of three on a real section, where the Section pass found two in both runs.
+- Not solved: a rewrite of Check 4, meant to catch paragraphs joined only by a shared symbol, caught the test case in
+  one of two final runs and was withdrawn. Check 4 is unchanged.
+
 ## deai-latex reads contrasts by what they do — v1.0.58
 
 On 2026-12-24 the skill took in measurements published since September, listed with their limits in

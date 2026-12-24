@@ -644,7 +644,7 @@
       "name": "notation-audit",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "71ba26cc0610f8046f8a7836c0342c82996c6ceb903a9aae42949a30d0d9615b"
+      "installed_skill_sha256": "acd441bc66776b10eb109cb5da9fd0af51befdc4430aee5c927306a4c8361b54"
     },
     {
       "name": "novelty-check",
@@ -657,7 +657,7 @@
       "name": "oral-paragraph-audit",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "0106450981ce6b261cc5ccec452c080f0b626fdf15bd57b031e5be7e97ec239a"
+      "installed_skill_sha256": "b24a02675091f7037587c6a50705655e92745429884b16dcbc71c406c22e99ff"
     },
     {
       "name": "paper-compile",
