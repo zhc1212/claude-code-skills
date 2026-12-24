@@ -1,15 +1,16 @@
 {
   "snapshot_date": "2026-10-16",
   "source": "~/.claude/skills",
-  "active_skill_count": 131,
+  "active_skill_count": 133,
   "retained_repository_only_skills": [],
   "local_only_skills": {
-    "note": "Installed in ~/.claude/skills but never copied here: the eunomia-bpf source repository has no license, and colab (2026-12-04) is a symlink into Dr.Z's Colab kit at ~/huicheng/colab/skill. sync_user_level.py skips these names.",
+    "note": "Installed in ~/.claude/skills but never copied here: the eunomia-bpf source repository has no license, and colab (2026-12-04) is a symlink into Dr.Z's Colab kit at ~/huicheng/colab/skill. sync_user_level.py skips these names. rebuttal-response and review-revision come from https://github.com/M1n-n9/paper-lifecycle (da8a231, no license); agent-reach comes from https://github.com/Panniantong/Agent-Reach (MIT) with a locally edited SKILL.md and was removed from this repository on 2026-07-19.",
     "source": "https://github.com/eunomia-bpf/research-skills",
     "upstream_path": "skills/",
     "upstream_commit": "bc0de6643266152bc201efade1a5dc1f36812384",
     "installed": "2026-11-13",
     "names": [
+      "agent-reach",
       "auto-research-orchestrator",
       "check-paper-citations",
       "check-paper-structure-flow",
@@ -20,8 +21,10 @@
       "iter-review-critique",
       "paper-figures",
       "paper-writing-style",
+      "rebuttal-response",
       "research-experiment-design",
       "research-literature-novelty",
+      "review-revision",
       "rewrite-abstract-intro",
       "rewrite-paper-section",
       "tighten-prose-systems-latex"
@@ -64,6 +67,12 @@
       "upstream_path": "",
       "upstream_commit": "94b88b23703bed7df507acae7d6d5876209a0cdf",
       "installed_skill_sha256": "1f4501cb7331cffe9018960f8db045c719eea0658ce04e4af5e273ee59785a9c"
+    },
+    {
+      "name": "academic-rebuttal",
+      "origin": "own",
+      "source": "https://github.com/zhc1212/claude-code-skills",
+      "installed_skill_sha256": "afc66dbc20c5407d0240a56ed1f8a157557e0b894cab0ec660ae87bb1c348f4f"
     },
     {
       "name": "agy-debate",
@@ -285,6 +294,14 @@
       "upstream_path": "skills/dump-chat-history",
       "installed_skill_sha256": "400119a42155792775d930c3df55429053caa26702d3e2580a49d118e870a38d",
       "upstream_commit": "2d1eff8bded71a50c01c79298229a29b2a83ef27"
+    },
+    {
+      "name": "evaluating-llms-harness",
+      "origin": "upstream",
+      "source": "https://github.com/Orchestra-Research/AI-Research-SKILLs",
+      "upstream_path": "11-evaluation/lm-evaluation-harness",
+      "upstream_commit": "0a9ded4c36de3cf1280e4e9f4467ae502679cc50",
+      "installed_skill_sha256": "891b77bc09118393f9bd1235404ee3f0cf412f56e57dc4b454e2fbd8fd507bc3"
     },
     {
       "name": "experiment-bridge",
@@ -795,7 +812,7 @@
       "name": "reviewer-view-paper",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "446d413d37798b73f2e73d491f9edf64aea71f4d5d5926b1e1c607dcd6ec3786"
+      "installed_skill_sha256": "1854d2553cc0bc6833169f702e96a56ca4069e5cae0fd35bdc9cce5eda760f2a"
     },
     {
       "name": "run-experiment",

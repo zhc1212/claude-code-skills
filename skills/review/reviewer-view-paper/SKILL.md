@@ -12,7 +12,7 @@ description: Use when user wants a single harsh reviewer's opinion on their pape
 
 ## When NOT to Use
 - Multi-perspective panel / editorial decision simulation → use `academic-paper-reviewer`
-- Code review / PR review → use `code-review` or `review`
+- Code review / PR review → use `code-review`
 - Reviewing a research direction rather than a paper → use `research-review`
 
 ## Instructions

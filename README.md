@@ -4,7 +4,7 @@ Dr.Z's user-level Claude Code configuration and research workflow skills. This r
 
 ## Skills by scenario
 
-131 skills in 14 scenario folders, `skills/<scenario>/<skill>/`, plus 5 [project-scoped skills](#project-scoped-skills) in `project-skills/<project>/`. *User-invoked* skills run only as `/name`; the rest also load when a task matches.
+133 skills in 14 scenario folders, `skills/<scenario>/<skill>/`, plus 5 [project-scoped skills](#project-scoped-skills) in `project-skills/<project>/`. *User-invoked* skills run only as `/name`; the rest also load when a task matches.
 
 [Ideas and literature](#ideas-and-literature) · [Experiments](#experiments) · [Drafting a paper](#drafting-a-paper) · [Figures and tables](#figures-and-tables) · [Revising a draft](#revising-a-draft) · [Review before submission](#review-before-submission) · [Second model as adversary](#second-model-as-adversary) · [Nature-family journals](#nature-family-journals) · [Software-engineering venues](#software-engineering-venues) · [Slides and reports](#slides-and-reports) · [General writing](#general-writing) · [Software engineering](#software-engineering) · [Planning and decisions](#planning-and-decisions) · [Agent setup, memory and knowledge](#agent-setup-memory-and-knowledge) · [Project-scoped skills](#project-scoped-skills)
 
@@ -44,6 +44,7 @@ Dr.Z's user-level Claude Code configuration and research workflow skills. This r
 | `system-profile` | Profile a script, process, GPU, memory or interconnect for bottlenecks |
 | `dse-loop` | Design-space exploration loop for architecture and EDA (gem5, Yosys) |
 | `upload-hf` | Upload and verify model artifacts on the Hugging Face Hub |
+| `evaluating-llms-harness` | Run lm-evaluation-harness benchmarks (MMLU, GSM8K, HumanEval and others) |
 
 ### Drafting a paper
 
@@ -102,6 +103,7 @@ Dr.Z's user-level Claude Code configuration and research workflow skills. This r
 | `academic-humanizer` | Clarity and voice for papers and grant proposals |
 | `shorten-latex` | Trim a paragraph to fit the page limit |
 | `research-paper-writing` | Structure, flow and reviewer-facing presentation |
+| `academic-rebuttal` | Evidence-bound author responses: concern matrix, claim ledger, validator |
 
 ### Review before submission
 
@@ -265,6 +267,19 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 - [`workspace/SKILL_SOURCES.md`](workspace/SKILL_SOURCES.md) — current source policy and the historical third-party workspace inventory.
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
+
+## Register the remaining installed skills — v1.0.56
+
+On 2026-12-24 the nine installed skills that the manifest did not list were traced to their sources.
+
+- Added: `academic-rebuttal` (own) and `evaluating-llms-harness` (Orchestra-Research/AI-Research-SKILLs `0a9ded4`, MIT,
+  unmodified).
+- Listed under `local_only_skills` and not copied here: `rebuttal-response` and `review-revision`
+  (M1n-n9/paper-lifecycle `da8a231`, no license), and `agent-reach` (locally edited, removed from this repository on
+  2026-07-19).
+- Retired from `~/.claude/skills/`: `review`, `to-issues`, `to-prd` and `writing-great-skills`. Upstream replaced them
+  with `code-review`, `to-tickets`, `to-spec` and `writing-for-agents`.
+- `reviewer-view-paper` sends code reviews to `code-review` only.
 
 ## Prompt audit fixes for Opus 5.6 — v1.0.55
 
