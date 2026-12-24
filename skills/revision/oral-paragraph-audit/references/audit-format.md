@@ -7,11 +7,11 @@ One template for every request (SKILL.md, Output Format).
 ```
 Decisions for the author: [none / numbered: what to settle or supply — recommendation]
 
-Section pass: [skipped: one ¶ of an unfinished subsection / the skeleton and the four answers of references/section-pass.md]
+Section pass: [the table with its claim column, the skeleton when it is due, and the six answers of references/section-pass.md / run earlier in this conversation: open F_ / skipped: only the ¶ was supplied]
 
 ¶ [section / heading]
 
-Section role: [section type, structure] — this ¶ serves as [role]. [OK / BLOCKING: role mismatch]
+Section role: [section type, structure; position in it] — this ¶ serves "[the paper's claim]" as [role]; the position asks for [job; content] (references/section-rules.md). [OK / BLOCKING: role mismatch]
 Strengths: [what works well]
 
 3a. Structure:  point: "[quoted]" at S_; S1: [states it / MAJOR (F_): what S1 says instead];
@@ -49,6 +49,7 @@ Re-audit: [skipped: text unchanged / the ledger below, on the revised ¶]
 |---|---|---|---|---|
 | prev | last sentence of the previous ¶ | — | → S1: relation; linking words | |
 | S1 | ... | | | |
+Length: [N → M words; when longer, F_ names the missing fact]
 3a: point at S1: "[quoted]"; overview map: [...]. Checks 1–9 on the revised ¶: [each check whose result changed, with the new result]; new findings: [F_ / none]
 
 F1 [BLOCKING / MAJOR / MINOR] (Checks _, _): [the defect, one line]

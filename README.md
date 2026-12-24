@@ -268,6 +268,26 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## oral-paragraph-audit judges a paragraph by its position — v1.0.60
+
+On 2026-12-24 an experiments section passed paragraph by paragraph while its setup and its comparison with other methods
+took more room than the paper's own findings and stood before them.
+
+- The Section pass now runs on the whole section before the first paragraph audit, also when the request names one
+  paragraph. `scripts/section_table.py` prints the words and share of each part, and the auditor adds the claim each part
+  serves. Two questions are new: need, and space and order.
+- `references/section-rules.md` says what each position asks of a paragraph: abstract, introduction, related work, the
+  parts of a method and of an experiments section, dataset, limitations, discussion, conclusion, appendix, captions.
+- Check 8: a general claim whose cases all involve one method, setting, or pair names it.
+- A revised paragraph longer than its original names the missing fact that the extra words carry.
+- The Section pass weighs the words of the parts that carry a claim against those of the setup and the parts that carry
+  none, and reads every analysis part for what its finding means.
+- Eval 16 plants five defects in an invented paper. Two Sonnet runs each found all five; the previous version found none
+  in one run. A first wording of the Section pass found four and three and was revised once.
+- A clean twin of that paper got one finding that was too strict: it asked which claim the overhead part serves. One real
+  method section, read with the first wording, gave no wrong finding on space, order, need, width, or meaning.
+- Not tested: the rules for the abstract, related work, method, cost, limitations, conclusion, appendix, and captions.
+
 ## oral-paragraph-audit looks across paragraphs — v1.0.59
 
 On 2026-12-24 a method section passed paragraph by paragraph, and an independent reader then found that its central

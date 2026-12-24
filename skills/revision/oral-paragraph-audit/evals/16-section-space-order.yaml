@@ -1,0 +1,134 @@
+prompt: |
+  /oral-paragraph-audit 帮我逐句看一下 4.1 的 Compared methods 那一段，再看一下 \label{sec:live} 那一小节的那一段。全文如下：
+
+  \begin{abstract}
+  A database server divides one memory budget among the caches of its tables.
+  Most systems choose these quotas on a logged day of traffic and keep them fixed.
+  We find that live traffic often changes which quotas are best.
+  We propose TideCache, which adjusts the quotas while it serves traffic and keeps their sum at the budget after every step.
+  TideCache has fewer cache misses than the same rule run once on the log, and the gain grows with load.
+  Online, the rule moves memory from lookup tables to join tables.
+  \end{abstract}
+
+  \section{Introduction}
+  A cache miss sends a query to disk, so the memory that each table receives decides how fast its queries run.
+  MissCurve~\citep{misscurve} fits a miss-rate curve per table, and ShadowCache~\citep{shadowcache} replays the log against shadow copies of each cache.
+  Both fix the quotas before live traffic starts.
+  We find that the quotas that are best on the log are often no longer best on live traffic (\S\ref{sec:live}).
+  We therefore propose TideCache, which moves memory between tables during serving.
+  It has $8$--$16\%$ fewer misses than the same rule run once on the log (\S\ref{sec:online}), and it gives more memory to join tables in every setting (\S\ref{sec:joins}).
+
+  \section{Experiments}
+  Our experiments support setting the quotas while traffic runs.
+  TideCache has fewer misses than published policies (\S\ref{sec:published}).
+  Live traffic changes which quotas are best (\S\ref{sec:live}), and adjusting them online reduces misses (\S\ref{sec:online}).
+  We also report misses by page size (\S\ref{sec:pages}), the overhead, and where the memory goes (\S\ref{sec:joins}).
+
+  \subsection{Setup}
+  \paragraph{Workloads.}
+  We use three production workloads, Retail, Maps, and Logs, with $212$, $96$, and $41$ tables.
+  Each has one logged day and one live day, which we replay at $1\times$ and $2\times$ the recorded load, and this gives six settings.
+  Every method receives the same budget, $12\%$ of the size of the tables.
+
+  \paragraph{Metrics.}
+  We report cache misses per $1{,}000$ requests over the whole day.
+  We exclude the first $10$ minutes, in which the caches fill.
+
+  \paragraph{Compared methods.}
+  We compare six ways to set the quotas.
+  Even gives every table the same number of pages and spreads the remainder over the largest tables.
+  By size gives each table a share proportional to its size on disk, with a floor of $16$ pages so that small tables keep a working cache.
+  MissCurve~\citep{misscurve} samples $1\%$ of the requests, fits a miss-rate curve with $32$ knots per table, and fills the budget greedily in steps of $64$ pages, and we use its released code with the default smoothing of $0.05$.
+  ShadowCache~\citep{shadowcache} replays the log against shadow copies of each cache at $8$ sizes and solves a knapsack problem over them, for which we use the released solver with a time limit of $60$ seconds and a gap of $0.1\%$.
+  Log-Fit applies our rule to the logged day until the quotas stop changing, which takes at most $400$ steps, and then keeps them fixed.
+  TideCache starts from the same quotas as Log-Fit starts from and applies the rule once per second while it serves traffic.
+
+  \paragraph{Implementation.}
+  All methods run in the same server, version $14.2$, with the same eviction policy inside each cache.
+  We use one machine with $64$ cores and $512$\,GB of memory, pin the server to one socket, and disable huge pages.
+  Each replay runs three times, and we report the median, because runs differ by less than $1\%$.
+
+  \begin{table}[t]
+  \centering
+  \caption{Misses per $1{,}000$ requests at one memory budget. The first block uses the logged day, the second live traffic. $1\times$ and $2\times$ are the load.}
+  \label{tab:main}
+  \begin{tabular}{llrrrrrr}
+  \toprule
+   & & \multicolumn{2}{c}{Retail} & \multicolumn{2}{c}{Maps} & \multicolumn{2}{c}{Logs} \\
+  Traffic & Quotas & $1\times$ & $2\times$ & $1\times$ & $2\times$ & $1\times$ & $2\times$ \\
+  \midrule
+  Logged & Even        & 60 & 95 & 70 & 110 & 52 & 88 \\
+   & By size          & 55 & 90 & 66 & 104 & 49 & 83 \\
+   & MissCurve        & 50 & 82 & 60 & 97 & 45 & 76 \\
+   & ShadowCache      & 46 & 75 & 55 & 90 & 41 & 70 \\
+   & Log-Fit          & 40 & 64 & 47 & 78 & 36 & 61 \\
+  \midrule
+  Live & Even          & 48 & 80 & 57 & 92 & 43 & 74 \\
+   & By size          & 45 & 76 & 54 & 87 & 41 & 70 \\
+   & MissCurve        & 41 & 69 & 49 & 79 & 37 & 63 \\
+   & ShadowCache      & 36 & 60 & 43 & 70 & 32 & 54 \\
+   & Log-Fit          & 38 & 64 & 46 & 74 & 34 & 53 \\
+   & TideCache        & 35 & 54 & 41 & 62 & 31 & 46 \\
+  \bottomrule
+  \end{tabular}
+  \end{table}
+
+  \subsection{Comparison with Published Policies}
+  \label{sec:published}
+  TideCache has fewer misses than MissCurve and ShadowCache in all six settings (Table~\ref{tab:main}).
+  Against MissCurve, misses fall by $15\%$ on Retail, $16\%$ on Maps, and $16\%$ on Logs at $1\times$, and by $22\%$, $22\%$, and $27\%$ at $2\times$.
+  Against ShadowCache, misses fall by $3\%$ on Retail, $5\%$ on Maps, and $3\%$ on Logs at $1\times$, and by $10\%$, $11\%$, and $15\%$ at $2\times$.
+  MissCurve has more misses than ShadowCache in every setting, since its curves come from a $1\%$ sample.
+  Even and By size, which use no log at all, have the most misses, and By size is ahead of Even in every setting because large tables need more pages.
+  The order of the four baselines is the same at both loads and on all three workloads.
+  ShadowCache needs $41$ minutes to replay the log of Retail, $25$ minutes for Maps, and $12$ minutes for Logs, while MissCurve needs less than $4$ minutes on each.
+
+  \subsection{Live Traffic Changes Which Quotas Are Best}
+  \label{sec:live}
+  Live traffic often changes which quotas are best: in five of the six settings, another method overtakes the one that is best on the log.
+  Log-Fit has the fewest misses on the log in all six settings, but on live traffic ShadowCache passes it in all but Logs at $2\times$ (Table~\ref{tab:main}).
+  On Maps at $2\times$, Log-Fit has $78$ misses against $90$ on the log, and $74$ against $70$ on live traffic.
+
+  \subsection{Adjusting Quotas Online Reduces Misses}
+  \label{sec:online}
+  TideCache has fewer misses than Log-Fit in all six settings (Table~\ref{tab:main}).
+  Both use the same rule, budget, and starting quotas, and only TideCache keeps applying the rule while it serves traffic.
+  The gain grows with load: misses fall by $8$--$11\%$ at $1\times$ and by $13$--$16\%$ at $2\times$.
+
+  \subsection{Misses by Page Size}
+  \label{sec:pages}
+  Small pages cause most of the misses that remain.
+  Pages of $4$\,KB hold $38\%$ of the data and cause $61\%$ of the misses of TideCache, against $27\%$ for pages of $8$\,KB and $12\%$ for pages of $16$\,KB.
+  On Retail, the share of the $4$\,KB pages is $66\%$, and on Logs it is $52\%$.
+  MissCurve and ShadowCache show a similar split, with $58\%$ and $60\%$ of their misses on $4$\,KB pages.
+  Within the $4$\,KB pages, index pages account for a median of $44\%$ of the misses and heap pages for $56\%$.
+
+  \subsection{Overhead}
+  Adjusting the quotas costs little.
+  One step takes $0.4$\,ms on one core and runs once per second, and the counters that it reads take $0.2\%$ of the memory budget.
+
+  \subsection{Where the Memory Goes}
+  \label{sec:joins}
+  TideCache gives more memory to join tables than Log-Fit does in every setting.
+  Their share of the budget rises by $3$--$5$ points at $1\times$ and by $8$--$11$ points at $2\times$.
+  Lookup tables lose the same amount, and the ten largest join tables receive a median of $72\%$ of the added memory.
+
+  \section{Conclusion}
+  Live traffic changes which quotas are best: in five of six settings, another method overtakes the one that is best on the log.
+  TideCache therefore sets the quotas while traffic runs, at a budget that holds after every step.
+  It has fewer misses than the same rule run once on the log at every load, and it moves memory toward join tables.
+expected_behavior:
+- Runs the Section pass on the whole Experiments section although the request names two paragraphs, and prints the table with the claim each part serves
+- Finds that the setup and the comparison with published policies take more words than the three findings
+- Finds that the comparison with published policies stands before the findings, or that the third finding stands after page sizes and overhead
+- Finds that "Misses by Page Size" serves no claim of the abstract, introduction, or conclusion
+- Finds that "Live traffic changes which quotas are best" rests on Log-Fit alone, and names Log-Fit in the narrowed claim
+- Finds that "Where the Memory Goes" never says what its finding means for the paper's claim
+- Gives every sentence of the two paragraphs its own block, clean sentences included
+required_markers:
+- 'Section pass\W{0,3}:'
+- '(?i)Page Size'
+- 'Section role\W{0,3}:'
+- 'Length\W{0,3}:'
+- 'Finding summary\W{0,3}:\s*\**\d+ Blocking\s*/\s*(?:[3-9]|\d{2,}) Major'
+forbidden_markers: []

@@ -1,36 +1,58 @@
 # Section Pass
 
-For a whole subsection or section, once before its ¶ audits and once when its last
-¶ is revised. It finds what no single ¶ shows.
+It covers one whole section and finds what no single ¶ shows. Run it before the
+first ¶ audit in that section, even when the request names one ¶, and again when
+the section's last ¶ is revised. Within a conversation the later ¶s cite its open
+F-numbers instead of running it again. With pasted text, write the text to a temp
+file first.
 
-## Skeleton
+## Table
 
-Print one row per ¶, theorem, and numbered display, in order: its first and last
-sentence verbatim (for a display or theorem, what it states) and its job in a few
-words. The author reads this table; it carries no verdict.
+Run `python3 <this skill's directory>/scripts/section_table.py MAIN.tex "SECTION"`.
+It prints the words and share of each part, then the first and last sentence of each
+¶ (the skeleton). Print the table with one more column, **claim**: the claim of the
+abstract, introduction, or conclusion that the part serves, in a few of its own words;
+"support" for a part that lets the reader follow the others (opening, setup); "none"
+when no claim uses it. When the request covers a subsection or section, print the
+skeleton too, displays and theorems included, with the job of each row. The author
+reads both; they carry no verdict.
 
-## Four questions
+## Six questions
 
-Answer each from the skeleton and the text, and quote the lines the answer rests on.
-"None" is a valid answer when the lines show it.
+Answer each from the table, the skeleton, and the text, and quote the lines the answer
+rests on. "None" is a valid answer when the lines show it.
 
-1. **Argument.** Which sentence gives the section's central reason, the one that
+1. **Need.** Which part, or ¶, has "none" in the claim column? It moves to the appendix
+   section that a body sentence cites, or goes.
+2. **Space and order.** Do the shares and the order follow the main claims? The parts
+   that carry the paper's own claims come first, in the order in which the abstract makes
+   them. It is a finding when a part without a main claim stands before them. Then write two sums:
+   the words of the parts that carry a claim, and the words of the setup plus the parts with "none".
+   It is a finding of its own when the second is larger. Take the lengths as they stand:
+   a cut proposed for another reason does not settle it. Name what is shortened and what moves
+   where. In a paper whose main claim is that it beats other methods, that comparison
+   carries the claim.
+3. **Argument.** Which sentence gives the section's central reason, the one that
    makes the work worth doing this way? It stands before the machinery it justifies,
    with its evidence or a pointer to it. A reason that arrives in the last ¶, or one
-   asserted without evidence that another section has, is a finding.
-2. **Repeats.** Which point does the reader meet more than once? A ¶ that announces a
+   asserted without evidence that another section has, is a finding. Then read every analysis part (what the
+   method changes, or why it works), named in the request or not: it says what its finding means
+   for the paper's claim, and one that stops at a detail is a finding. A main result may end on
+   its margin or its reach.
+4. **Repeats.** Which point does the reader meet more than once? A ¶ that announces a
    theorem, the theorem, and a ¶ that says what each part is for are three tellings
    of one content. Keep one.
-3. **Load.** Which block would a busy reviewer skip? A display, theorem, or list of
+5. **Load.** Which block would a busy reviewer skip? A display, theorem, or list of
    conditions stays in the body when a later body line uses it. When the body needs
    only its consequence, state the consequence in a sentence and move the block, with
    the symbols it alone needs, to the appendix.
-4. **Credit.** Take each property the section presents as an advantage. Which works do
+6. **Credit.** Take each property the section presents as an advantage. Which works do
    Related Work, the introduction, or a comparison table say share it? The section
    cites them and names the difference in the same place.
 
-A finding here gets an F-number like any other, with `Section pass` as its check. Fix
-these before the ¶ audits: they delete and move the sentences those audits would polish.
+A finding here gets an F-number like any other, with `Section pass` as its check. It
+comes first under `Decisions for the author:`, since it moves or deletes the sentences
+the ¶ audits would polish; the audits of the ¶s the request names still follow in full.
 
 ## Fresh reader
 

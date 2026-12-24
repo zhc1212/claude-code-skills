@@ -1,8 +1,12 @@
 # Section-Specific Rules (Check 7 Detail)
 
+A ¶ is judged by its position: the section it stands in, and its place inside that
+section. For each position below: its job, what it holds, and what belongs elsewhere.
+
 ## Abstract
 
-Should cover problem, method, main result, and implication (order may vary).
+Should cover problem, method, main result, and implication (order may vary). One sentence
+per main claim of the paper; a detail the introduction leaves out has no place here.
 
 - **No bare math symbols.** Every symbol must be universally standard ($n$, $k$, $\mathcal{O}$)
   or defined in the same sentence. Replace method-specific symbols with prose. Severity: **MAJOR**.
@@ -33,8 +37,10 @@ Progressive: problem → challenge → positioning. Each paragraph carries one m
 
 ## Related Work
 
-One dimension per paragraph, end with gap or positioning. A brief "In contrast, we..."
-is acceptable if it clarifies the gap.
+One dimension per paragraph, end with gap or positioning. The works closest to the
+paper get the most room; a distant line gets a sentence. A brief "In contrast, we..."
+is acceptable if it clarifies the gap. Prior-work numbers stay brief; a detailed numerical
+comparison goes to Experiments.
 
 **Order within the paragraph**: the cited works of the dimension first, then one
 sentence that characterizes them together, then the positioning, once, at the
@@ -52,27 +58,50 @@ source unavailable". Knowledgeable reviewers may have authored the baseline.
 description already covers X, the delta names no difference: flag MAJOR and ask
 for the real one as `[fill: …]`.
 
-## Limitations
+## Method
 
-Candid tone expected. Claims need not be contribution-forward. Flag only vague hedging
-or missing concrete detail.
+- Opening ¶: the problem the method solves, its input and output, and its parts in the
+  order of the subsections (Check 3a, Overview ¶), with a pointer to the overview figure
+- Formulation ¶: the objective, what is optimized, what stays fixed, and the constraint, in
+  symbols that later lines use
+- Component ¶: the need first (the problem this part solves, or the side effect of the part
+  before it), then the mechanism with its equation, then the property it gives. One idea per ¶
+- Math ¶: definition → equation → interpretation, after an S1 that says what the definition is for
+- Training, inference, or export ¶: comes last, and says what differs between the trained and
+  the delivered object
+- Elsewhere: hyperparameters (lr, optimizer, steps) in Experiments Setup or the appendix;
+  results in Experiments, with a pointer at most
 
-## Dataset/Setup
+## Experiments
+
+Claim-first, not number-first. The parts that carry the abstract's claims come first, in its
+order; then analysis, comparisons that carry no main claim, ablations, and cost.
+
+- Opening ¶: the one claim the experiments support, then one short sentence per part
+- Setup ¶: what a reader needs to read the main table: data, metrics, what every method shares,
+  and how the methods differ. Factual by design, so S1 needs no claim (Check 3a). The settings
+  of one baseline, software versions, and tolerances go to the appendix
+- Main result ¶: the claim with its comparison and scope, the margin, the reason in one
+  sentence, then how far it holds (seeds, data, settings). A trend needs its two ends; the
+  values between stay in the table
+- Analysis ¶ (what the method changes, or why it works): observation, evidence, and at the end what
+  the finding means for the paper's claim. A breakdown that no claim uses goes to the appendix
+- Comparison ¶: S1 scoped to the settings where it holds, then one opponent per sentence, named
+  first, in one metric and one unit through the ¶
+- Ablation ¶: one sentence per design claim of the Method, in the Method's order, each saying what is
+  removed and what that costs. It may open with a contrastive finding
+- Cost ¶: the whole run against the control first, then the single step
+
+## Dataset (a section of its own)
 
 Factual and enumerative by design. Check 3a (claim-first) does not apply — focus on
 completeness and clarity.
 
-## Method
+## Limitations
 
-Definition → equation → interpretation ordering within each math paragraph, after an S1 that says what the definition is for.
-Design paragraphs: motivation → mechanism → advantage. One idea per paragraph.
-
-Hyperparameters (lr, optimizer, steps) do NOT belong here — they go in Experiments Setup.
-
-## Experiments
-
-Claim-first, not number-first. Ablations may open with contrastive finding.
-Each experiment paragraph must state what claim it supports and how.
+Candid tone expected. Claims need not be contribution-forward. Each limit names its boundary
+and what follows from it for a user of the work. Flag only vague hedging or missing concrete
+detail.
 
 ## Discussion
 
@@ -86,7 +115,18 @@ Unmarked speculation after a results table is a major source of reader distrust.
 ## Conclusion
 
 Short. Contribution → evidence → finding → punchline.
-No problem restatement at S1. Lead with the insight, not the method name.
+No problem restatement at S1. Lead with the insight, not the method name. No result or claim
+that the body does not have, and none stated wider than there.
+
+## Appendix
+
+Each section backs a body sentence that cites it, in the order of the body, and opens with the
+claim it backs. It repeats a body number only to add the detail the body left out.
+
+## Captions
+
+The first sentence says what to see. After it come the comparison, its conditions, and any
+encoding the picture leaves open. Reasons and discussion stay in the text.
 
 ## Footnotes (all sections)
 
@@ -103,6 +143,6 @@ No problem restatement at S1. Lead with the insight, not the method name.
 - Date and number ranges use an unspaced en-dash: 1840–2010, 3–5 layers
   (not hyphen, not spaced en-dash).
 - Spaces around = in inline equations: $x = 5$, not $x=5$.
-- Figure/table captions: sentence case, no terminal period.
+- Figure/table captions: sentence case; a caption written in sentences ends with a period.
 - Source notes: "Author's construction" / "Author's calculations" (not
   "Calculated by the author"). Single source → "Source:", multiple → "Sources:".

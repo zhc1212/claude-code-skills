@@ -9,8 +9,7 @@ Audit a paper paragraph against the oral bar: a reader understands every
 sentence on first read, with no re-reading, looking back, or guessing. Checks
 1–5 zoom out one reading scale at a time: sentence, sentence pair, paragraph,
 adjacent paragraphs, whole paper. Checks 6–9 apply at every scale: register,
-section conventions, claims, and formulas. The principles behind the checks,
-with sources, are in `references/writing-philosophy.md`.
+section conventions, claims, and formulas.
 
 ## Scope
 
@@ -24,10 +23,11 @@ fix changes the paragraph count or a heading, show it as `Restructure
 (proposal):` an old → new outline, and keep each Revised text within the
 current paragraph.
 
-**Section pass**: a ¶-by-¶ audit cannot see a defect that spans ¶s, such as a central
-reason that comes last or a point told three times. When the request covers a
-whole subsection or section, and when the last ¶ of one has been revised, read
-`references/section-pass.md` and run it before the ¶ audits.
+**Section pass**: a ¶ audit takes the ¶'s existence, place, and length as given, so it
+cannot see a section whose setup outweighs its findings, a ¶ that no claim needs, or a
+reason that comes last. Before the first ¶ audit in a section, even when the request
+names one ¶, and after the section's last ¶ is revised, run `references/section-pass.md`
+on the whole section. Skip it only when nothing but the ¶ was supplied.
 
 **Standard check**: every request gets the same full check, whatever its wording:
 the structure of the ¶ first, then one block per sentence, then all nine check
@@ -47,8 +47,7 @@ the user asks for (Edge Cases, Light review), which runs the same check.
 2. Classify every finding by the Severity section below.
 3. Provide replacement text with reasoning for Blocking and Major issues. For
    a Minor issue a one-line note suffices when the fix is obvious. Flag every
-   Minor even when you don't rewrite it: at oral level they accumulate into
-   reader friction. Build every Revised text only from facts in the supplied
+   Minor even when you don't rewrite it. Build every Revised text only from facts in the supplied
    text and in sources you read; a fact the fix needs but the text lacks goes
    in as `[fill: what is needed]`. Keep what the text supplies: a `[fill]`
    stands only for a missing fact, never for content the text already has.
@@ -66,8 +65,9 @@ the user asks for (Edge Cases, Light review), which runs the same check.
    Then re-audit the whole revised ¶ as if another author had submitted it: all
    nine checks again, 3a first, every sentence and its neighbours, unchanged ones
    included. Fix what this finds and repeat until nothing new appears. A rewrite
-   brings defects of its own. Done when: the output carries the re-audit ledger
-   of the revised ¶ (`references/audit-format.md`).
+   brings defects of its own, length among them: a Revised ¶ longer than its Original
+   needs an F-line that names the missing fact the words carry. Done when: the output
+   carries the re-audit ledger of the revised ¶ (`references/audit-format.md`).
 5. Whenever you apply Revised texts to a file, in this turn or after the
    author approves them later, read the ¶ back from the file and recheck before
    reporting. The `compare` report covers protected spans and new content words only; it
@@ -117,7 +117,7 @@ are rated by the severity test.
 | Check | Blocking | Major | Minor |
 |---|---|---|---|
 | Section role | a ¶ that does another section's job; a `\paragraph{}` heading naming a job the body does not do | | |
-| Section pass | | a central reason stated after the machinery it justifies, or nowhere; a point told three times; a display, theorem, or condition list the body never uses; a property claimed as the paper's own that another section attributes to prior work too | a point told twice |
+| Section pass | | support or a part without a main claim that stands before the parts carrying the paper's claims, or outweighs them; a part that no claim uses; a central reason stated after the machinery it justifies, or nowhere; a point told three times; a display, theorem, or condition list the body never uses; a property claimed as the paper's own that another section attributes to prior work too | a point told twice |
 | 1 Sentence | | a misreading that changes the claim or the computation; a hidden premise the paper later contradicts or a later ¶ relies on | other reorder, wording, referent, and hidden-premise findings |
 | 2 Transitions | | a connector masking a genuine gap; a baseline or metric that changes between result sentences without the text saying so | |
 | 3a Structure | | the ¶'s point in a later sentence than S1; an overview ¶ that leaves out a part or takes the parts in another order; a sentence with no relation to S1; two messages in one ¶; an empty final sentence | an S1 that states the point but under-scopes a later step |
@@ -127,8 +127,8 @@ are rated by the severity test.
 | 5b First use | | a term the reader cannot resolve anywhere in the paper; a lost citation for borrowed work | a term defined only after this ¶ uses it |
 | 5c Placement | | an argument of several sentences that another section already states | a repeated sentence |
 | 6 De-AI | | hits that cluster in one sentence | isolated hits |
-| 7 Section | an Experiments or Discussion ¶ that opens on numbers whose metric or claim the reader cannot tell | an Introduction gap ¶ that faults unnamed methods ("some … others") or carries the paper's own result numbers | |
-| 8 Claims | a strong claim the supplied text neither supports nor scopes ("outperforms all", "significantly", "the primary cause"), or one whose only evidence is an absent or pending cell | an evidence pointer to cells that are absent, pending, or show another quantity, when other evidence still carries the claim; a class that includes the paper's own method; a citation assigned to the wrong category; a standalone defensive boundary, or one that retreats from a supported claim | one citation list shared by several adjectives; a redundant qualifier inside a correct sentence |
+| 7 Section | an Experiments or Discussion ¶ that opens on numbers whose metric or claim the reader cannot tell | an Introduction gap ¶ that faults unnamed methods ("some … others") or carries the paper's own result numbers; an analysis ¶ that never says what its finding means for the paper's claim | |
+| 8 Claims | a strong claim the supplied text neither supports nor scopes ("outperforms all", "significantly", "the primary cause"), or one whose only evidence is an absent or pending cell | an evidence pointer to cells that are absent, pending, or show another quantity, when other evidence still carries the claim; a class that includes the paper's own method; a general claim whose cases all involve one method, setting, or pair that it does not name; a citation assigned to the wrong category; a standalone defensive boundary, or one that retreats from a supported claim | one citation list shared by several adjectives; a redundant qualifier inside a correct sentence |
 | 9 Formulas | a symbol undefined at first use or carrying two meanings | an ambiguity that changes what is computed (a dimension that does not match its use, an unstated domain or constraint that alters the result) | a convention or wording the reader can resolve from context (factor orientation, sum vs. mean normalization); a definition stated twice; a symbol the paper does not need |
 
 **Anchors**:
@@ -162,14 +162,12 @@ are rated by the severity test.
 
 ### Section role (before Check 1)
 
-Name the section type (abstract, intro, related work, method, experiments,
-discussion, conclusion; if unstated, infer it from content and say so), the
-section's structure (progressive, parallel, claim→evidence, setup→derivation),
-and this ¶'s role in it. The section type selects Check 7's rules and the
-exceptions in Check 3a, so this line comes first. Flag a paragraph that does
-another section's job (a Method mechanism inside Related Work, a result in the
-Introduction's opening), and a `\paragraph{}` heading that names a job the
-body does not do.
+A ¶ is judged by where it stands. Name the section type (infer it if unstated), the
+section's structure, the ¶'s position in it, and the claim of the paper it serves; then
+read what that position asks for in `references/section-rules.md`. The position selects
+Check 7's rules and the exceptions in Check 3a. Flag a ¶ that does another position's job
+(a Method mechanism inside Related Work, a result in the Introduction's opening), and a
+`\paragraph{}` heading that names a job the body does not do.
 
 ### 1. Sentence
 
@@ -202,10 +200,9 @@ Within each sentence:
 
 ### 2. Transitions (sentence pair)
 
-Name the relation of every S(n)→S(n+1) pair; a 7-sentence paragraph has six
-pairs, and each unnamed pair is a skipped check. Use only these nine labels,
-which Check 3a also uses: **Setup, Evidence, Mechanism, Cause, Consequence,
-Refinement, Extension, Contrast, Limitation**.
+Name the relation of every S(n)→S(n+1) pair; each unnamed pair is a skipped check.
+Use only these nine labels, which Check 3a also uses: **Setup, Evidence, Mechanism,
+Cause, Consequence, Refinement, Extension, Contrast, Limitation**.
 
 **Topic position**: S(n+1) opens on information the reader already has,
 usually what S(n) ended on. A cited work named as an instance of a category S1
@@ -213,7 +210,7 @@ introduced counts as known. When S(n+1) opens on new material and the link to
 S(n) arrives later, flag it and move the linking phrase to the front.
 
 **Comparison frame**: for each result sentence, note what is compared with
-what, on which metric, in which settings. A sentence that changes one of these
+what, on which metric and unit, in which settings. A sentence that changes one of these
 names the new one before its verb, and one that changes two names both there: "On
 German error, it is better than no augmentation" announces the metric and slips
 the new baseline in after the verb. A sentence with two comparisons on different
@@ -274,12 +271,10 @@ item, and the title covers every sentence under it.
 its place by advancing the argument, introducing evidence, or specifying a
 mechanism; one that does none is deletable. Red flags:
 - Boilerplate formalisms (move to the appendix)
-- Discussion with >3 inline numbers
 - **Mechanical signposts**: "In what follows…", "Having established X, we now
   turn to Y", "This section discusses…", "This raises the question of…" —
   they narrate the paper's structure instead of advancing the argument
-- **Throat-clearing**: "It is important to note that…", "It should be
-  mentioned that…", "Worth highlighting is…"
+- **Throat-clearing**: "It is important to note that…"
 
 ### 4. ¶ bridge (adjacent paragraphs)
 
@@ -318,9 +313,7 @@ spell it out. Flag a term never spelled out or defined, or one defined only
 after this paragraph uses it.
 
 **5c Placement.** Each sentence has one right place in the paper. Flag a
-sentence that belongs in another section: Method content in Experiments,
-hyperparameters in Method (they go in Experiments Setup), detailed numerical
-comparisons in Related Work (brief prior-work numbers for context are fine).
+sentence that belongs at another position (`references/section-rules.md`).
 When other sections are supplied or the paragraph came from a file, also flag
 a sentence or argument that another section already states: name both
 locations and keep the copy where the claim does its work. An Introduction
@@ -342,8 +335,7 @@ each of the three readings, its findings and dismissed candidates or the words "
 candidate".
 
 **Clustering.** Judge whether the hits pile into one sentence or scatter across the
-¶, not how many there are: one em dash is nothing, but em dashes plus a forced
-triple plus an unsupported booster in one sentence is a confession.
+¶, not how many there are.
 
 **Guardrail.** `/deai-latex`'s adjudication step decides which candidates are
 findings. Its limits on merging and reordering sentences bind de-AI fixes only; a
@@ -351,10 +343,8 @@ Check 3a fix may do both.
 
 ### 7. Section-Specific Rules
 
-Apply the rules for the identified section type. Read the applicable section's
-subsection in `references/section-rules.md` plus the two *(all sections)*
-subsections at its end (Footnotes; Number, Unit, and Date Formatting) — not the
-rest of the file.
+Apply the rules of the ¶'s position from `references/section-rules.md`, plus the two
+*(all sections)* subsections at its end.
 
 ### 8. Claim-Evidence Alignment
 
@@ -373,8 +363,7 @@ Every strong claim needs support within or near the paragraph. Check:
   list of instances shows only that the thing exists
 
 **Evidence pointers**: open the table, figure, or section a sentence points to
-and find the cells that carry the claim, since a reader who follows the pointer
-and finds an empty cell stops trusting the sentence. Recount every "N of M"
+and find the cells that carry the claim. Recount every "N of M"
 from those cells by the criterion the sentence states.
 
 **Unstated strength**: with the table open, check whether the same comparison
@@ -386,7 +375,9 @@ fails.
 words that make the sentence true ("optimal for this surrogate", "on WT2 in
 every seed"), stated once, inside the claim. A sentence the evidence supports
 for one model, setting, or metric but states generally is unscoped: add the
-scope words. A number whose model, setting, metric, or aggregation the reader
+scope words. So is a general claim whose cases all involve one method, setting, or pair:
+leave that one out, and if no case remains, the claim names it ("quantization breaks long
+prompts" becomes "2-bit quantization …" when only the 2-bit models fail). A number whose model, setting, metric, or aggregation the reader
 cannot tell from its sentence and ¶ is a finding; when it is attached to the
 wrong one, the Anchors rate it.
 
@@ -448,8 +439,7 @@ the author can settle or supply, each with your recommendation, or `none`. A
 result added or dropped, a claim widened or narrowed, a missing fact, and
 anything still open from earlier turns on this text go here, the most
 consequential first; wording fixes stay in the F-lines, and a Needs-verification
-item stays in its check line unless a Revised text or the ¶'s main claim depends on it. An author who
-has to dig for the question answers late or answers the wrong one.
+item stays in its check line unless a Revised text or the ¶'s main claim depends on it.
 
 The F-lines have this form, and the summary line counts them:
 
@@ -462,13 +452,10 @@ The output closes with `Added facts:` followed by `none`, or by each statement
 about a cited work, a number, or a mechanism that a Revised text makes and the
 supplied text does not, so the author can verify it.
 
-See `references/examples.md` for good vs bad audit examples.
-
 ## After the Audit: Handoff
 
-- **De-AI escalation**: Check 6 already runs `/deai-latex` on this paragraph. If
-  the tells cluster across 2+ paragraphs, the problem is the section rather than
-  the paragraph — recommend a full-section `/deai-latex` pass.
+- **De-AI escalation**: if the tells cluster across 2+ paragraphs, recommend a
+  full-section `/deai-latex` pass.
 - **Fresh reader**: once every ¶ of a section has been revised in this conversation,
   you have read it too often to trip where a first reader does. Offer the author one
   independent reader (`references/section-pass.md`, last part).
@@ -483,7 +470,7 @@ Do not auto-invoke other skills. Present findings, let the user decide.
 ## Reference Files
 
 - `references/audit-format.md` — the output template, the sentence block, the re-audit ledger, and the label rules
-- `references/section-pass.md` — the check across the ¶s of a subsection or section, and the brief for a fresh reader
+- `references/section-pass.md` — the check of a whole section (need, space and order, argument, repeats), its script `scripts/section_table.py`, and the brief for a fresh reader
 - `references/writing-philosophy.md` — the eleven principles behind the checks, with academic sources
-- `references/section-rules.md` — detailed per-section conventions (Abstract, Intro, Method, etc.)
+- `references/section-rules.md` — what each position in a paper asks of a ¶, from the abstract to the captions
 - `references/examples.md` — good vs bad audit examples with severity labels
