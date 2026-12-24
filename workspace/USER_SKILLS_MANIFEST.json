@@ -229,7 +229,7 @@
       "name": "deai-latex",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "b43eb9be3d0aba00b51d9f44a68a30b28a06b5b67412ea6305a6fe2296934f57",
+      "installed_skill_sha256": "e71a73f417de005ad0d37c39682531cb68b4234b179a5df14a17786489c44836",
       "packaging_note": "Description encoded as a YAML folded scalar; wording unchanged."
     },
     {

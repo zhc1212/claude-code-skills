@@ -268,6 +268,19 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## deai-latex reads contrasts by what they do — v1.0.58
+
+On 2026-12-24 the skill took in measurements published since September, listed with their limits in
+`references/vocabulary.md`.
+
+- "X rather than Y", "X, not Y" and "not X but Y" are counted and read one by one. A contrast stays when its rejected
+  side is a real option, and loses that side when it only declines a claim nobody made. There is no rate limit.
+- A third list item goes only when it repeats or generalizes the other two.
+- Sentence length is left alone unless the author's earlier version shows merged sentences.
+- The step-6 check also looks for a synonym where the passage repeated its word, and for sentences split without a finding.
+- The log opens with what the author has to decide.
+- `audit_style.py` prints a `contrast (read each)` row in `count` and `compare`; both commands are called as before.
+
 ## oral-paragraph-audit: one standard check, structure first — v1.0.57
 
 On 2026-12-24 the skill passed a section opening that listed steps before its claim, and it showed a rewrite that had

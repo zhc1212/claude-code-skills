@@ -33,14 +33,15 @@ The yardstick is the author's own writing, read at its median rather than its be
    - semicolons that join clauses, apart from those separating list items that contain commas;
    - clause tails, exactly ", so", ", which", and ", rather than";
    - sentence-initial connectives: however, moreover, furthermore, additionally, therefore, thus, hence, consequently, instead, together, finally, in contrast, as a result ("Instead," and "Together," only as sentence adverbs; ordinals that number a sequence are not connectives);
+   - contrasts: "rather than", ", not Y", "not X but Y", "not only X but Y". They have no allowance: with or without a baseline, read each match against Negative parallelism and Shadowboxing (a ", rather than" also counts as a tail);
    - mid-sentence therefore, thus, hence, consequently, however, moreover, furthermore, additionally (used only by step 6).
 
-   Also record the share of sentences under 16 words; a sentence ends in `.`, `?`, or `!` outside math, and headings and fragments under three words are not sentences. The author's **allowance** for a feature is the baseline rate times the passage's length, rounded up: 2.0 colons per 1,000 words allow one colon in a 355-word passage. `python3 <skill dir>/scripts/audit_style.py count PASSAGE --baseline BASELINE` computes the table for LaTeX or plain text and prints every match in context; `<skill dir>` is the base directory shown when this skill loads, and pasted text goes into temp files first. Its colon and semicolon classes are heuristics, so read the matches before trusting a count; a pattern match is not yet a candidate. **Done when** the table (feature × baseline, passage, allowance) exists under a line naming the baseline, its type, its provenance (named by the user, or from the history), and its scope (same passage, same section type, other section), or you have stated "no baseline available". Without a baseline, counted features and edit residue are off and catalogue phrases are the only candidates; in pasted mode, add that the author's draft or own writing would enable the rate checks.
+   Also record the share of sentences under 16 words; a sentence ends in `.`, `?`, or `!` outside math, and headings and fragments under three words are not sentences. The author's **allowance** for a feature is the baseline rate times the passage's length, rounded up: 2.0 colons per 1,000 words allow one colon in a 355-word passage. `python3 <skill dir>/scripts/audit_style.py count PASSAGE --baseline BASELINE` computes the table for LaTeX or plain text and prints every match in context; `<skill dir>` is the base directory shown when this skill loads, and pasted text goes into temp files first. Its colon and semicolon classes are heuristics, so read the matches before trusting a count; a pattern match is not yet a candidate. **Done when** the table (feature × baseline, passage, allowance) exists under a line naming the baseline, its type, its provenance (named by the user, or from the history), and its scope (same passage, same section type, other section), or you have stated "no baseline available". Without a baseline, counted features and edit residue are off and catalogue phrases, contrasts included, are the only candidates; in pasted mode, add that the author's draft or own writing would enable the rate checks.
 
-2. **Audit, without editing.** Read the passage against the catalogue three times: for words, for sentences, and for paragraphs. With the author's earlier version, also compare the two sentence by sentence for edit residue. A counted feature is a candidate when the passage has at least two instances and more than the allowance. Record every candidate with its family, triggering phrase, and location. **Done when** every sentence has been read at all three levels and every candidate is listed.
+2. **Audit, without editing.** Read the passage against the catalogue three times: for words, for sentences, and for paragraphs. With the author's earlier version, also compare the two sentence by sentence for edit residue. A counted feature other than a contrast is a candidate when the passage has at least two instances and more than the allowance. Record every candidate with its family, triggering phrase, and location. **Done when** every sentence has been read at all three levels and every candidate is listed.
 
 3. **Adjudicate.** A candidate becomes a finding only if it survives three questions.
-   - **Is it the author's?** A catalogue word or construction that the baseline also contains is held to the allowance, like a counted feature. Wording that the author's earlier version already has is the author's.
+   - **Is it the author's?** A catalogue word or construction that the baseline also contains is held to the allowance, like a counted feature (contrasts are judged by function). Wording that the author's earlier version already has is the author's.
    - **Is it doing work here?** A precise technical use ("gating mechanism", "robust regression"), the section's convention, a list with a paper function, a phrase quoted or discussed rather than used, or a mark that reads clearly in context is dismissed.
    - **Does it cluster?** A catalogue phrase can be a finding on one sighting, but several candidates in one sentence make each more likely to be real, and one isolated em dash or "however" rarely is.
 
@@ -50,7 +51,7 @@ The yardstick is the author's own writing, read at its median rather than its be
    - One edit per finding, and the log names the finding. An edit that answers to no finding is reverted.
    - The first choice of fix is the author's own wording from the earlier version, where it says what the passage says; where the edit changed the claim, fix within the passage's wording and log the change. Otherwise change the sentence's words, subject, or opening.
    - Keep one proposition per sentence and the author's order of definition, equation, and reason. Restoring the author's earlier order inside a paragraph keeps that order. Any other fix that would merge author sentences or move a reason ahead of what it explains is left undone and named in the log.
-   - Bring a counted feature down to the allowance, not to zero. Fix first the instances the earlier version shows the model created.
+   - Bring a counted feature down to the allowance, not to zero (a contrast has none: fix only the findings). Fix first the instances the earlier version shows the model created.
    - To split off a ", so" tail, start the consequence as a new sentence with no connective; placed right after its cause, it keeps the causal link. Add "therefore" or "thus" only where a reader could not otherwise see the link.
 
    **Done when** every finding is fixed or listed as left in place with its reason.
@@ -58,7 +59,7 @@ The yardstick is the author's own writing, read at its median rather than its be
 5. **Verify meaning.** Compare every changed sentence with its source. The rewrite must keep:
    - the same claims, scope, and hedge strength;
    - the same actors: when a passive becomes active, the agent must be one the source names;
-   - every number, name, citation, and qualifier, with each number still attached to the noun it measures;
+   - every number, name, citation, and qualifier, with each number still attached to the noun it measures and each citation to the claim it supports, which a split or merged sentence can change;
    - the direction of attribution: the author's own measurement stays the author's, and a reported claim stays reported ("reported", "claimed", "according to" are neither added nor removed);
    - the polarity of a judgment: a limitation or criticism does not come out as praise;
    - the grain of the results: several specific results are not merged into a general "better", and a vague benefit does not become a firm claim.
@@ -68,7 +69,7 @@ The yardstick is the author's own writing, read at its median rather than its be
 6. **Verify style.** Machine editing leaves its trace in the filler it adds around the content more than in the words it swaps, so run three checks.
    - **Deletion and reversion tests.** Strike every word or phrase the rewrite added: if the sentence still parses and says the same thing, the addition was filler and goes. Put back every wording the rewrite replaced: if the old wording carried no finding and said the same thing, restore it. Repair, as step 5 defines it, passes both tests.
    - **Recount.** Recount the step-1 features, mid-sentence connectives included, on the rewritten passage; the step-5 `compare` output has both sides. A feature whose count rose over the input is reverted, or kept with a one-line reason in the log. Run the catalogue again on every changed sentence, since a fix can itself create a tell.
-   - **Displacement.** A removed mark often returns in another form with the same rhythm: an em dash becomes a colon or a comma-bounded appositive, a ", so" tail becomes "X therefore", split participial tails become a run of "This …" openers. When one fix repeats, vary it (a different subject, an embedded clause), and never leave two identical openers in a row. Also check the rewriter's standing habits: em dashes, claim-elaborating colons, ", so" tails, "rather than", "only", and prose that narrates a revision.
+   - **Displacement.** A removed mark often returns in another form with the same rhythm: an em dash becomes a colon or a comma-bounded appositive, a ", so" tail becomes "X therefore", split participial tails become a run of "This …" openers, "rather than" becomes ", not Y". When one fix repeats, vary it (a different subject, an embedded clause), and never leave two identical openers in a row. Also check the rewriter's standing habits: em dashes, claim-elaborating colons, ", so" tails, "rather than" and ", not Y", "only", a synonym where the passage repeated its word, sentences split or evened out with no finding behind them, and prose that narrates a revision. On a second pass over the same passage, compare with the text from before the first pass: model revisions add contrasts.
 
    Banning a mark in the instructions does not stop a model from producing it; only these checks show whether it did. **Done when** every addition and replacement has passed both tests, no counted feature rose (or each rise has its reason), and no displaced form remains.
 
@@ -89,20 +90,20 @@ The families say what the model is doing, which helps recognize a listed pattern
 
 ### Staging: the reader is told how to take the content
 
-- **Interpreting participial tails.** Instruction-tuned models use present participial clauses at 2–5 times the human rate. Trim a sentence-final "-ing" clause that restates the result ("…, demonstrating the effectiveness of …"); keep one that states a mechanism, condition, or consequence the source holds.
-- **Negative parallelism.** "not only X but also Y", "it's not just X, it's Y": a contrast nobody raised. State Y, or "X and Y".
+- **Interpreting participial tails.** Instruction-tuned models use present participial clauses at 2–5 times the human rate (2024 models). Trim a sentence-final "-ing" clause that restates the result ("…, demonstrating the effectiveness of …"); keep one that states a mechanism, condition, or consequence the source holds.
+- **Negative parallelism.** "not only X but also Y", "it's not just X, it's Y", "X rather than Y", "X, not Y": a contrast with something nobody holds. State the claim, or "X and Y". Most contrasts stay: keep one whose rejected side is a real option (an existing method, a common default, a design the reader would assume), where the reader loses information without it. A plain negative statement ("the gap does not close at 60%") is not this pattern.
 - **Formulaic openers and authority tropes.** "In recent years", "Recent advances in", "The real question is", "at its core", "fundamentally", "X is the Y of Z". State the ordinary point.
 - **Fragmented headers.** A `\paragraph{}` followed by one sentence that restates it before the content starts. Cut the warm-up sentence.
 - **Editorial scar tissue.** "A tempting approach would be X, but …" where X is never evaluated, cited, or mentioned again. Keep X when it is a baseline, an ablation, or a cited method.
-- **Shadowboxing.** "To be clear, we do not claim …" answering an objection the paper never raises. Keep a scope statement that qualifies a claim the text makes.
+- **Shadowboxing.** "To be clear, we do not claim …" answering an objection the paper never raises. A contrast can do the same in half a sentence, by declining a stronger claim ("a hypothesis rather than a tested mechanism") or a weaker one ("a general method, not a single procedure"). Cut the declined half when the rest makes the same claim with its qualifiers. Keep a scope statement that qualifies a claim the text makes; when the declined half is the only place a limit is stated, it stays and the log names it.
 
 ### Rhythm by rule: one shape applied regardless of content
 
-- **Forced groups of three.** Two items are fine; four are fine.
+- **Forced groups of three.** Drop a third item that repeats or generalizes the other two; a third item with its own content stays. Two items are fine; four are fine.
 - **Tailing negations and false ranges.** "needs no separate pass, no extra tuning" → "needs neither a separate pass nor extra tuning"; "from architecture search to quantization" is a list, not a range.
 - **Repeated sentence openings.** Three or more consecutive sentences with the same subject outside a contribution list. Begin with the action or change the subject where the referent allows; do not rotate synonyms and do not merge.
 - **Manufactured punchlines.** A run of short declaratives stacked for drama. One short sentence is fine; three in a row is a tell.
-- **Missing short sentences** (candidate; the evidence is non-academic, see `references/vocabulary.md`). In a passage of ten or more sentences with another finding, a share of sentences under 16 words below half the baseline share marks the longest sentences for splitting. Never merge, and do not alternate lengths on a schedule, which is its own tell.
+- **Missing short sentences** (candidate, narrowed 2026-12; see `references/vocabulary.md`). Only against the author's earlier version of the passage: in ten or more sentences with another finding, a share of sentences under 16 words below half of that version's share points to the merges to undo first. Otherwise leave sentence length alone, since in blog posts and video scripts current models already write shorter sentences than people. Never merge, and do not alternate lengths on a schedule.
 
 ### Punctuation and connectives: judged only against the baseline
 
@@ -133,6 +134,7 @@ Visible only against the author's earlier version. Editing leaves a different tr
 ## Handled elsewhere
 
 - Claim–evidence alignment, overclaim verbs, and hedge calibration belong to `/oral-paragraph-audit` Check 8. This skill keeps claim strength as the author set it (step 5) and names a suspected overclaim in the log without editing it.
+- Scope disclaimers and defensive writing beyond a single contrast belong to `/defensive-writing-sweep` (a section or paper) and `/oral-paragraph-audit` Check 8 (a paragraph).
 - General paragraph and paper structure (recap openings, empty conclusions, signposts, echo, bridges, repeated arguments, one term per concept) belongs to `/oral-paragraph-audit` Checks 3–5.
 - Grammar, flow, and formatting conventions (hyphenation, units, tense, heading case) belong to paper-polish.
 - Detector scores are not a goal. Surface rewriting barely moves a modern detector (0.0–0.2 points in one 2026 test); the goal is prose that reads as the author's.
@@ -148,9 +150,10 @@ A pattern enters the catalogue only with all three of the following; most practi
 
 - **Part 1 [Text]**: the rewritten passage, or the original if nothing changed.
 - **Part 2 [Log]**:
+  - first, what needs the author's decision: a suspected overclaim, a changed claim strength, a claim with no source, a limit stated only in a contrast;
   - the baseline table with allowances and the baseline's provenance and scope, or "no baseline available";
   - each finding with its family, triggering phrase, and fix;
   - each dismissed candidate with its reason, one line each;
-  - findings left in place because fixing them would merge or reorder the author's sentences, and any suspected overclaim;
+  - findings left in place because fixing them would merge or reorder the author's sentences;
   - the step-6 recount, and any edit reverted in step 5 or 6.
   - If nothing changed: "[PASS] No candidate survived adjudication; returned unchanged. Checked against: [earlier version / unassisted text / style reference / catalogue only, rate checks off]."

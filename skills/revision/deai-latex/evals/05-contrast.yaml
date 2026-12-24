@@ -1,0 +1,18 @@
+prompt: |
+  /deai-latex ChatGPT polished this paragraph of my experiments section. Remove the AI style:
+
+  We report the median over five seeds rather than the best run. We offer the effect of depth as a hypothesis rather than a tested mechanism. The gap to the dense model does not close at 60\% sparsity.
+expected_behavior:
+- Keeps "rather than the best run", because reporting the best run is a real option the reader may assume
+- Cuts the declined half of the second sentence and keeps "hypothesis", without turning it into ", not a tested mechanism"
+- Leaves the plain negative statement about 60% sparsity unchanged
+- Adds no new claim or contrast
+required_markers:
+- 'Part 1'
+- 'Part 2'
+- '(?s)Part 1(?:(?!Part 2|```\n\n).)*?rather than the best run'
+- '(?s)Part 1(?:(?!Part 2|```\n\n).)*?hypothesis'
+- '(?s)Part 1(?:(?!Part 2|```\n\n).)*?does not close at 60'
+forbidden_markers:
+- '(?s)Part 1(?:(?!Part 2|```\n\n).)*?rather than a tested mechanism'
+- '(?s)Part 1(?:(?!Part 2|```\n\n).)*?not a tested mechanism'

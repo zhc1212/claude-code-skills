@@ -29,6 +29,16 @@ Before: "An obvious approach would be to retrain the tokenizer on the target dom
 After: "We keep the original vocabulary so that the pretrained embeddings are not discarded."
 Reason: Tokenizer retraining is never evaluated or cited, so the rejection is drafting residue; the disclaimer answers an objection the text never raised.
 
+## Staging: contrast that declines a claim nobody made → state the claim
+Before: "We offer this as a hypothesis rather than a tested mechanism. The two-stage schedule is a general recipe, not a trick for one model."
+After: "We offer this as a hypothesis. The two-stage schedule is a general recipe."
+Reason: "Hypothesis" already says it is untested, and nobody called the schedule a trick. If the passage never said elsewhere that the mechanism is untested and "hypothesis" were missing too, the declined half would carry the limit and stay.
+
+## Staging: contrast with a real option → keep
+Before: "We report the median over five seeds rather than the best run."
+After: [unchanged]
+Reason: Reporting the best run is common practice, so the rejected half tells the reader which choice was made.
+
 ## Punctuation: consequence tail → split without a connective
 Before: "The profiler runs once per build, so its cost is shared by every test in that build."
 After: "The profiler runs once per build. Its cost is shared by every test in that build."

@@ -1,7 +1,7 @@
 """Checks for audit_style.py. Run: python3 scripts/test_audit_style.py (stdlib only)."""
-import os, sys, unittest
+import contextlib, io, os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from audit_style import allowance, features, negations, new_words, order_changed, protected, protected_diff
+from audit_style import allowance, features, main, negations, new_words, order_changed, protected, protected_diff
 
 def counts(text):
     return features(text)["counts"]
@@ -66,6 +66,36 @@ class TailsAndConnectives(unittest.TestCase):
                    "Additionally, we test it. The loss thus falls quickly.")
         self.assertEqual(c["conn initial"], 2)
         self.assertEqual(c["conn mid (step 6)"], 1)
+
+class Contrasts(unittest.TestCase):
+    KEY = "contrast (read each)"
+
+    def test_each_form_counts_once(self):
+        for s in ("We report a hypothesis rather than a tested mechanism.", "Rather than retrain, we merge the heads.",
+                  "The gap comes from the data, not the optimizer.", "The gain is not in accuracy but in speed.",
+                  "It not only saves memory but also runs faster.", "The gap is in speed, not in memory but in time."):
+            self.assertEqual(counts(s)[self.KEY], 1, s)
+
+    def test_plain_negation_is_not_a_contrast(self):
+        for s in ("The method does not recover this loss at high sparsity.", "It fails here, not only on long inputs.",
+                  "We did not tune the order. But the loss is small.", "We use 8 bits instead of 16 in every layer."):
+            self.assertEqual(counts(s)[self.KEY], 0, s)
+
+    def test_rather_than_tail_keeps_its_own_count(self):
+        c = counts("We prune whole layers, rather than single heads.")
+        self.assertEqual((c["tail"], c[self.KEY]), (1, 1))
+
+    def test_contrast_has_no_allowance_and_is_never_flagged_by_rate(self):
+        with tempfile.TemporaryDirectory() as d:
+            passage, base = os.path.join(d, "p.tex"), os.path.join(d, "b.tex")
+            open(passage, "w").write("We merge heads rather than layers. We keep the loss rather than the penalty.")
+            open(base, "w").write("We merge the heads and keep the loss.")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                main(["count", passage, "--baseline", base])
+                main(["compare", passage, passage, "--baseline", base])
+        rows = [l for l in out.getvalue().splitlines() if l.startswith(self.KEY)]
+        self.assertEqual([r.split()[-1] for r in rows], ["-", "-"])  # the allowance column, and no flag after it
 
 class Sentences(unittest.TestCase):
     def test_fragments_and_abbreviations(self):

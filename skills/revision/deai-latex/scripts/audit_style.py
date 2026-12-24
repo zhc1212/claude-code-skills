@@ -20,7 +20,11 @@ ABBREV = r"\b(e\.g|i\.e|et al|cf|vs|Fig|Figs|Eq|Eqs|Sec|Tab|resp|approx|No)\."
 INIT_CONN = r"(however|moreover|furthermore|additionally|therefore|thus|hence|consequently|instead|together|finally|in contrast|as a result)\b"
 MID_CONN = r"\b(therefore|thus|hence|consequently|however|moreover|furthermore|additionally)\b"
 LABEL_BEFORE = r"(RQ\d+\s*(\([^)]*\))?|Stage \d+|following|consists of|contributions|as follows)\s*$"
-FEATURES = ["em dash", "elab colon", "semicolon (clause)", "tail", "conn initial", "conn mid (step 6)"]
+# "rather than", ", not Y", "not X but Y", "not only X but Y": the patterns of arXiv:2610.10092. A ", rather than" is also a tail.
+CONTRAST = (r"\brather than\b|\bnot\s+(?:only|just|merely)\b[^.!?]{0,60}?\bbut\b"
+            r"|,\s*not\b(?!\s+(?:only|just|merely)\b)|\bnot\b(?!\s+(?:only|just|merely)\b)[^.!?]{0,60}?\bbut\b")
+FEATURES = ["em dash", "elab colon", "semicolon (clause)", "tail", "conn initial", "conn mid (step 6)", "contrast (read each)"]
+NOT_BY_RATE = {"conn mid (step 6)", "contrast (read each)"}  # never a candidate on count alone
 STOP = set("""a an the and or but nor if then than that this these those it its we our us they their them he she his her
 i you your of in on at by for from to with without into onto over under between among within across about as per via
 is are was were be been being has have had do does did can could may might must shall should will would not no so
@@ -98,6 +102,7 @@ def features(text):
             hits.append(("conn initial", clean, 0))
         first = re.match(r"\S+", clean)
         hits += [("conn mid (step 6)", clean, m.start()) for m in re.finditer(MID_CONN, clean) if m.start() >= first.end()]
+        hits += [("contrast (read each)", clean, m.start()) for m in re.finditer(CONTRAST, clean, re.I)]
     return {"words": len(re.findall(r"[A-Za-z][A-Za-z\-']*", p)), "sentences": len(sents),
             "short": sum(1 for s in sents if len(s.replace(LIST, " ").split()) < 16),
             "counts": {k: sum(1 for h in hits if h[0] == k) for k in FEATURES}, "hits": hits}
@@ -183,12 +188,13 @@ def cmd_count(a):
         print(f"\n{'feature':20} {'baseline /1k':>12} {'passage':>8} {'/1k':>6} {'allowance':>10}")
         for k in FEATURES:
             n, allow = f["counts"][k], allowance(b["counts"][k], b["words"], f["words"])
-            flag = "  candidate" if n >= 2 and n > allow and k != "conn mid (step 6)" else ""
-            print(f"{k:20} {1000 * b['counts'][k] / max(b['words'], 1):12.1f} {n:8} {1000 * n / max(f['words'], 1):6.1f} {allow:10}{flag}")
+            shown = "-" if k == "contrast (read each)" else allow
+            flag = "  candidate" if n >= 2 and n > allow and k not in NOT_BY_RATE else ""
+            print(f"{k:20} {1000 * b['counts'][k] / max(b['words'], 1):12.1f} {n:8} {1000 * n / max(f['words'], 1):6.1f} {shown:>10}{flag}")
         if f["sentences"] >= 10 and b["sentences"] and f["short"] / f["sentences"] < b["short"] / b["sentences"] / 2:
-            print("short-sentence share is below half the baseline share (a candidate only beside another finding)")
+            print("short-sentence share is below half the baseline share (a candidate only against the author's earlier version)")
     else:
-        print("\nno baseline: counted features are off; catalogue phrases are the only candidates")
+        print("\nno baseline: counted features are off; catalogue phrases, contrasts included, are the only candidates")
         for k in FEATURES:
             print(f"{k:20} {f['counts'][k]:8}")
     if f["hits"]:
@@ -204,7 +210,8 @@ def cmd_compare(a):
     print(f"\n{'feature':20} {'source':>7} {'rewrite':>8}" + (f" {'allowance':>10}" if b else ""))
     for k in FEATURES:
         rise = "  rose" if fr["counts"][k] > fs["counts"][k] else ""
-        allow = f" {allowance(b['counts'][k], b['words'], fr['words']):10}" if b else ""
+        shown = "-" if k == "contrast (read each)" else allowance(b["counts"][k], b["words"], fr["words"]) if b else ""
+        allow = f" {shown:>10}" if b else ""
         print(f"{k:20} {fs['counts'][k]:7} {fr['counts'][k]:8}{allow}{rise}")
     diff = protected_diff(protected(src), protected(rw))
     print("\nprotected spans that differ (restore each):" if diff else "\nprotected spans: identical")
