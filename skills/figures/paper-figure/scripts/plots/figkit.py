@@ -3,10 +3,12 @@ import matplotlib as mpl
 mpl.use("Agg")
 from matplotlib import colors as mc, pyplot as plt
 from matplotlib.collections import PathCollection
+from matplotlib.container import BarContainer
 from matplotlib.transforms import Bbox
 import numpy as np
 
-ACCENT, STRESS = "#0072B2", "#D55E00"          # ours; the one thing a figure stresses. Marks only: words are INK
+ACCENT, STRESS = "#5D74A2", "#8E2D30"          # ours; the one thing a figure stresses. Marks only: words are INK
+BLUES = ("#A0B4DA", ACCENT, "#33395B")         # ours for an ordered variable, light to dark; #C4D8F2 for fills only
 INK, GRID = "#000000", "#D9D9D9"
 GREYS = ("#595959", "#8C8C8C", "#BFBFBF")      # context, dark to light
 WIDTH = {"icml": (3.25, 6.75), "neurips": (5.5, 5.5), "iclr": (5.5, 5.5), "acl": (3.03, 6.3), "cvpr": (3.25, 6.875)}
@@ -35,9 +37,10 @@ def subcaptions(fig, axes, texts, room=13):
         b = ax.get_position(); fig.text((b.x0 + b.x1) / 2, r * .38, text, ha="center", va="center", fontsize=8.5)
 
 
-def ramp(n, color=ACCENT):
-    """n shades of one hue, light to dark, for an ordered variable."""
-    return [mc.to_hex(1 - (1 - np.array(mc.to_rgb(color))) * w) for w in np.linspace(.35, 1, n)]
+def ramp(n, colors=BLUES):
+    """n shades through `colors`, light to dark, for an ordered variable."""
+    c = np.array([mc.to_rgb(x) for x in colors])
+    return [mc.to_hex([np.interp(t, range(len(c)), k) for k in c.T]) for t in np.linspace(0, len(c) - 1, n)]
 
 
 def spread(y, gap):
@@ -86,13 +89,33 @@ def covered(ax, renderer):
     return out
 
 
+def clipped_bars(ax):
+    """Yield value endpoints outside the axis, including offsets of stacked segments."""
+    for bars in ax.containers:
+        if not isinstance(bars, BarContainer):
+            continue
+        horizontal = bars.orientation == "horizontal"
+        lo, hi = sorted(ax.get_xlim() if horizontal else ax.get_ylim())
+        tol = 1e-9 * (hi - lo)
+        for bar in bars.patches:
+            if not bar.get_visible() or not bar.get_clip_on():
+                continue
+            end = bar.get_x() + bar.get_width() if horizontal else bar.get_y() + bar.get_height()
+            if np.isfinite(end) and not lo - tol <= end <= hi + tol:
+                yield end
+
+
 def save(fig, path):
-    """Write the PDF, or stop when a legend covers data or something runs off the page: both are easy to miss by eye."""
+    """Stop before export if a legend covers data, the axis cuts a bar or content leaves the page."""
     fig.canvas.draw(); r = fig.canvas.get_renderer(); w, h = fig.get_size_inches()
     labels = [t.get_window_extent(r).transformed(fig.dpi_scale_trans.inverted())  # the tight box ignores a label longer than its axis
               for ax in fig.axes for t in (ax.xaxis.label, ax.yaxis.label) if t.get_text()]
     b = Bbox.union([fig.get_tightbbox(r), *labels])
     bad = [f"the legend of panel {k + 1} covers data ({', '.join(c)})" for k, ax in enumerate(fig.axes) if (c := covered(ax, r))]
+    for k, ax in enumerate(fig.axes, 1):
+        end = next(clipped_bars(ax), None)
+        if end is not None:
+            bad.append(f"panel {k} clips a bar ending at {end:g}")
     off = [s for s, d in (("left", -b.x0), ("bottom", -b.y0), ("right", b.x1 - w), ("top", b.y1 - h)) if d > .01]
     if off: bad.append("content runs off the page: " + ", ".join(off))
     if bad: raise ValueError(f"{path}: " + "; ".join(bad))

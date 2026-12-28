@@ -46,7 +46,7 @@ script is the printed size. Rendered size = source size × scale.
 | ICML 2026 | Figure text no smaller than the caption (9 pt) | recommended | [Accessible papers guidance](https://icml.cc/Conferences/2024/AccessiblePapersAndTalks), linked from the 2026 author instructions, checked 2026-10-12 |
 | CVPR | Figure fonts match the body text; readers cannot zoom | recommended | `sec/2_formatting.tex`, github.com/cvpr-org/author-kit, checked 2026-10-12 |
 | NeurIPS 2026, ICLR 2027, ACL | No stated minimum | — | style files and formatting guides, checked 2026-10-12 |
-| ML venues | Floor ≥ 7 pt rendered (below: Check 2, Major); bar ≥ 0.8× caption (A5, B7) | heuristic | this skill; award-paper measurements in `top-venue.md` |
+| ML venues | Floor ≥ 6 pt rendered for labels, 4.5 for sub- and superscripts (below: Check 2, Major); bar ≥ 0.8× caption (A5, B7) | heuristic | this skill; award-paper measurements in `top-venue.md` |
 
 Caption sizes: ICML 2026 9 pt (`icml2026.sty`), ACL 10 pt (`acl.sty`), NeurIPS 2026 body size 10 pt
 (its sty sets no caption font; inferred).

@@ -314,7 +314,7 @@
       "name": "figure-audit",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "e1c5fb2dc7aed9ed0367f273a5684e87775cec9f11c6af7b307ba661d0bf45ae"
+      "installed_skill_sha256": "f2dde28030494a3e1107bff5155aa252fa70c25bf209d45ddc5ba460dee8e7e5"
     },
     {
       "name": "figure-designer",
@@ -328,7 +328,7 @@
       "name": "figure-pipeline",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "d96aa453b6c6ebf68393680e3d9572b7225710d4914b543eef47e16cfae0ef82"
+      "installed_skill_sha256": "40cf5471c750e227e06e3c9796891958d92efd16d0bb6742c9553fa651fb5b04"
     },
     {
       "name": "figure-spec",
@@ -672,7 +672,7 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "34780ef89d2436099d4a822baa02abfe98f56eab174a01e8f6f3211db2232142"
+      "installed_skill_sha256": "b4a5520b4530b81d48e7c271f585d0bb76fd69a67a496c6c022115b8fea0df35"
     },
     {
       "name": "paper-plan",

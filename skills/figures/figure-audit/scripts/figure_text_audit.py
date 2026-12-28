@@ -34,7 +34,7 @@ IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 WHITESPACE = set(b" \t\r\n\f\x00")
 DELIMITERS = set(b"()<>[]{}/%")
 NUMBER = re.compile(rb"[-+]?(?:\d+\.?\d*|\.\d+)$")
-CAPTION = re.compile(r"^\s*(Figure|Fig\.|Table)\s*(\d+)\s*[:.|]")
+CAPTION = re.compile(r"^\s*(Figure|Fig\.|Table)\s*([A-Z]?\d+)\s*[:.|]")
 REFERENCE = re.compile(r"/([^\s/<>\[\]()]+)\s+(\d+)\s+0\s+R")
 STYLE_SUFFIX = re.compile(r"[-,](Bold|Italic|Oblique|Regular|Roman|Medium|Light|Semibold|Book|Black|"
                           r"Regu|Medi|Ital|Demi)\w*$", re.I)
@@ -290,19 +290,59 @@ def associate(graphic, captions):
     return best
 
 
+def extend_stacks(graphics, captions, lines):
+    """Propose aligned, repeated panels beyond caption reach on single-caption pages.
+
+    Require a measured neighbour, matching width, height and x position, and a small
+    gap free of prose. Keep object-level bounds and flag the inference for review.
+    """
+    if len(captions) != 1 or captions[0]["dir"] != (1.0, 0.0):
+        return
+    label = captions[0]["label"]
+    if not label.startswith("Figure "):
+        return
+    queue = [g for g in graphics if g["caption"] == label]
+    for current in queue:
+        a = current["rect"]
+        for g in graphics:
+            if g["caption"]:
+                continue
+            b = g["rect"]
+            if max(abs(a.x0 - b.x0), abs(a.x1 - b.x1), abs(a.height - b.height)) > 2:
+                continue
+            top, bottom = sorted((a, b), key=lambda rect: rect.y0)
+            if not 0 <= bottom.y0 - top.y1 <= 36:
+                continue
+            gap = fitz.Rect(a.x0, top.y1, a.x1, bottom.y0)
+            if gap.intersects(captions[0]["rect"]):
+                continue
+            if any(gap.intersects(rect) and len(text) > 42 for rect, text in lines):
+                continue
+            g["caption"] = label
+            g["inferred"] = True
+            queue.append(g)
+
+
+def caption_order(label):
+    number = label.split()[1]
+    return (number[0], int(number[1:])) if number[0].isalpha() else ("", int(number))
+
+
 def audit(path, floor):
     doc = fitz.open(path)
     groups, labels = [], set()
     body, caption_sizes, outside, outside_fonts = Counter(), Counter(), Counter(), Counter()
     for page in doc:
         graphics = placements(doc, page)
-        captions = []
+        captions, lines = [], []
         for block in page.get_text("dict")["blocks"]:
             for line in block.get("lines", []):
                 spans = [s for s in line["spans"] if s["text"].strip()]
                 if not spans:
                     continue
-                label = CAPTION.match("".join(s["text"] for s in spans))
+                text = "".join(s["text"] for s in spans)
+                lines.append((fitz.Rect(line["bbox"]), text))
+                label = CAPTION.match(text)
                 if label:
                     word = "Table" if label.group(1) == "Table" else "Figure"
                     captions.append({"rect": fitz.Rect(line["bbox"]), "dir": tuple(line["dir"]),
@@ -323,10 +363,13 @@ def audit(path, floor):
                         if size < floor:
                             outside[round(size, 1)] += chars
                             outside_fonts[span["font"].split("+")[-1]] += chars
+        for graphic in graphics:
+            graphic["caption"] = associate(graphic, captions)
+        extend_stacks(graphics, captions, lines)
         by_caption = {}
         for graphic in graphics:
             graphic["off_page"] = graphic["rect"] not in page.rect + (-1, -1, 1, 1)
-            caption = associate(graphic, captions)
+            caption = graphic["caption"]
             key = caption or f"unmatched-{len(groups)}"
             if key not in by_caption:
                 by_caption[key] = {"page": page.number + 1, "caption": caption, "panels": []}
@@ -338,6 +381,9 @@ def audit(path, floor):
     for number, group in enumerate(groups, 1):
         by_size = defaultdict(lambda: {"chars": 0, "fonts": Counter(), "samples": []})
         families, math, counts, notes = Counter(), Counter(), Counter(), []
+        if any(p.get("inferred") for p in group["panels"]):
+            notes.append("REVIEW NEEDED: inferred stacked panels beyond caption reach. Check the full page "
+                         "for panel membership and outside labels before using this crop or its measurements.")
         for panel in group["panels"]:
             for size, font, text in panel["spans"]:
                 entry = by_size[size]
@@ -364,7 +410,8 @@ def audit(path, floor):
             "kind": "mixed" if len(kinds) > 1 else kinds.pop(),
             "panels": [{"file": p["file"], "kind": p["kind"], "scale": p["scale"], "stretch": p["stretch"],
                         "placed_in": p["placed_in"], "rect_pt": [round(v, 1) for v in p["rect"]],
-                        "rasters": p["rasters"]} for p in group["panels"]],
+                        "rasters": p["rasters"], **({"inferred": True} if p.get("inferred") else {})}
+                       for p in group["panels"]],
             "families": [f for f, _ in families.most_common()], "math_fonts": [f for f, _ in math.most_common()],
             "chars": sum(counts.values()), "min_size": min(counts) if counts else None,
             "median_size": weighted_median(counts), "max_size": max(counts) if counts else None,
@@ -377,7 +424,7 @@ def audit(path, floor):
     report["document"] = {
         "body_size": weighted_mode(body), "caption_size": weighted_mode(caption_sizes),
         "captions_without_graphics": sorted((x for x in labels - used if x.startswith("Figure")),
-                                            key=lambda x: int(x.split()[1])),
+                                            key=caption_order),
         "outside_below_floor_chars": sum(outside.values()),
         "outside_below_floor_fonts": [f for f, _ in outside_fonts.most_common(3)]}
     report["set"] = {"main_families": dict(Counter(f["families"][0] for f in report["figures"] if f["families"])),

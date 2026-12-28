@@ -17,6 +17,14 @@ reports; `figure-pipeline` fixes.
 Phase 1 only: fonts, rendered text sizes, raster resolution, file size. A mid-editing spot
 check. It certifies nothing about overlap, encoding or aesthetics.
 
+### Design (审美专项)
+Use for “哪些图值得继续改” or a targeted design critique. Freeze and measure as in Phase 1.
+Before reading captions, preserve a first look at each requested crop. Apply Phase 2's contract,
+Checks 3–6, 12, 14, 15 and the exemplar comparison to those figures. Check 16 where relevant.
+Reopen each reported issue. Name the scope and skipped checks. Rank changes by what the reader
+gains, include figures worth keeping and state what to preserve. This limited report cannot
+serve as a Full baseline or certify submission readiness.
+
 ### Full (30–60 min)
 Phases 1–3: Checks 1–16 on every figure and table, judged against the top-venue bar (the figure
 contract and the exemplar comparison). For pre-submission.
@@ -55,6 +63,8 @@ measurements; independence comes only from Phase 4.
    Codex input from that copy, since a concurrent build can replace the live file mid-audit.
    Record the original path, the snapshot path and the full `sha256sum`, plus the rubric hash:
    `cat <skill-dir>/SKILL.md <skill-dir>/references/*.md <skill-dir>/scripts/figure_text_audit.py | sha256sum | cut -c1-12`.
+   Record the actual reference panels reviewed. Revisit inherited exemplar judgements if their evidence changes. For a first look, save `--json` to disk and use
+   page and rectangle fields only until the visual notes are frozen.
 1. **Fonts**: `pdffonts main.pdf`, and on each figure file to attribute a font (Check 1).
    Then `python3 <skill-dir>/../paper-figure/scripts/check_plot.py RUN_DIR fig.pdf ...` on the figure files: text
    collisions (Check 3) and colours that merge in grayscale (Check 4). Confirm each line on the crop before it
@@ -63,12 +73,19 @@ measurements; independence comes only from Phase 4.
    ```bash
    python3 <skill-dir>/scripts/figure_text_audit.py main.pdf --floor F   # add --json for crop rects
    ```
-   `F` is the venue floor from `references/venues.md` (Nature 5; ML venues 7 as a heuristic).
+   `F` is the venue floor from `references/venues.md` (Nature 5; ML venues 6 as a heuristic).
+   For ML papers, inspect every flagged glyph. Use the 4.5 pt heuristic only for confirmed sub- and
+   superscripts. Row indices and tick labels use the regular label floor.
    Needs PyMuPDF (`python3 -m pip install pymupdf`). Per figure (panels under one caption are
    grouped) it reports page, caption, files, LaTeX scale, visible width, rendered text
    min/median/max, the glyphs below the floor, text and math fonts, effective raster DPI, and
    notes (stretched, clipped, no extractable text, off page). Then the figure-set summary,
    captions without an included graphic, and below-floor text outside figures.
+   - Check the detected labels against the manuscript, including the appendix. The parser accepts numbers
+     with an optional capital letter prefix. Use `dissect.py OUT main.pdf fig=A1` from the sibling
+     `paper-figure/scripts` directory for a named crop. Verify other numbering schemes by page and rectangle.
+     A stack inferred from aligned graphics requires a full-page check. Count rows, scale keys and labels.
+     The object union can exclude text drawn on the page. Use `page=N rect=x0,y0,x1,y1` for a corrected crop.
    - The script reads text drawn as text. A caption without an included graphic is either a text
      float (a listing or algorithm: its text is page text, so read its sizes and margins from that
      page directly) or inline TikZ/pgfplots. Inline graphics, outlined glyphs ("no extractable
@@ -83,19 +100,24 @@ measurements; independence comes only from Phase 4.
 
 ## Phase 2: Per-figure Inspection
 
-1. **Contract**: per figure, write the claim, the task type and the panel roles
+1. **First look and contract**: before reading the caption, citations or references, inspect the
+   figure alone with its own labels. Record the dominant mark, inferred answer and first detour.
+   Mark prior knowledge. Now read the page and write the claim, task type and panel roles
    (`references/top-venue.md`). A1, Check 12 and the exemplar comparison read it.
 2. **Checks**: follow the viewing protocol in `references/aesthetics.md`: the page render in
    context, 300 dpi crops for geometry, the squint test for salience. Judge each panel of a
    multi-panel figure separately. Run Checks 7–10 on each table. Mechanism and architecture
    figures take the diagram readings of A1–A7 in `references/top-venue.md`.
-3. **Exemplar comparison**: per figure, against two or three bar figures of its task type
-   (`references/top-venue.md`), until every applicable B row and every G row has a disposition.
+3. **Exemplar comparison**: use [top-venue](references/top-venue.md) and the shared
+   [reading tasks](../paper-figure/references/study.md). Run e.g.
+   `python3 ../paper-figure/scripts/study.py --task threshold --kind plot --width 3.25` from this skill.
+   Compare actual images. Give every applicable B row and every G row a disposition. Name a strength
+   to protect and the most useful design change, if any, with a question that would test its effect.
 
 For procedure figures, trace a single object through every transformation: resolve the direction of each
 dependency, which inputs are held fixed, and where the update stops. For a style reference, compare the actual
-figure in the linked paper with the draft; see the composition examples in
-`../paper-figure/references/composition.md`. Review at final width, including a grayscale pass. If the optional
+figure in the linked paper with the draft; see the published examples in
+`../paper-figure/references/exemplars.md`. Review at final width, including a grayscale pass. If the optional
 local crop collection is absent, use the available paper PDFs.
 
 For papers with more than five figures, one subagent per page may run Phase 2 in parallel.
@@ -175,7 +197,7 @@ Give Codex what a reviewer sees, before it sees any of Claude's findings.
 # Figure & Table Audit Report
 
 Input: [original path] → snapshot [run]/main.pdf, sha256 [full] | Venue: … | Floor: F pt
-Mode: Quick / Full / 精益求精 / Recheck | Rubric: figure-audit [12 hex] | Baseline: [report, for Recheck]
+Mode: Quick / Design (scope) / Full / 精益求精 / Recheck | Rubric: figure-audit [12 hex] | Baseline: [report, for Recheck]
 Independent review: Codex blind under rubric [12 hex] / none
 
 ## Summary
@@ -189,7 +211,8 @@ Independent review: Codex blind under rubric [12 hex] / none
 | Fig | Page | Files | Scale | Width | Text pt min/med/max | < floor | Fonts |
 
 ## Figure 1 (page P, [task type]): [one-sentence claim]
-1–14: PASS except the IDs below / N/A: [checks]
+First look → page claim | Preserve | Priority change or keep | Question to retest
+1–14: PASS [checked] / N/A: [checks] / skipped [out of scope]
 15: A1 … A7 dispositions, each with its tag
 Bar: exemplars [paper:Fn, … / none: reason] | B [row: disposition, …] | G [row: disposition, …]
 - `hero-6-log-axis` ISSUE (Minor) [guideline: source]: what, where, why → fix
@@ -224,9 +247,8 @@ that applies a top-venue row (`B1`–`B8`, `G1`–`G10`) names it after its tag,
 **Severity** (for ISSUE):
 - **Blocking**: a verified breach of an applicable venue requirement, or a substantiated
   correctness failure (wrong data, misrepresentation, broken reference).
-- **Major**: at print size the reader misreads, cannot read, or must work noticeably harder; or
-  the figure reads as generated or careless beside designed top-venue figures, shown by an
-  `[exemplar]` citation (`references/top-venue.md`).
+- **Major** requires a demonstrated misreading, unreadable content or substantial extra work at
+  print size within the home check's severity cap. An aesthetic resemblance alone cannot qualify.
 - **Minor**: polish. `[taste]` findings stay Minor.
 
 ## After the Audit: Handoff

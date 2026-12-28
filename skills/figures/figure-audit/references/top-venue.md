@@ -21,7 +21,7 @@ its evidence `[exemplar: paper:Fn]` (`aesthetics.md`). Nothing here is a separat
 
 ## The figure contract (Phase 2, first step)
 
-Per figure, before any check:
+After saving the first visual impression and before the detailed checks, record for each figure
 
 ```
 Claim:      one sentence with a verb, from the caption and the citing paragraph
@@ -48,7 +48,7 @@ boundary or failure case, mechanism (nature-figure `references/multipanel-eviden
 A missing convention is an ISSUE only when its home check's flag condition holds (A2: the key
 comparison is demonstrably hard; A7: a label by the wrong referent, legend order unlike the data, a
 repeated legend); the exemplar then substantiates it, at the home check's severity. Otherwise record
-a Minor `[taste]` suggestion naming the row, which the pipeline applies on a top-venue request.
+PASS or a specific optional Minor `[taste]` suggestion if it offers a visible benefit.
 
 | # | Convention | Home | Task types | Exemplars |
 |---|---|---|---|---|
@@ -67,12 +67,11 @@ polar 2505.16932 · rolldice 2504.15266 · resist ACL Anthology 2025.acl-long.11
 
 ## Generated-look signals (G)
 
-A **generated look** is form that no design decision explains: an encoding the claim never uses,
-a default left in, decoration. It reads as unreviewed output, and reviewers discount the figure
-for it. Each signal is a finding under its home check. The finding cites the bar figure that shows
-the alternative (the Cite column, or the exemplar viewed in the comparison); with no such contrast
-it is `[guideline]` and takes no generated-look severity (SKILL.md, Severity). With the contrast it
-may reach Major even where the home check caps its own flags at Minor (G2 under A7).
+These cues prompt inspection. They cannot identify authorship. For each cue ask what job
+the mark does and show the actual consequence. A G9 palette can be effective when colour
+carries a stable identity across panels. A conspicuous legend might hide a crossover.
+Use the home check's tag and severity cap. Only cite an exemplar whose alternative you saw.
+Style alone is at most Minor `[taste]`. A purposeful choice can pass.
 
 | # | Signal | Home | Fix | Cite | Provenance |
 |---|---|---|---|---|---|
@@ -101,8 +100,9 @@ them. These readings of A1–A7 come from nature-figure's
 figures from systems venues (OSDI, NSDI, SOSP, ASPLOS 2023–2026); its numbers describe that
 corpus, not ML venues.
 
-- **A1**: one point the figure argues. The new component carries the single accent; existing parts
-  are grey or pale, external ones white with a grey outline. Component state the method depends on
+- **A1**: one point the figure argues, and the eye meets its subject first; check it on the blurred
+  `_glance.png` that `../../paper-figure/scripts/check_plot.py` writes. The new component carries the
+  single accent; existing parts are grey or pale, external ones white with a grey outline. Component state the method depends on
   (new or existing, frozen or updated, training-only or inference-only) is encoded and keyed. The
   main path is the heaviest line; in a walkthrough, circled step numbers match the caption. An
   unnumbered comparison, state machine or cutaway is not a defect (FigGenie).
@@ -130,8 +130,8 @@ corpus, not ML venues.
 - In FigGenie's corpus, weak figures are under-invested (no colour system, no arrowheads, no step
   markers), not dense or small-typed; a dense diagram is not a finding unless the reader loses the
   main path.
-- With no matching exemplar (FigGenie's corpus holds systems papers, so ML method figures often have
-  none), G5–G7 are `[guideline]`; G5 keeps Check 2's measured Major when text is below the floor.
+- With no matching exemplar in the gallery or in FigGenie's corpus, G5–G7 are `[guideline]`; G5 keeps
+  Check 2's measured Major when text is below the floor.
 - Correctness of what a diagram says (edges, branches, worked examples) is Check 14.
 - Measure: `figure_text_audit.py` gives text size and scale for any placed PDF;
   `nature-figure/scripts/audit_svg_schematic.py` checks an SVG at final size; FigGenie's
@@ -139,23 +139,27 @@ corpus, not ML venues.
 
 ## Exemplar comparison (Phase 2, after the checks)
 
-Models agree weakly with experts on aesthetics and correct named violations more reliably than
-they detect them (`aesthetics.md`, Why the caps), so judge against named conventions and a
-reference figure.
-
-1. From the contract's task type, pick two or three bar exemplars of that task: from the task-type
-   index of `~/.claude/reference/figure-exemplars/cards.md` when present (each card gives the
-   exemplar's contract, its devices by B/G row and what not to copy), otherwise plots from the B
-   table (a crop from `~/.claude/reference/figure-exemplars/crops/` when present, otherwise the
-   figure in the arXiv PDF); diagrams from the cards' diagram tier or with FigGenie's
-   `scripts/find_exemplars.py --domain … --content … --semantics …` (its `print.png`). When none
-   fits (off-domain matches only), record that and the reason; the rows then carry their home
-   checks' tags.
-2. View the figure's crop beside them at the same physical scale.
-3. Give every B row listed for the task type, and every G row, a disposition under its home check:
-   PASS, ISSUE (`[exemplar: paper:Fn]`, or the home tag without a fitting exemplar), REVIEW NEEDED,
-   or N/A. The report's `Bar:` line per figure records them.
-4. Exemplars are the bar, not a template: a finding names the device to adopt (a delta arrow, a
-   direct label), never "make it look like Fn".
-
-Done when every applicable B row and every G row has a disposition for every figure.
+1. Translate the contract into a reading operation, such as locating a crossing within a
+   trend. Start with the task index in the private `figure-exemplars/cards.md` for studied
+   B/G examples or use [the shared search and contrasts](../../paper-figure/references/study.md).
+   Match the question, available space and evidence density. Collect two contrasting solutions
+   when available. An approved picture may solve only a different part of the problem.
+2. Open the relevant panels, using the private crops or available source PDFs. Compare at one
+   physical scale when widths are known. For an unknown width, restrict the inference to
+   composition. Name the paper and figure, the exact device, what it saves the reader and a
+   condition that would make it inappropriate here. Without a useful match, say why and use
+   the home checks' tags. A search result alone is insufficient for an exemplar citation.
+3. Compare the frozen first look with the claim. If a correct figure still feels ordinary,
+   locate where the reader must reconstruct the key relation. For example, two aligned curves
+   may make a trend obvious but leave a fixed-quality saving to mental interpolation. Keep
+   both series and suggest one horizontal span between supported intersections. Check whether
+   a reader can identify both endpoints and the input saved. If that comparison lacks data,
+   withdraw the span. Avoid adding an annotation just to make the page less plain.
+4. Distinguish what must survive, one highest-value intervention if justified, and optional
+   finish. Describe an alternative under the same constraints and what it risks losing.
+   A useful retest asks for an answer, without naming the intended winner. For claimed
+   improvements use an independent reading of both versions if available. Declare missing
+   evidence. A first impression cannot demonstrate lasting recall.
+5. Give every applicable B row and every G row a disposition under its home check. Record
+   PASS, ISSUE, REVIEW NEEDED or N/A on the report's Bar line. Reuse the home ID. When
+   the figure answers the question cleanly, recommend keeping it.

@@ -1,0 +1,4 @@
+This drawing is a figure, or one part of a figure, from a machine learning paper. All words and symbols were removed on purpose.
+1. In at most three short sentences, say what the drawing shows. If something moves or changes, say what, and from where to where.
+2. Compare the objects that look alike with each other: does the change affect them all in the same way?
+Say only what you can see. If you cannot tell, say so. Read no other files.

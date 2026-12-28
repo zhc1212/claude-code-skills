@@ -31,7 +31,7 @@ def gap_curve():
     ax.fill_between(x, ours, base, color=ACCENT, alpha=.10, lw=0)
     ax.plot(x, base, color=GREYS[1]); ax.plot(x, ours, color=ACCENT, lw=1.9)
     ax.set(xticks=x, xticklabels=[f"{v}%" for v in x], xlim=(39, 90), ylim=(8, 24.5), xlabel="Compression", ylabel="Perplexity")
-    delta(ax, 80, base[-1], ours[-1], "−24%"); ax.grid(axis="y")
+    delta(ax, 80, base[-1], ours[-1], f"{ours[-1] / base[-1] - 1:+.0%}".replace("-", "−")); ax.grid(axis="y")
     end_labels(ax, 80, [base[-1], ours[-1]], ["Baseline", "Ours"])
     return fig
 
@@ -42,7 +42,7 @@ def paired_diff():
     fig, ax = figure(height=1.5)
     c = [ACCENT if v < 0 else GREYS[1] for v in d]
     ax.vlines(range(len(d)), 0, d, color=c, lw=1.6); ax.scatter(range(len(d)), d, c=c, s=16, zorder=3, lw=0)
-    ax.axhline(0, color=INK, lw=.8); ax.set(xticks=[], ylabel="Ours − baseline (%)", xlabel="18 settings, sorted")
+    ax.axhline(0, color=INK, lw=.8); ax.set(xticks=[], ylabel="Ours − baseline (%)", xlabel=f"{len(d)} settings, sorted")
     ax.grid(axis="y"); ax.text(.97, .08, f"lower in {sum(d < 0)} of {len(d)}", transform=ax.transAxes, ha="right")
     return fig
 
@@ -50,7 +50,9 @@ def paired_diff():
 def index_shift():
     """Where along an index a quantity moves: the change summed from the start, whose depth at a cut is the gain beyond it."""
     L, rows = 32, ["40%", "60%", "80%"]
-    z = np.array([k * np.linspace(-1, 1, L) + R.normal(0, .35, L) for k in (.6, 1.1, 1.6)]); z -= z.mean(1, keepdims=True)
+    z = np.array([k * np.linspace(-1, 1, L) + R.normal(0, .35, L) for k in (.6, 1.1, 1.6)])
+    z -= z.mean(1, keepdims=True)  # synthetic only: real shares are plotted as they are, and must pass the next line
+    assert np.allclose(z.sum(1), 0, atol=1e-6), "a change in share under a fixed total sums to zero"
     before = np.array([34, 33, 32]); after = before + z[:, 2 * L // 3:].sum(1) / 2
     fig, (a, b) = figure(height=1.8, full=True, ncols=2, width_ratios=(1.5, 1))
     for v, c, ls, n in zip(z, ramp(3), (":", "--", "-"), rows): a.plot(range(L + 1), np.r_[0, np.cumsum(v)] / 2, ls, color=c, label=n)
@@ -69,7 +71,7 @@ def stacked_focus():
     fig, ax = figure(height=1.9)
     ax.bar(names, wait, .56, color=STRESS, ec=INK, label="Waiting"); y = wait.copy()
     for part, c, n in zip(rest, ("#A6A6A6", "#E0E0E0"), ("Backward", "Forward")): ax.bar(names, part, .56, bottom=y, color=c, ec=INK, label=n); y += part
-    for i, w in enumerate(wait): ax.text(i, w / 2 if w > .3 else w + .16, f"{w:.2f}", ha="center", va="center")
+    for i, w in enumerate(wait): ax.text(i, w / 2 if w > .3 else w + .16, f"{w:.2f}", ha="center", va="center", color="white" if w > .3 else INK)
     ax.set(ylim=(0, 4.3), yticks=range(4), ylabel="Time per update (s)"); ax.grid(axis="y"); ax.tick_params(axis="x", length=0)
     ax.legend(reverse=True, loc="upper center", ncol=3, borderaxespad=.3, handlelength=1.4, columnspacing=1)
     return fig

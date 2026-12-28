@@ -74,7 +74,7 @@ Dr.Z's user-level Claude Code configuration and research workflow skills. This r
 | `figure-audit` | Audit a compiled paper's figures: readability, venue rules, top-venue bar |
 | `figure-pipeline` | Fix audited figures in a staged copy, prove the data unchanged, recheck |
 | `figure-designer` | Design the core figures: motivating example, overview, results |
-| `paper-figure` | Draw and revise paper figures: editable method drawings (PowerPoint/Figma), reproducible plots and tables |
+| `paper-figure` | Main drawing skill: method figures, result plots and tables, from published examples to a reviewer's check |
 | `figure-spec` | Deterministic SVG diagrams from FigureSpec JSON |
 | `mingxu-figure-style` | Mingxu Zhang-style editorial method diagrams and plots |
 | `paperbanana` | Method diagrams from methodology text (PaperBanana multi-agent pipeline, raster output) |
@@ -267,6 +267,31 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 - [`workspace/SKILL_SOURCES.md`](workspace/SKILL_SOURCES.md) — current source policy and the historical third-party workspace inventory.
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
+
+## paper-figure becomes the main drawing skill — v1.0.61
+
+`paper-figure` now covers method figures, result plots and tables. It starts from published figures and from what
+reviewers write, and it checks a draft with readers who have not seen it before.
+
+- `SKILL.md` has four parts: what the reader should learn, relevant published figures, the source to produce, and the
+  checks. A local repair and a review take a shorter path than a new figure.
+- `references/exemplars.md` lists 248 published figures by kind, with links and what to borrow from each. The images stay
+  in a private folder; `scripts/exemplars.py` builds contact sheets from a folder of your own, and `scripts/study.py`
+  searches them by what a reader must do.
+- `scripts/blind.sh` starts fresh readers on Codex or Antigravity: `read`, `glance`, `pair`, `rank`, `mute`, `change`,
+  `part`, `keep` and `review`. `references/reader-checks.md` says which one answers which question.
+- `references/reviewer.md` holds six questions with their shares in 1,500 coded sentences from ICLR reviews. In a test
+  with eight planted faults the reviewer named seven in both of two runs.
+- `scripts/pptkit.py` draws method figures as native PowerPoint shapes, `scripts/drawkit.py` draws them as vector PDF,
+  and `references/tables.md` covers tables.
+- Two lessons of 2026-12-28. A plot shows a value that the text reports, not a quantity the reader must first decode
+  (`references/plots.md`). A label that the caption repeats and the drawing already shows is deleted
+  (`references/composition.md`, Label pass).
+- `figure-audit` gains a Design mode for a few figures, reads appendix numbers such as A1, joins stacked panels, and sets
+  the label floor for ML venues at 6 pt. Style alone is at most a Minor finding. `figure-pipeline` sends the redraw of a
+  method diagram to `paper-figure`.
+- Limits: the reader checks rest on few figures and one or two models. They find misreadings; they do not tell which
+  version the user will prefer.
 
 ## oral-paragraph-audit judges a paragraph by its position — v1.0.60
 

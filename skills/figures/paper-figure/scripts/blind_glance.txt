@@ -1,0 +1,7 @@
+You are flipping through a stack of machine learning papers and stop at this overview figure for a few seconds. You know nothing about
+the paper. Do not analyse; report the first impression in five short lines:
+1 GIST: what is done here, in one plain sentence without symbols?
+2 PIECES: name the main pieces and the job of each; write "unclear" where you could not tell.
+3 START: where did your eye go first?
+4 LOST: where did you get stuck, if anywhere, and why?
+5 EASE: from 1 (very hard to take in) to 5 (taken in at once)

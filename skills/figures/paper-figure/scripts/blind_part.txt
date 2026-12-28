@@ -1,0 +1,4 @@
+This is one panel cut out of a figure from a machine learning paper, shown without its caption. Read no other files.
+1 In at most three short sentences, say what the panel shows happening, in order, and why each thing happens. Say only what the picture tells you.
+2 Name the one mark or label you are least sure about, and the question it leaves you with. If there is none, write "none".
+Do not guess what the paper is.

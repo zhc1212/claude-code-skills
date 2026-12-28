@@ -1,0 +1,8 @@
+The attached picture is a figure from a paper, shown without its caption. Look only at the picture; read no files.
+Answer from the picture alone, briefly:
+1. In one sentence, what does this figure say?
+2. What is changed, updated or compared, and by what?
+3. What repeats, and over what? What happens only once?
+4. Which object did your eye meet first, second, third?
+5. Which part did you have to guess, or could read in two ways?
+6. If it shows a method: retell it from input to output, one numbered step per line, using only what the picture shows.

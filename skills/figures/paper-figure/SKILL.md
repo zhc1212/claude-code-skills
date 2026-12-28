@@ -1,94 +1,70 @@
 ---
 name: paper-figure
-description: "Design, draw and revise publication figures and comparison tables from a manuscript, method, data or visual reference: method and pipeline diagrams, motivation figures, result plots and tables, delivered as native editable drawings (PowerPoint/Figma) or reproducible plots with vector PDF exports. Use when the user says \"画图\", \"作图\", \"论文绘图\", \"方法图\", \"流程图\", \"动机图\", \"实验图\", \"可编辑的 PPT 图\", \"generate figures\", \"paper figures\", or needs a paper's figures planned and produced. Review only goes to figure-audit; fixing a compiled paper against audit findings to figure-pipeline; systems-paper architecture SVGs to figgenie; FigureSpec JSON to figure-spec."
-argument-hint: [figure-plan-or-data-path]
+description: "Design, draw, revise and check paper figures, including method diagrams, motivation figures, result plots and comparison tables. Use for 论文绘图、方法图、流程图、动机图、实验图、改图、图不好看、可编辑 PPT 图 or figure plans. Delivers native editable drawings or reproducible plots and vector PDFs. Route a compiled paper audit to figure-audit and repairs across a paper to figure-pipeline."
 allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, Agent
 ---
 
-<!-- PROVENANCE (2026-12-16): own rewrite. Data checks from ARIS paper-figure; editable method figures, the
-composition guide and the PPT preflight ported from the Codex drawing-skill revision of 2026-12-16. -->
-
 # Paper Figure
 
-Figures to make: **$ARGUMENTS**
+Target figure, data source or plan: **$ARGUMENTS**
 
-## Pipeline contract
+## Choose the scope
 
-When called with a figure plan (`PAPER_PLAN.md` from `/paper-plan`, as `/paper-writing` does), read its Figure
-Plan table (`| ID | Type | Description | Data Source | Priority |`) and produce every figure and table it lists,
-keeping the plan's IDs. Data figures go to `figures/` with one script per figure; tables go to standalone
-`TABLE_*.tex` files; manual figures already in `figures/` are preserved. Write `figures/latex_includes.tex` with
-one `figure` or `table` environment per item, since `/paper-write` reads it. Without a plan, scan for data files
-and ask which figures to make. In an existing paper, use the project's figure directory and build entry point.
+| Request | Start here | Finish when |
+| --- | --- | --- |
+| Review only | Identify the version actually placed in the paper. Freeze a copy. Use §1 and §4. For a compiled paper use `figure-audit` Design for aesthetics or Quick for measurements. | Report what you saw, what was measured and the smallest useful fixes. Leave the source alone. |
+| Local repair | Open the approved image and its native source. Record what must survive (§1). Change the affected panel first. | Compare old and new at one print scale, check for losses and verify the compiled result (§4). |
+| New figure or redesign, also from a sketch by a model or a colleague | Read the cited method, algorithm or data. Use §§1–3 to decide what to show and how. A sketch supplies the idea. Its labels, legend and emphasis are still open. | The visual claim survives a cold read and the source, caption and placement agree (§4). |
+| Final delivery | Start from the exact export and compiled PDF. Check the editable source, data and placement. | Provide the verified assets and any remaining limitations (§4). |
 
-## Pin down the reading task
+Use the project's figure directory, notation, build entry point and venue template. Resolve missing targets from the current manuscript and user context before asking. For a plan, read the Figure Plan table in `PAPER_PLAN.md` and retain every ID. Keep manual figures, provide a script for each data figure under `figures/`, write standalone `TABLE_*.tex` files and put one float per item in `figures/latex_includes.tex` for `/paper-write`.
 
-Read the method, the algorithm, the caption and the paragraph that first cites the figure. Open the compiled page
-and confirm the available column width, the space in the body and the notation. The number and composition of
-the old figures may change. For each figure, first answer in one sentence what the reader can say after reading
-it. When the reader needs the procedure, keep the necessary symbols and leave out performance numbers, invented
-examples, progress bars and experimental curves. Do not add data to fill space.
+## 1. Decide what a reader should learn
 
-- **Method contrast.** Hold the input, object and direction fixed so that the only difference sits in the same
-  visual position. For example, frozen and trainable parts can be shown by hatching versus an update arrow that
-  returns to the parameters.
-- **Algorithm flow.** List the intermediate objects and the verbs that transform them. Tie the global process to
-  one local instance. Separate execution order, feedback loops and operations that run only after training. Each
-  branch ends at the object it actually updates or passes on.
-- **Experiments.** Fix the comparison's denominator, units, measurement conditions and uncertainty first. Choose
-  the one question the figure answers. A reading task can be a table; a difference task can use same-scale small
-  multiples or paired points. Label values only when the values themselves are the reading target.
+Read the first citation and the surrounding page. For a new design write a short brief covering role, one-sentence claim, reader knowledge, need, protagonist, kind, scope and available width and height. For a repair restate the claim and the specific problem. A symbol the reader needs immediately gets a plain-language name. Define the rest in the caption.
 
-## Compose from real papers
+| Role | Essential evidence |
+| --- | --- |
+| Method overview | Trace one input to an output. Show what changes together, which inputs stay fixed, feedback destinations, repetition and one-time decisions. Keep measured results in the experiments. |
+| Inside one part | Locate it in the whole, then open the mechanism. |
+| Method contrast | Hold the input, orientation and shared structure fixed. Put the difference in the same visual position. |
+| Motivation | One observation that explains the need. Show its measurement if the observation is empirical. |
+| Result | The comparison with its conditions, units and uncertainty. Use a table when exact lookup is the task. |
 
-When the user names a reference, look at the original figure first. For a homepage thumbnail, follow the paper
-link to the PDF page or a clear original. For a style redraw, a top-venue comparison or an explicit request, pick
-comparable figures from published papers of the same kind, actually view them, and say which visual devices you
-borrow. An abstract and an author name are not enough to judge a design. Offline, use the originals at hand and
-state the scope.
+For a decision, identify both the constraint and the comparison the reader will make next. A baseline, a limit and a nearby alternative answer different questions. If the brief leaves the comparison open, keep plausible comparisons easy to scan. Reserve conspicuous differences for the named pair. Remove secondary callouts in a proof and check which reading gets easier.
 
-Then open the reference for the kind of figure: [composition examples](references/composition.md) for method and
-motivation figures, [plots by claim](references/plots.md) for data, with eight runnable templates. For the Mingxu
-Zhang editorial look, apply `mingxu-figure-style`.
+For mechanisms list `step | object before and after | timing | visible mark`. Mark the steps that establish the claim. Draw those, the connections between them and the conditions that change the outcome. A step is essential if omitting it changes the reader's account of the method. Keep implementation details such as logging intervals in the algorithm unless they drive the claim. If several levels matter, use an aligned close-up or a separate figure beside its citation.
 
-## Render two rivals
+Before revising, save a `fig.keep` beside the script. Each non-empty line is one testable statement specifying what must be **drawn** or **named**. Include previously accepted requirements, the new request, arrow endpoints, identities, ordering and necessary intermediate states. Record what a removed label used to explain. Preserve the original for comparison. Check new misunderstandings separately from this list.
 
-Build two candidates that encode the claim differently, both at final width: for data, on the real source (say
-paired differences against absolute curves); for a method figure, as grey shapes with real labels (say repeated
-structures side by side against one branching main line). Two colourings of one layout count as one candidate.
+## 2. Learn from relevant figures
 
-Cover the captions and read each: keep the one whose claim arrives first, with the fewest jumps between regions.
-Done when both renders exist and one sentence says why the winner won. Show the user both. When the figure
-replaces one already in the paper, show old and new and wait for the choice.
+The paper's accepted figure leads on style. The private gallery is resolved from `FIGURE_GALLERY`, the home gallery, then the installed skill tree. Use [the indexed references](references/exemplars.md) when local images are missing. Gallery images stay private and outside repositories.
 
-## Deliver
+Preserve an accepted composition when polishing it. Compare a change in taste beside the original, varying one design choice at a time. Use `python3 scripts/exemplars.py ground fig.pdf REF.png` to compare the background and tints, then check what the colours group by eye. When asked to save a published reference, run `python3 scripts/exemplars.py add IMAGE KIND "PAPER" LINK "SOURCE" "BORROW" "GROUND" INCHES` and record why the design works.
 
-- **Editable drawings.** When the user asks for PowerPoint or Figma, deliver editable objects directly. Prefer
-  native PowerPoint text, shapes and semantically named groups, and follow [editable delivery](references/editable.md).
-  Complex matrices, gates, sampling and attention relations need dedicated drawing. Ordinary topology or an
-  existing FigureSpec JSON can go to `figure-spec`.
-- **Data plots.** Keep the generating script and the real source. Read data at full precision and round only for
-  display. Size at the final column width with embeddable fonts; in matplotlib set `pdf.fonttype` and
-  `ps.fonttype` to 42. Use raster only for naturally raster content. Tables can be native LaTeX.
-- **Captions and placement.** The caption states the comparison conditions, any special encoding and the reading
-  conclusion. Symbols, method names and labels match the body text. Keep the editable source, export a vector
-  PDF and place it at its real size. Give the user a preview they can open directly.
+For new diagrams **and plots**, use [the reading tasks and worked contrasts](references/study.md). Search by what the reader must do, e.g. `python3 scripts/study.py --task update --kind method --approved` or `python3 scripts/study.py --task tradeoff --kind plot --width 3.25`. Open contrasting crops. Identify the mark that lets the reader answer, what must align and one reason the device could fail here. Close the examples.
 
-## Verify, in this order
+For a redesign or a new composition, compare two monochrome roughs with the same evidence at target aspect. Choose by the visible answer and the work needed to reach it. Then refine [composition](references/composition.md) and [craft](references/craft.md). A local edit can use the existing figure as its reference.
 
-0. Run `python3 scripts/check_plot.py OUT_DIR fig.pdf ...` (path relative to this skill) on every exported PDF. It
-   lists text collisions, the smallest text, the fonts, and colours that merge in grayscale. Each line is a
-   candidate: zoom in, then fix it or say why it stands. A label with a masking background is reported even though
-   it reads cleanly. Done when every line has one of the two.
-1. Walk the arrows from input to output against the text, then trace the updates backwards. Check the order,
-   dimensions, frozen state, and hardening and export timing of repeated objects. Schematic cells must not imply
-   measured values the paper does not report.
-2. Check plotted data row by row against the source. Excluded samples stay out of aggregates. Mark unequal
-   conditions, sample sizes and the unit of replication. If a counterexample exists, change the caption or the
-   conclusion and keep the counterexample. Distinguish missing, zero, not measured and not comparable.
-3. View the whole page at manuscript size and in grayscale, then zoom in on borders, arrows, sub- and superscripts
-   and caption spacing. Build with the project's own command, run `figure-audit` to measure, and re-render the
-   affected pages after each fix. Keep venue rules, tool findings and aesthetic judgments apart.
+Draft distinct answers to what the reader watches happen. Try showing the mechanism, a before/after pair or one worked example. Draw the main object at final width first. If a metaphor helps, test the mapping against the equations. Identify what stays constant, what the geometry encodes, exceptions and what the analogy could imply incorrectly. Use the real object if the analogy misleads. Preserve the order and dimensions of corresponding components across panels.
 
-Data checks follow [ARIS paper-figure](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/tree/cc50a8d9471dc39dbda1c6487ffcb65deeda3e96/skills/paper-figure);
-editable method figures and the case comparisons are local additions.
+## 3. Produce the right source
+
+- **Diagrams.** Use [drawkit.py](scripts/drawkit.py) for scripted drawings or [pptkit.py](scripts/pptkit.py) for native PowerPoint. Keep the generator and required helpers with the project. For editable delivery follow [PowerPoint and Figma](references/editable.md). Check the actual slide and preserve other slides. Use `figure-spec` for an existing FigureSpec and `mingxu-figure-style` for a requested hand-drawn look.
+- **Style.** Keep the accepted visual language. Without one, try plain and hand-drawn treatments of the protagonist when taste matters. Give each tint, line style and repeated object a consistent job. Use position, texture, shape or words to support colour. Start around 7–8 pt for labels and 0.5–0.8 pt for lines at print size. Check smaller scripts separately. Venue requirements take precedence over these starting points.
+- **Plots and tables.** Use [plots](references/plots.md) or [tables](references/tables.md). Share a style across the paper. When neither the paper nor the user sets one, use the [default style](references/plots.md#default-style). Read full precision and compute every displayed difference, count, rank and best mark from source. Round only for display. Verify denominators, exclusions, sample sizes, uncertainty, the independent unit and unequal conditions. Preserve counterexamples. Distinguish missing, zero, unmeasured and incomparable values. Use native LaTeX tables and embeddable fonts for plots.
+- **Captions.** Lead with the conclusion. Explain exceptional marks and comparison conditions. Mark illustrative values as examples. Check that a transformation names its actual operand. Show separate intermediate states when a single arrow could merge two operations with different effects.
+
+## 4. Check and deliver
+
+Commands below run from the installed skill directory. Use absolute paths for the project files and a separate output directory for each version. Report unavailable checks explicitly. A script completing successfully still requires reading its findings.
+
+1. **Verify the science.** Trace forward from the input and backward from each update. Check order, dimensions, frozen objects, shared constraints, boundaries and export timing against the paper. For plots and tables verify values row by row. When a result changes, follow the [data refresh checks](references/plots.md#refreshing-results) through the script, caption, main text and appendix.
+2. **Inspect the export.** Run `python3 scripts/check_plot.py OUT fig.pdf` for every exported figure. Inspect each flag at 300 dpi and resolve or explain it, including gray pairs. Check actual fonts, page edges, internal axis clips, arrow tips and alignment. Confirm light fills in the grayscale render. Compare every label with the caption ([label pass](references/composition.md#label-pass)). For editable PPT use `python3 scripts/check_pptx.py figures.pptx`. This checks structure only.
+3. **Compare at print size.** Use `python3 scripts/exemplars.py beside OUT.png fig.pdf old.pdf REF.png@6.5`. Keep the printed input key with comparison sheets. Hold the draft against the [figures the user turned down](references/study.md#figures-the-user-turned-down). Supply real widths for unknown rasters. With `python3 scripts/dissect.py OUT fig.pdf` (add `kind=plot` for plots), separate the all-glyph minimum from the minimum used by three or more characters. Gallery ranges describe common practice. Judge finish from the render.
+4. **Read independently.** Follow [reader checks](references/reader-checks.md) for the relevant modes. For contested alternatives use `bash scripts/blind.sh pair OUT QUESTION.txt A.pdf B.pdf` with the same task in reversed orders. For repairs compare the exact new export with the approved version. Check the claim without a caption, isolate disputed panels and run the keep list after changes. Missing evidence stays incomplete. Use [the reviewer questions and evidence](references/reviewer.md) to reconcile the picture, caption and citations. Report factual disagreements, unresolved weaknesses and any verdict that the figure adds no information.
+5. **Check the page.** Build with the project's command. Inspect the page at manuscript size and in grayscale, compare page breaks and float placement with the baseline and use `figure-audit` Quick. Without a manuscript use the target template at final width. Recheck the exact files after fixes.
+6. **Hand over.** First write three lines for yourself: the examples opened in §2, the remark from the turned-down figures that comes closest to this draft, and how many hurried readers [state the claim](references/reader-checks.md#interpret-the-result). A line you cannot fill in is a step that was skipped, so do it before the user sees the figure. If the turned-down remark also fits this draft, return to §2. Work on the weakest point next, and name it only when it cannot be removed, with the reason. Then state which version you recommend and why. Provide a direct preview, editable or reproducible source, vector PDF and a comparison for revisions. Separate measured findings, reader observations and taste. Stage alternatives until chosen unless the user has requested integration. Preserve preferences at the scope the user intended.
+
+For data-check provenance see [ARIS paper-figure](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/tree/cc50a8d9471dc39dbda1c6487ffcb65deeda3e96/skills/paper-figure).

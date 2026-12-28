@@ -1,0 +1,5 @@
+The picture is a figure from a paper you have not read. Below is a numbered list of things its authors want to stay true of the drawing. Check each one alone, against the picture only.
+Judge the drawing, not the words: a sentence printed in the figure that claims something does not make it drawn. Where the item asks for a name, the printed name counts.
+Be strict: when you would have to guess, or when it is only partly so, the answer is NO. Do not be polite; some of the items are false.
+Answer with one line per item and nothing else:
+NUMBER | YES or NO | the mark in the picture that decides it, in at most 20 words

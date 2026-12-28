@@ -24,8 +24,8 @@ Measure, then read. `scripts/figure_text_audit.py main.pdf --floor F` reports ev
 rendered sizes, including tick labels (the most common failure) and math sub/superscripts.
 
 - Below the venue floor (`venues.md`): **MAJOR**, naming the glyphs and their sizes. At ML venues
-  the floor is this skill's 7 pt heuristic: it marks reader cost, not acceptance (44 of 63 measurable
-  venue-template figures in award papers fall below it, `top-venue.md`).
+  the floor is this skill's 6 pt heuristic for labels (4.5 for sub- and superscripts): it marks reader
+  cost, not acceptance (the figure text of 63 award-paper figures has a median of 5.9 pt, `top-venue.md`).
 - Above the floor but below the bar (ratio to the caption under 0.8): A5 in `aesthetics.md`.
 - Figures the script cannot measure (outlined text, rasters, inline TikZ/pgfplots, "captions
   without an included graphic"): estimate from the 300 dpi crop against a known size such as the
@@ -47,6 +47,9 @@ The most commonly mis-judged check. Do NOT eyeball — systematically verify.
 - Check: is any annotation label closer to the neighboring panel's spine than to its data point?
 
 **3c. Label-axis boundary clipping**:
+- Check internal axis clips separately from page edges. Compare the last stacked endpoint and its label with
+  the source total, including negative values. Review clipped rectangles for intentional masks or zooms.
+  Curves, outlined bars and raster content also need visual inspection.
 - Data points near axis min/max create labels that clip against the spine
 - Check: is the anchor point within the inner 80% of the axis range?
 
@@ -57,6 +60,8 @@ The most commonly mis-judged check. Do NOT eyeball — systematically verify.
 ## 4. Color Accessibility and Print Robustness
 
 - **Grayscale test**: if two series become indistinguishable in B&W, add line style or marker variation
+- For translucent fills, inspect the composited grayscale page at print size. The script estimates lightness
+  over the last covering solid rectangle or white. Overlapping bands, gradients and masks need a visual check.
 - **Colorblind-safe palette**: avoid pure red-green. Use Okabe-Ito, Paul Tol, or tableau
 - **Perceptually uniform colormaps** for ordered data (viridis, cividis, batlow); rainbow/jet
   distort magnitude (A6)
@@ -190,7 +195,9 @@ Data-driven — don't blindly require error bars:
 
 - "A outperforms B" → A visually better in figure AND bolded in table
 - "best" → bolding correct across ALL entries in the group
-- Caption quotes a number → matches plotted value
+- Trace quoted numbers and exceptions back to the selected run, split, units, denominator and rounding.
+  For retests check the selection rule, changed conditions and whether the figure, caption and text use
+  the same result. Verify scale changes across panels and the sampling interval behind crossing claims.
 - Method naming consistent across all figures/tables/text
 - Diagrams: every edge's endpoints and direction match the method text; every branch ends, and
   every transition names its condition; an object keeps its identity across states; a worked

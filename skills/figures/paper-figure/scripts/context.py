@@ -1,0 +1,25 @@
+"""Print what a reviewer reads beside a figure: its caption and every paragraph that cites it.
+context.py MAIN.tex LABEL        (\\input files are followed)"""
+import re, sys
+from pathlib import Path
+
+def load(p):
+    t = re.sub(r"(?<!\\)%.*", "", p.read_text(errors="ignore"))
+    def sub(m):
+        q = next((q for q in (p.parent / m[1], p.parent / (m[1] + ".tex")) if q.is_file()), None)
+        return load(q) if q else ""
+    return re.sub(r"\\(?:input|include)\{([^}]*)\}", sub, t)
+
+def braces(t, i):
+    d = 0
+    for j in range(i, len(t)):
+        d += (t[j] == "{" and t[j - 1] != "\\") - (t[j] == "}" and t[j - 1] != "\\")
+        if d == 0: return t[i + 1:j]
+
+text, label = load(Path(sys.argv[1])), sys.argv[2]
+floats = list(re.finditer(r"\\begin\{(figure|table)(\*?)\}.*?\\end\{\1\2\}", text, re.S))
+own = next((m[0] for m in floats if "\\label{%s}" % label in m[0]), None) or sys.exit(f"no figure or table labelled {label}")
+print("CAPTION\n" + " ".join(braces(own, own.index("{", own.index("\\caption"))).split()))
+for m in reversed(floats): text = text[:m.start()] + text[m.end():]
+cite = [" ".join(p.split()) for p in re.split(r"\n\s*\n", text) if re.search(r"ref\*?\{[^}]*\b%s\b" % re.escape(label), p)]
+print("\nPARAGRAPHS THAT CITE IT\n" + "\n\n".join(cite or ["(none)"]))

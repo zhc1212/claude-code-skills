@@ -117,9 +117,10 @@ For each selected finding, fill one row:
     deliberate recolour, a row moved on purpose (its whole multiset moves with its tick label) and
     the pairing a claim rests on. Artists the edit removes (a min–max segment, a per-seed copy) are
     listed by key as the authorised change.
-  - **Redraw of a diagram**: route to `figgenie:figgenie-paper-diagram` (ML and systems method
-    figures), `nature-figure`'s vector-schematic route (Nature family) or `/drawio-skill` (the user
-    wants draw.io); that skill's brief gate is the approval. The guard does not apply: Expected
+  - **Redraw of a diagram**: route to `paper-figure` (ML method and concept figures: brief, gallery,
+    three drafts around the finished protagonist; the user's choice among them is the approval), `figgenie:figgenie-paper-diagram`
+    (architecture of a computer system), `nature-figure`'s vector-schematic route (Nature family) or
+    `/drawio-skill` (the user wants draw.io); for these three the skill's brief gate is the approval. The guard does not apply: Expected
     categories holds the content inventory of the old figure, every component, edge, label and
     formula. Formulas use the paper's macros, checked with `notation-audit`. For a LaTeX PDF from
     FigGenie, run `export_pdf.py` on `fig.svg`: the font-embedded `fig.final.svg` exports Type 3.
@@ -219,7 +220,7 @@ Final audit: Recheck [/ 精益求精] report [path]; its own Blocking/Major/Mino
 | ID | Source edit | Guard | Before/after | Disposition |
 | hero-6-log-axis | make_figures.py:scaling, xlabel | TEXT only | crops a/b | RESOLVED |
 | seeds-A1-identity | plot_seeds.py:main, one marker per arm | DATA: `points --axis x --rows` equal (N points); removed `<keys>` (min–max) | crops a/b | RESOLVED |
-| overview-A5-slide | redrawn with figgenie; fig1.pdf | content inventory: N/N present | crops a/b | RESOLVED |
+| overview-A5-slide | redrawn with paper-figure; fig1.pdf | content inventory: N/N present | crops a/b | RESOLVED |
 
 ## Not repaired
 - [ID]: BLOCKED / not selected / question for the user, and why

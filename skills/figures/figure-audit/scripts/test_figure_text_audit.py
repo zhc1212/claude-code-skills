@@ -125,6 +125,44 @@ def test_basic(root):
     close(report["document"]["body_size"], 10.0, 0.1)
 
 
+def test_appendix_numbers(root):
+    pdf = root / "appendix.pdf"
+    with fitz.open() as doc, fitz.open(root / "figA.pdf") as src:
+        page = doc.new_page()
+        page.show_pdf_page(fitz.Rect(40, 50, 360, 210), src, 0)
+        page.insert_text((40, 225), "Figure A1. Details.")
+        page = doc.new_page()
+        for i, tag in enumerate(("A10", "S2", "A2", "3")):
+            page.insert_text((40, 60 + 20*i), f"Fig. {tag}. Text only.")
+        doc.save(pdf)
+    report = audit(pdf)
+    assert report["figures"][0]["caption"] == "Figure A1"
+    assert report["document"]["captions_without_graphics"] == [
+        "Figure 3", "Figure A2", "Figure A10", "Figure S2"]
+
+
+def test_stack_boundaries(root):
+    pdf = root / "stack.pdf"
+    with fitz.open() as doc, fitz.open(root / "figA.pdf") as src:
+        for n in (1, 2, 3):
+            page = doc.new_page()
+            for i in range(4):
+                page.show_pdf_page(fitz.Rect(40, 40 + 110*i, 200, 120 + 110*i), src, 0)
+            if n == 2:
+                page.insert_text((40, 358), "This sentence separates an earlier illustration from the figure.")
+            if n == 3:
+                page.insert_text((40, 136), "Figure 4. Another graphic.")
+            page.insert_text((40, 470), f"Figure S{n}. Stack.")
+        doc.save(pdf)
+    by = {f["caption"]: f for f in audit(pdf)["figures"]}
+    stack = by["Figure S1"]
+    assert len(stack["panels"]) == 4, stack
+    assert sum(bool(p.get("inferred")) for p in stack["panels"]) == 3
+    assert any("REVIEW NEEDED" in note for note in stack["notes"])
+    for key in ("Figure S2", "Figure S3"):
+        assert len(by[key]["panels"]) == 1, by[key]
+
+
 def test_attribution(root):
     pdf = compile_tex(root, "paper_b", PAPER_B)
     doc = fitz.open(pdf)
@@ -170,4 +208,6 @@ if __name__ == "__main__":
         make_figures(root)
         test_basic(root)
         test_attribution(root)
+        test_appendix_numbers(root)
+        test_stack_boundaries(root)
     print("PASS")

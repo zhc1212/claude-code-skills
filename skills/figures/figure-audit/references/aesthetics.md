@@ -8,15 +8,14 @@ other.
 ## Evidence tags and severity caps
 
 Tag every Check 15–16 finding with its basis. Severity follows the consequence bases in SKILL.md
-(Major: the reader misreads or works noticeably harder, or the figure reads as generated beside
-designed top-venue figures; Minor: polish). The tag caps how far a finding may go.
+(Major requires impaired reading at print size. Minor covers polish). Use the stricter of the tag and principle caps.
 
 | Tag | Basis | Cap |
 |---|---|---|
 | `[measured]` | A number from `scripts/figure_text_audit.py`, `pdffonts`, or a geometry auditor; say which figure grouping it measured | Major |
 | `[evidence: source]` | An empirical perception study (Cleveland–McGill, Franconeri, Correll, Crameri) | Major |
 | `[guideline: source]` | Expert design guidance (Wong, Wilke, Rougier, Tufte) observed in the render | Major |
-| `[exemplar: paper:Fn]` | A bar convention (B) or generated-look signal (G) in `top-venue.md`, observed in the render and contrasted with a bar figure that shows the alternative (`paper:Fn`, a FigGenie exemplar id) or a corpus statistic | Major |
+| `[exemplar: paper:Fn]` | A bar convention (B) or generated-look signal (G) in `top-venue.md`, observed in the render and contrasted with a bar figure that shows the alternative (`paper:Fn`, a FigGenie exemplar id) with a concrete effect on the task | Major |
 | `[taste]` | A judgement a competent designer could reasonably decline | Minor |
 
 Venue requirements belong to Check 10, and suspected misrepresentation to Check 14 (substantiate
@@ -35,7 +34,7 @@ the rest against a cited principle or a named exemplar convention, and mark what
 
 ## Viewing protocol
 
-Judge figures the way a reviewer meets them.
+Before these checks, preserve a first reading of the isolated figure at placed scale. Note any prior exposure. Use the page to test that reading against the claim.
 
 1. **In context**: render the page holding the figure (`pdftoppm -cropbox -r 150 -f P -l P -png
    main.pdf /tmp/pg`) and judge the figure against the body text and caption beside it.
@@ -61,6 +60,12 @@ the key comparison, an effect, an uncertainty, a limitation) are the most salien
   `[guideline]`, up to Major.
 
 ### A2. Encode the key comparison legibly
+
+On a decision plot, trace the highlighted difference to its two operands. Test whether the caption asks
+about that pair or a different one. Compare the nearest miss, the control and the margin to a benchmark
+where applicable. A correct secondary statistic can steal attention from the intended comparison.
+If the paper leaves the reference open, name the ambiguity and suggest a lower-cost way to scan both.
+Do not classify a legitimate alternative reading as a numerical error.
 The comparison the claim rests on should read quickly at print size. Position on a common,
 aligned scale reads most precisely; adjacent items on a shared axis compare fastest; a plotted
 difference (gain, delta, paired change) spares the reader a subtraction. These are preferences
