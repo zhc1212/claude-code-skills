@@ -98,12 +98,12 @@ Structure part:
 3a. Structure:  point: "TideSched assigns machines to every job in one pass" at S1, behind two conditions;
                 S1: MAJOR (F1): opens on conditions, and S2–S4 follow the clock instead of serving a claim;
                 organization of S2 onward: progressive (steps of a procedure);
-                overview ¶: §3.1 → no sentence of its own, only the tail of S2; §3.2 → S2; §3.3 → S3;
-                §3.4 → S4; MAJOR (F2): §3.1 is missing and is cited after §3.2;
+                overview ¶: §3.1 → the tail of S2, which does not say what it does; §3.2 → S2; §3.3 → S3;
+                §3.4 → S4; MAJOR (F2): the job of §3.1 is missing, and it is cited after §3.2;
                 last sentence: advances
 ```
 
-Revised ¶, one claim and then one sentence per subsection in order:
+Revised ¶, one claim and then the subsections in order:
 > "To serve every job within one cluster, TideSched learns all machine counts together in
 > one pass. The jobs share one capacity C, the machines left after the reserve (§3.1). An
 > auction turns learned bids into machine counts that meet this capacity at each step

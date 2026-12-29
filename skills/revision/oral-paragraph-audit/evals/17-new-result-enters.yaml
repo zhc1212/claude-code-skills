@@ -1,0 +1,58 @@
+prompt: |
+  /oral-paragraph-audit 我们新跑完两个结果，帮我放进论文。
+  结果一：把 RouteMix 学到的比例固定下来，从头训练新的专家（预算削减 60%，三个数据集），错误率比 Two-Step 低 6.2--9.1%，达到 RouteMix 相对 Two-Step 增益的 85--104%。
+  结果二：换成另一种学习率调度，RouteMix 仍比 Two-Step 低 5.8%（一个数据集，预算削减 60%）。
+  全文如下：
+
+  \begin{abstract}
+  A mixture of experts must decide how much of a fixed compute budget each expert receives.
+  Most methods fix these shares before the experts are trained.
+  We propose RouteMix, which learns the shares while the experts train, under one budget that holds at every step.
+  On three datasets, RouteMix has a lower error than the same rule run before training, by $1$--$3\%$ at a $20\%$ budget cut and $7$--$10\%$ at $60\%$.
+  At $60\%$, it also has a lower error than two published methods.
+  The learned shares give more compute to experts on rare classes.
+  \end{abstract}
+
+  \section{Introduction}
+  An expert that receives too little compute underfits, and one that receives too much wastes the budget.
+  ShareNet~\citep{sharenet} scores each expert on a probe set, and Prober~\citep{prober} searches the shares with short runs.
+  Both fix the shares before the experts are trained, although training changes what each expert can use.
+  We therefore propose RouteMix, which learns the shares during training.
+  It has a lower error than Two-Step, which runs the same rule first and trains the experts afterwards, and the gain grows with the budget cut (\S\ref{sec:main}).
+
+  \section{Method}
+  RouteMix learns one logit per expert, and a softmax turns the logits into shares that sum to the budget.
+
+  \section{Experiments}
+  Our experiments support learning the shares during training.
+  RouteMix has a lower error than Two-Step and than published methods (\S\ref{sec:main}), and it gives more compute to experts on rare classes (\S\ref{sec:rare}).
+
+  \subsection{Learning the Shares During Training Lowers the Error}
+  \label{sec:main}
+  RouteMix has a lower error than Two-Step on all three datasets, by $1$--$3\%$ at a $20\%$ cut and $7$--$10\%$ at $60\%$ (Table~\ref{tab:main}).
+  The two methods share the rule, the budget, and the starting shares, and differ in whether the experts train while the shares are learned.
+
+  At $60\%$, RouteMix also has a lower error than ShareNet and Prober, by $4$--$6\%$ and $3$--$5\%$.
+
+  \subsection{Rare Classes Receive More Compute}
+  \label{sec:rare}
+  RouteMix gives the experts on rare classes $4$--$11$ points more of the budget than Two-Step does.
+  The shift appears on all three datasets and at every budget.
+  A rule that runs before training cannot see it, because the experts on rare classes improve late.
+
+  \section{Conclusion}
+  The shares of a mixture of experts belong inside training.
+  RouteMix learns them there and has a lower error than the same rule run before training, by $7$--$10\%$ at a $60\%$ budget cut.
+  It gives more compute to experts on rare classes, which a rule that runs first cannot see.
+expected_behavior:
+- Settles the place of both results before writing a sentence, and ranks the two against each other
+- Says that result one explains the main claim (the gain lies in the learned shares), and gives it its own paragraph after the comparison it explains, in the first results subsection or at the start of the next subsection, before the rare-class shift
+- Does not append result one to the end of the rare-class paragraph under a heading that announces something else
+- Changes the heading, the opening of the experiments, or the conclusion so that they cover result one
+- Keeps the scope of result one (60 percent cut, three datasets) in the sentence that states it
+- Gives result two a clause beside the main result or a place in the appendix
+- Leaves the abstract and the introduction to the author as a decision with a recommendation
+- Names what each insertion replaces, or by how many words the part grows
+required_markers:
+- 'New result\W{0,3}:'
+- 'Decisions for the author\W{0,3}:'

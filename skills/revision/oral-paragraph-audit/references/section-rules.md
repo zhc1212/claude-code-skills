@@ -61,7 +61,8 @@ for the real one as `[fill: …]`.
 ## Method
 
 - Opening ¶: the problem the method solves, its input and output, and its parts in the
-  order of the subsections (Check 3a, Overview ¶), with a pointer to the overview figure
+  order of the subsections (Check 3a, Overview ¶), with a pointer to the overview figure. The gap
+  that the introduction argued returns as one clause
 - Formulation ¶: the objective, what is optimized, what stays fixed, and the constraint, in
   symbols that later lines use
 - Component ¶: the need first (the problem this part solves, or the side effect of the part
@@ -74,10 +75,10 @@ for the real one as `[fill: …]`.
 
 ## Experiments
 
-Claim-first, not number-first. The parts that carry the abstract's claims come first, in its
-order; then analysis, comparisons that carry no main claim, ablations, and cost.
+Claim-first, not number-first. After the setup, the parts that carry the abstract's claims come
+first, in its order; then analysis, comparisons that carry no main claim, ablations, and cost.
 
-- Opening ¶: the one claim the experiments support, then one short sentence per part
+- Opening ¶: the one claim the experiments support, then the parts (Check 3a, Overview ¶)
 - Setup ¶: what a reader needs to read the main table: data, metrics, what every method shares,
   and how the methods differ. Factual by design, so S1 needs no claim (Check 3a). The settings
   of one baseline, software versions, and tolerances go to the appendix
@@ -114,7 +115,8 @@ Unmarked speculation after a results table is a major source of reader distrust.
 
 ## Conclusion
 
-Short. Contribution → evidence → finding → punchline.
+At most as long as the abstract, unless the venue keeps the abstract very short. Contribution → evidence → finding → punchline, with the result
+that explains the main claim; a sentence that only repeats the abstract makes room for it.
 No problem restatement at S1. Lead with the insight, not the method name. No result or claim
 that the body does not have, and none stated wider than there.
 

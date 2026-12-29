@@ -1,6 +1,6 @@
 ---
 name: oral-paragraph-audit
-description: "Audits or rewrites one to several paragraphs of an ML/NLP paper draft against the top-venue ('oral') prose bar: sentence clarity, transitions, paragraph structure, consistency with the rest of the paper, and claim–evidence boundaries. Use when the user asks to check a paper paragraph or whether it reads well or flows (检查一下这段, 帮我看看这段写的怎么样, 一句一句看, 衔接顺不顺, audit or review this paragraph), or to rewrite one (帮我改段落, 改一下这段). Not for grammar-only proofreading, translation, whole-paper outlining, full-section drafting, abstract/intro structure (abstract-intro-audit), or a whole-paper defensive-writing sweep (defensive-writing-sweep)."
+description: "Audits or rewrites one to several paragraphs of an ML/NLP paper draft against the top-venue ('oral') prose bar: sentence clarity, transitions, paragraph structure, consistency with the rest of the paper, and claim–evidence boundaries. Use when the user asks to check a paper paragraph or whether it reads well or flows (检查一下这段, 帮我看看这段写的怎么样, 一句一句看, 衔接顺不顺, audit or review this paragraph), or to rewrite one (帮我改段落, 改一下这段); to check the whole body of a written paper for repetition, order and buried results (正文整体看一下, 重复); or to place a new result in a written paper. Not for grammar-only proofreading, translation, whole-paper outlining, full-section drafting, abstract/intro structure (abstract-intro-audit), or a whole-paper defensive-writing sweep (defensive-writing-sweep)."
 ---
 
 # Oral-Level Paragraph Audit
@@ -29,13 +29,18 @@ reason that comes last. Before the first ¶ audit in a section, even when the re
 names one ¶, and after the section's last ¶ is revised, run `references/section-pass.md`
 on the whole section. Skip it only when nothing but the ¶ was supplied.
 
-**Standard check**: every request gets the same full check, whatever its wording:
+**Paper pass**: a section audit cannot see that another section already makes the point. Run
+`references/paper-pass.md` when the request covers more than one section, and before a new
+result enters a written paper, whichever skill writes the text. A request about the body as a
+whole gets the Paper pass and the Section passes; ¶ audits follow for the ¶s the author picks.
+
+**Standard check**: every request for a ¶ gets the same full check, whatever its wording:
 the structure of the ¶ first, then one block per sentence, then all nine check
 lines, and the same check again on the revised ¶. Every check shows its work. A
 pass names what was assessed ("Claims: no strong claim detected; assessed S1–S3.
 OK"); a bare "OK" is a failed audit. A check that does not apply says "skipped"
-and why. Skipped is valid, silence is not. The one shorter output is a quick look
-the user asks for (Edge Cases, Light review), which runs the same check.
+and why. Skipped is valid, silence is not. A quick look (Edge
+Cases) shortens the report and runs the same check.
 
 ## Procedure
 
@@ -51,7 +56,13 @@ the user asks for (Edge Cases, Light review), which runs the same check.
    text and in sources you read; a fact the fix needs but the text lacks goes
    in as `[fill: what is needed]`. Keep what the text supplies: a `[fill]`
    stands only for a missing fact, never for content the text already has.
-4. Check every Revised text against its Original before output: no claim,
+4. For every result a Revised text states or rewords, compare with the source each part that
+   applies: quantity and unit, metric, baseline, denominator (a share *of what*), scope, and
+   aggregation (a mean of losses is not a ratio of mean perplexities). The digits can stay
+   right while the claim changes: "80% of the loss gain" is not "80% of the drop in
+   perplexity", and no script sees it. A part that no source you read gives stays open inside
+   the text as `[fill: …]`; a note after the text does not repair it.
+   Then check every Revised text against its Original before output: no claim,
    mechanism, cause, or scope that neither the paragraph nor a source you read
    gives; no boundary the claim does not need (Check 8, Boundaries); the same
    negations, except those in a deleted boundary or in a sentence moved to another ¶; each number, citation, and
@@ -66,7 +77,9 @@ the user asks for (Edge Cases, Light review), which runs the same check.
    nine checks again, 3a first, every sentence and its neighbours, unchanged ones
    included. Fix what this finds and repeat until nothing new appears. A rewrite
    brings defects of its own, length among them: a Revised ¶ longer than its Original
-   needs an F-line that names the missing fact the words carry. Done when: the output
+   needs an F-line that names the missing fact the words carry. Before a Revised text adds a
+   sentence, search the other sections for its point; when one argues it in full, a clause or a
+   pointer is enough, also when a reader asked for it here. Done when: the output
    carries the re-audit ledger of the revised ¶ (`references/audit-format.md`).
 5. Whenever you apply Revised texts to a file, in this turn or after the
    author approves them later, read the ¶ back from the file and recheck before
@@ -100,24 +113,26 @@ severity.
 - **Major**: weakens clarity, evidence, or flow but does not invalidate.
 - **Minor**: style or polish with low effect on how the paper is judged.
 
-**Severity test**: rate what leaving the text unchanged costs the reader, not
-the size of the fix. A Major must name what the reader would misread or fail
-to find; a one-word fix is Major when the word changes the claim or the
-computation.
+**Severity test**: rate what leaving the text unchanged costs the reader, not the size of
+the fix. A Major must name what the reader would misread or fail to find; when you cannot
+name it, the finding is Minor, whatever the table or a reference file says. A one-word fix
+is Major when the word changes the claim or the computation: a wrong scientific statement
+outranks a gap in the argument, that a structural fault, and that a matter of style.
 
 **Calibration**: do not invent defects to satisfy a check — an evidence-backed
 PASS is a successful audit result. A clean paragraph ends with `0 Blocking /
 0 Major` plus the evidence lines. A missing citation for a background technique
 is a finding only when the text claims novelty or priority (Check 8).
 
-**Defaults by check.** Rate each finding from its check's row. A case the
-table does not list, and a number-first opening the reader can map to a claim,
-are rated by the severity test.
+**Defaults by check.** The row of the check gives the default, and the severity test
+decides. A case the table does not list, and a number-first opening the reader can
+map to a claim, are rated by the test alone.
 
 | Check | Blocking | Major | Minor |
 |---|---|---|---|
 | Section role | a ¶ that does another section's job; a `\paragraph{}` heading naming a job the body does not do | | |
-| Section pass | | support or a part without a main claim that stands before the parts carrying the paper's claims, or outweighs them; a part that no claim uses; a central reason stated after the machinery it justifies, or nowhere; a point told three times; a display, theorem, or condition list the body never uses; a property claimed as the paper's own that another section attributes to prior work too | a point told twice |
+| Section pass | | support other than the setup, or a part without a main claim, that stands before the parts carrying the paper's claims; support that outweighs them; a part that no claim uses; a central reason stated after the machinery it justifies, or nowhere; a point told three times; a display, theorem, or condition list the body never uses; a property claimed as the paper's own that another section attributes to prior work too | a point told twice |
+| Paper pass | | a claim argued in full in two sections; a result that explains the main claim and that neither its heading nor the S1 of its ¶ names; a body order that differs from the abstract's; a part that answers two questions and whose heading names one | a line that repeats a claim in a place that does not need it; a part that answers two questions its heading names; such a result when its heading or S1 names it, and its place, the opening, or the conclusion falls short; a conclusion over the length in `references/section-rules.md` |
 | 1 Sentence | | a misreading that changes the claim or the computation; a hidden premise the paper later contradicts or a later ¶ relies on | other reorder, wording, referent, and hidden-premise findings |
 | 2 Transitions | | a connector masking a genuine gap; a baseline or metric that changes between result sentences without the text saying so | |
 | 3a Structure | | the ¶'s point in a later sentence than S1; an overview ¶ that leaves out a part or takes the parts in another order; a sentence with no relation to S1; two messages in one ¶; an empty final sentence | an S1 that states the point but under-scopes a later step |
@@ -135,7 +150,7 @@ are rated by the severity test.
 | Case | Severity |
 |---|---|
 | A dropped "not", a wrong dimension, a number attached to the wrong model, setting, or aggregation (a range across settings readable as a range across seeds) | Major or Blocking, though the fix is one word |
-| "reducing the error from A to B" where A and B are different objectives | Minor (Check 9) |
+| "reducing the error from A to B" where A and B are different objectives | Major: it claims a drop that nobody measured (Check 9) |
 | A claim unscoped in S1 that later sentences of the ¶ narrow | Minor |
 | A detail the ¶ lacks that another part of the paper may give (seed, split, harness) | Needs verification (Edge Cases), not a finding |
 | A clear, correct paragraph | 0 Blocking / 0 Major, with the evidence lines |
@@ -150,10 +165,10 @@ are rated by the severity test.
   have not read may give; once that part is read and lacks it, it is a finding.
 - **Light review**: if the user asks for a quick look ("快速看一下", "top issues
   only"), run all checks but present only the top 3 highest-severity findings.
-- **Long excerpts (>5 paragraphs)**: audit every paragraph, then run Check 5
-  once over the whole excerpt. Sample only when the user explicitly asks. If
-  output limits prevent completing every paragraph, say exactly which
-  paragraphs/checks remain unaudited — never silently sample.
+- **Long excerpts (>5 paragraphs)** whose ¶s are to be audited: audit every paragraph, then
+  run Check 5 once over the whole excerpt. Sample only when the user explicitly asks. If
+  output limits prevent completing every paragraph, say exactly which paragraphs/checks
+  remain unaudited — never silently sample.
 - **LaTeX-heavy input**: preserve all macros, `\cite{}`, `\ref{}`, `\label{}`,
   custom commands, and math environments in revised text. Rewrite only the
   prose within them.
@@ -173,20 +188,21 @@ Check 7's rules and the exceptions in Check 3a. Flag a ¶ that does another posi
 
 Within each sentence:
 - **Subject–verb gap**: report the largest gap between a main subject's head
-  noun and its verb, and flag every gap over seven words. For a coordinated
+  noun and its verb. A gap is a finding when the reader has to go back for the
+  subject, or takes a noun in the gap for it; test every gap over seven words. For a coordinated
   subject, count from the first conjunct's head noun; for a clause as subject
   ("What the cache saves is …"), from its first word.
 - **Stress position**: the sentence end carries its new information. Flag an
   end that holds old information, a bare citation tail, or a modifier attached
   to the wrong noun.
-- **"this"**: use it only as an adjective ("this bound").
-- **Wording**: the verb fits its object ("score weights *with* proxies" is a
-  stretch; "rank by a proxy computed on weights" is not); no content word
-  appears twice in one sentence ("differentiable gates make the loss
-  differentiable"); a quantity named in prose carries the right unit ("rank
-  shares that sum to the parameter budget" adds ranks to parameters — a wrong
-  dimension, rated by the Anchors); every phrase parses one way on first read
-  ("what training during warm-up gains" first reads as "warm-up gains").
+- **"this"**: with a noun ("this bound") whenever it could point to more than one thing.
+- **Wording**: the verb fits its object ("score weights *with* proxies" is a stretch; "rank
+  by a proxy computed on weights" is not); no content word appears twice in one sentence
+  ("differentiable gates make the loss differentiable"), unless it is a term that a synonym
+  would blur; a quantity named in prose carries the right unit ("rank shares that sum to the
+  parameter budget" adds ranks to parameters — a wrong dimension, rated by the Anchors);
+  every phrase parses one way on first read ("what training during warm-up gains" first
+  reads as "warm-up gains").
 - **Referents**: name the antecedent of each anaphor ("it", "them", "both",
   "there", "the same setting", "the methods above") and what "also" or "too"
   adds to. It binds to the candidate a first-time reader would pick: usually the
@@ -246,9 +262,11 @@ supports it.
   excuses S1: a chain, a list, or the steps of a procedure pass only when S1
   already states the point they reach.
 - **Overview ¶ (总启段)** — a ¶ that opens a section or subsection with parts.
-  S1 is the one claim of the whole section. After it comes one sentence per
-  part, in the order of the parts, each saying how that part serves the claim.
-  Write the map (§2.1 → S2, §2.2 → S3, …). A part without its own sentence, a
+  S1 is the one claim of the whole section. After it come the parts in their order,
+  each with what it does for the claim, normally one sentence per part. Two parts may
+  share a sentence when it says what each does and how one feeds the other ("a map
+  turns logits into ranks (§2.2), and gates at these ranks carry the gradient (§2.3)").
+  Write the map (§2.1 → S2, §2.2 → S3, …). A part whose job the reader cannot find, a
   different order, or a sentence without a part is a finding.
 - **Step B** — Label each S(i>1) by its relation to S1, using Check 2's nine
   labels. Flag a sentence that has no relation to S1.
@@ -317,8 +335,9 @@ sentence that belongs at another position (`references/section-rules.md`).
 When other sections are supplied or the paragraph came from a file, also flag
 a sentence or argument that another section already states: name both
 locations and keep the copy where the claim does its work. An Introduction
-preview, a contribution or findings list, a Limitations item, or a Conclusion
-that restates the argument in a sentence is not a repeat.
+preview, a contribution or findings list, a Limitations item, a Conclusion that restates
+the argument in a sentence, the credit beside a shared property, and a line the
+argument breaks without are not repeats (`references/paper-pass.md`, question 1).
 
 ### 6. De-AI Pass (delegated)
 
@@ -425,8 +444,9 @@ Skip for non-technical sections.
 
 ## Output Format
 
-Every audit gets one format; the report on applying approved edits is the one
-exception (Procedure step 5). Read `references/audit-format.md` and emit its
+Every audit gets one format, with three exceptions: a quick look the user asks for (Edge
+Cases, Light review), a request about the body as a whole, and the report on applying
+approved edits (Procedure step 5). Read `references/audit-format.md` and emit its
 template, every labelled line included: decisions, structure, one block per
 sentence, the nine check lines, the revised ¶ with its re-audit ledger, the
 F-lines, and the summary. Write the content in the user's language and keep the
@@ -436,8 +456,9 @@ comes right after the decisions, and its re-audit ledger stays after the check l
 
 The output opens with `Decisions for the author:`, a numbered list of what only
 the author can settle or supply, each with your recommendation, or `none`. A
-result added or dropped, a claim widened or narrowed, a missing fact, and
-anything still open from earlier turns on this text go here, the most
+result added or dropped, a claim widened or narrowed, a missing fact, a defect you
+found and would leave in the text (with the reason), and anything still open from
+earlier turns on this text go here, the most
 consequential first; wording fixes stay in the F-lines, and a Needs-verification
 item stays in its check line unless a Revised text or the ¶'s main claim depends on it.
 
@@ -465,12 +486,14 @@ supplied text does not, so the author can verify it.
 - **Full-paper sweep**: if multiple paragraphs have Blocking issues, suggest
   `/paper-presubmit-audit` for a holistic pass.
 
-Do not auto-invoke other skills. Present findings, let the user decide.
+Beyond the two skills that Checks 6 and 9 load, do not auto-invoke others. Present findings,
+let the user decide.
 
 ## Reference Files
 
 - `references/audit-format.md` — the output template, the sentence block, the re-audit ledger, and the label rules
 - `references/section-pass.md` — the check of a whole section (need, space and order, argument, repeats), its script `scripts/section_table.py`, and the brief for a fresh reader
+- `references/paper-pass.md` — the check of the whole body (one home per claim, order, buried results, conclusion) and the placing of a new result
 - `references/writing-philosophy.md` — the eleven principles behind the checks, with academic sources
 - `references/section-rules.md` — what each position in a paper asks of a ¶, from the abstract to the captions
 - `references/examples.md` — good vs bad audit examples with severity labels

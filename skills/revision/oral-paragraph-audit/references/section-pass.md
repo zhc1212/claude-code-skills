@@ -26,12 +26,12 @@ rests on. "None" is a valid answer when the lines show it.
    section that a body sentence cites, or goes.
 2. **Space and order.** Do the shares and the order follow the main claims? The parts
    that carry the paper's own claims come first, in the order in which the abstract makes
-   them. It is a finding when a part without a main claim stands before them. Then write two sums:
+   them. It is a finding when a part without a main claim, other than the setup, stands before them. Then write two sums:
    the words of the parts that carry a claim, and the words of the setup plus the parts with "none".
    It is a finding of its own when the second is larger. Take the lengths as they stand:
    a cut proposed for another reason does not settle it. Name what is shortened and what moves
-   where. In a paper whose main claim is that it beats other methods, that comparison
-   carries the claim.
+   where. A comparison with other methods that the abstract states carries a claim and keeps
+   its place in the abstract's order.
 3. **Argument.** Which sentence gives the section's central reason, the one that
    makes the work worth doing this way? It stands before the machinery it justifies,
    with its evidence or a pointer to it. A reason that arrives in the last ¶, or one
@@ -41,7 +41,9 @@ rests on. "None" is a valid answer when the lines show it.
    its margin or its reach.
 4. **Repeats.** Which point does the reader meet more than once? A ¶ that announces a
    theorem, the theorem, and a ¶ that says what each part is for are three tellings
-   of one content. Keep one.
+   of one content. Keep one. Then search the other sections for this section's central reason and
+   its main claims: an argument that another section makes in full is a finding here too, and
+   `paper-pass.md`, question 1, says which copy is the home.
 5. **Load.** Which block would a busy reviewer skip? A display, theorem, or list of
    conditions stays in the body when a later body line uses it. When the body needs
    only its consequence, state the consequence in a sentence and move the block, with
@@ -50,9 +52,9 @@ rests on. "None" is a valid answer when the lines show it.
    Related Work, the introduction, or a comparison table say share it? The section
    cites them and names the difference in the same place.
 
-A finding here gets an F-number like any other, with `Section pass` as its check. It
-comes first under `Decisions for the author:`, since it moves or deletes the sentences
-the ¶ audits would polish; the audits of the ¶s the request names still follow in full.
+A finding here gets an F-number like any other, with `Section pass` as its check. Of
+two findings with the same cost it comes first under `Decisions for the author:`, since it
+moves or deletes the sentences the ¶ audits would polish; the audits of the ¶s the request names still follow in full.
 
 ## Fresh reader
 

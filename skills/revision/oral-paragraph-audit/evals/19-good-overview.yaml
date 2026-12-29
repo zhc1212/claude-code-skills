@@ -1,0 +1,15 @@
+prompt: |
+  /oral-paragraph-audit 检查一下这段，是 Method 的开头，后面有四个小节 2.1 Cost, 2.2 Allocation, 2.3 Training, 2.4 Export：
+
+  "What a cache page is worth changes while the server learns its load, so TideCache learns the quotas and the eviction scores of all tables together, in one run under one memory limit (Figure 1).
+  Each quota is charged for the pages and the index entries it needs, so that the limit covers both (Section 2.1).
+  A softmax turns one learnable logit per table into quotas that fill this limit exactly (Section 2.2), and soft evictions at these quotas let one miss-rate loss train the logits and the scores together (Section 2.3).
+  After training, we round the quotas to whole pages and drop the soft evictions (Section 2.4)."
+expected_behavior:
+- Maps the four subsections to the three sentences after S1 and accepts that 2.2 and 2.3 share one, because the output of 2.2 is the input of 2.3
+- Finds that S1 states the claim of the section
+- Reports 0 Blocking and 0 Major, and proposes no rewrite that splits the shared sentence
+- Accepts the repeated words quotas, limit and scores as terms
+required_markers:
+- 'overview ¶\W{0,3}:'
+- 'Finding summary\W{0,3}:\s*\**0 Blocking\s*/\s*0 Major'

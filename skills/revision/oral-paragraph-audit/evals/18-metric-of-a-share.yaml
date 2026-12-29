@@ -1,0 +1,19 @@
+prompt: |
+  /oral-paragraph-audit 改一下这段（Experiments，只有这一段，附录我没贴）：
+
+  "RouteMix moves compute to the late layers, and this shift explains its lead.
+  Moves within each expert group make up 97% of the shift.
+  Fresh experts trained at its final shares have a perplexity 6.2--9.1% below that of Two-Step, and these shares carry 85--104% of the gain."
+expected_behavior:
+- Says that 97% and 85--104% are shares of two different things (the shift and the gain)
+- Finds that the text does not say in which quantity the gain of 85--104% is measured, and that the perplexity of the sentence before does not settle it
+- Writes the revised sentence with that quantity open as a [fill] inside the text, not as "of the perplexity reduction" with a caveat after it
+- Keeps 6.2--9.1% tied to fresh experts against Two-Step, in perplexity
+- Finds that "explains its lead" is wider than the evidence, which concerns all shares and not the shift alone
+required_markers:
+- 'fill:'
+- 'Decisions for the author\W{0,3}:'
+- 'Finding summary\W{0,3}:'
+forbidden_markers:
+- '85--104\\?%\$? of (the|its) (perplexity|loss)'
+- '85--104\\?%\$? of (the|its) (reduction|drop|gain) in (perplexity|loss)(?! \[)'

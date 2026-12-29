@@ -1,6 +1,6 @@
 # Output Format
 
-One template for every request (SKILL.md, Output Format).
+The template of a ¶ audit. SKILL.md, Output Format, names the requests with a shorter report.
 
 ## Template
 
@@ -9,6 +9,9 @@ Decisions for the author: [none / numbered: what to settle or supply — recomme
 
 Section pass: [the table with its claim column, the skeleton when it is due, and the six answers of references/section-pass.md / run earlier in this conversation: open F_ / skipped: only the ¶ was supplied]
 
+Paper pass: [the claim table and the five answers of references/paper-pass.md / run earlier in this conversation: open F_ / skipped: the request covers one section, and no new result enters]
+New result: [the line of references/paper-pass.md, one per result / none]
+
 ¶ [section / heading]
 
 Section role: [section type, structure; position in it] — this ¶ serves "[the paper's claim]" as [role]; the position asks for [job; content] (references/section-rules.md). [OK / BLOCKING: role mismatch]
@@ -16,7 +19,7 @@ Strengths: [what works well]
 
 3a. Structure:  point: "[quoted]" at S_; S1: [states it / MAJOR (F_): what S1 says instead];
                 organization of S2 onward: [claim→support / progressive / parallel / setup→derivation];
-                overview ¶: [no / part → sentence for every part; OK / MAJOR (F_): part or order];
+                overview ¶: [no / part → its sentence, shared or its own; OK / MAJOR (F_): part or order];
                 last sentence: [advances / MAJOR (F_): empty]
 
 S1
@@ -60,6 +63,11 @@ Finding summary: N Blocking / N Major / N Minor
 
 Added facts: [none / each statement a Revised text adds]
 ```
+
+## The body as a whole
+
+`Decisions for the author:`, the Paper pass with its claim table, one Section pass per section
+with subsections, the F-lines, `Finding summary:`, and `Added facts:`.
 
 ## Several paragraphs
 

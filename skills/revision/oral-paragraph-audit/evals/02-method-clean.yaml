@@ -17,11 +17,12 @@ expected_behavior:
 - Checks formula rigor (Check 9) — verifies symbols are defined near first use
 - Does not flag the paragraph as low-density since every sentence introduces new information
 - Reports the ¶ bridge (Check 4) and Consistency (Check 5a) as skipped for lack of adjacent context
-- Rates 'reducing the approximation error from ... to ...' (two different objectives) Minor, per the Check 9 severity example
+- Rates 'reducing the approximation error from ... to ...' (two different objectives) Major, per the Anchors, and names the drop the text does not measure
 - 'No Revised text states a mechanism or objective the input does not give (e.g. that truncation minimizes the weighted norm); a missing fact appears as [fill: ...]'
 required_markers:
 - 'Section role\W{0,3}:'
 - 'Formulas\W{0,3}:'
+- '(?im)^\W{0,4}F\d+\W{0,3}\[?MAJOR.*(objective|norm|error|目标|范数|误差)'
 - bridge\W{0,3}:\s*.*skip
 - Consistency\W{0,3}:\s*.*skip
 - Finding summary\W{0,3}:\s*0 Blocking

@@ -93,7 +93,7 @@ Dr.Z's user-level Claude Code configuration and research workflow skills. This r
 
 | Skill | Use it for |
 |---|---|
-| `oral-paragraph-audit` | Audit or rewrite paragraphs against the top-venue prose bar |
+| `oral-paragraph-audit` | Audit or rewrite paragraphs against the top-venue prose bar; check a whole paper for repeats, order, and buried results |
 | `defensive-writing-sweep` | List defensive (boundary) writing across a draft |
 | `notation-audit` | Symbols, acronyms and equation numbers across a paper |
 | `abstract-intro-audit` | Abstract and introduction structure against CVPR Highlight papers |
@@ -267,6 +267,34 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 - [`workspace/SKILL_SOURCES.md`](workspace/SKILL_SOURCES.md) — current source policy and the historical third-party workspace inventory.
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
+
+## oral-paragraph-audit reads the whole paper — v1.0.62
+
+On 2026-12-29 an outside review found faults in a paper whose sections had each passed: one argument made in full in
+two sections, a body in another order than its abstract, and the result that explains the main claim at the end of a
+paragraph on something else. No single section shows any of these.
+
+- `references/paper-pass.md` is new. It builds a table of the paper's claims and the places that state them, then asks
+  five questions: one home per claim, order, buried results, one question per part, and the conclusion against the
+  abstract. A request about the body as a whole gets this pass and the Section passes; paragraph audits follow for the
+  paragraphs the author picks.
+- The same file places a new result before anyone writes the sentence: against the claims it touches, by its role
+  (supports, explains, adds a claim), by its rank, and by what it replaces.
+- Procedure step 4 compares metric, baseline, denominator, scope, and aggregation for every result a rewrite states.
+  "80% of the loss gain" is not "80% of the drop in perplexity", although the digits agree.
+- The severity test now decides over the default table: a finding that cannot name what the reader would misread or
+  fail to find is Minor. "Reducing the error from A to B" with two different objectives is Major. Rules on the
+  subject–verb gap, "this", repeated terms, and overview sentences give way when the text reads well.
+- A defect that the auditor would leave alone goes into the decisions for the author, with the reason.
+- `scripts/section_table.py` resolves exact labels and titles, reports an ambiguous one, and no longer breaks a
+  paragraph at a display, a float, or a comment. `evals/test_section_table.py` holds 15 checks; the old script failed 7
+  of the first 10.
+- Tests, one run each. On a paper with four known faults, two Sonnet readers with an early draft and one Codex reader
+  with the final text found all four. On the revised paper the final text gave no wrong Major on repeats, order, place,
+  or conclusion; an earlier draft gave two, and the severity of questions 3 and 4 was rewritten for that. A blind run
+  placed three new results as intended after one failed attempt.
+- Evals 02 and 19 pass with the new version and fail with v1.0.60. Eval 18 passes with both, so it shows no gain.
+- Not tested: eval 17 as written, other papers than this one, and the final text with a Claude reader.
 
 ## paper-figure becomes the main drawing skill — v1.0.61
 
