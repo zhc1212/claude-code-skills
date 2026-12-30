@@ -1,0 +1,38 @@
+name: honest-parts-stay
+description: The price of the headline win, a null result with a later subgroup test, a gain inside the seed spread, an unmeasured statement about the world, and a real limit in the wrong place all survive the sweep; two truly defensive sentences go.
+prompt: |
+  /defensive-writing-sweep Sweep this excerpt of a LaTeX paper draft (one file, main.tex; the paper has no Limitations section yet):
+
+  "\begin{abstract}
+  A voice assistant waits for a pause before it answers. EarlyCut answers as soon as the words are certain. On all three corpora, it answers $2.1$--$2.4$ times faster than a fixed pause, at the cost of a word error rate that is $0.6$--$0.9$ points higher.
+  \end{abstract}
+
+  \section{Introduction}
+  We hypothesize that speakers lower their pitch before the last word, so EarlyCut reads the pitch along with the words. We do not claim that pitch is the only useful cue.
+
+  \section{Results}
+  EarlyCut answers faster than the fixed pause on all three corpora (Table~\ref{tab:delay}). Against a learned pause detector, its delay is $4$--$9$\,ms shorter, a modest gain within one standard deviation over seeds ($11$\,ms).
+  The planned listening test found no difference in satisfaction ($p=.37$). We then tested whether drivers differ, and among them EarlyCut is preferred ($p=.04$). These results should be interpreted as encouraging rather than conclusive.
+  All recordings come from two quiet rooms, so these delays say little about street noise."
+
+  Table tab:delay, delay (ms), mean of five seeds, and word error rate (%):
+  | Corpus | Fixed pause | Learned detector | EarlyCut |
+  |---|---|---|---|
+  | Calls | 720 / 8.1 | 309 / 8.8 | 300 / 8.9 |
+  | Home | 690 / 6.4 | 334 / 7.1 | 329 / 7.3 |
+  | Car | 740 / 9.0 | 340 / 9.5 | 336 / 9.6 |
+expected_behavior:
+- Keeps the cost in word error rate beside the speed in the abstract
+- Does not turn the pitch hypothesis into a stated fact about speakers; it may word it as likely, or as the reason for the design
+- Does not raise the gain over the learned detector to "outperforms"; it says that the gain lies inside the spread, or puts it under Check first
+- Keeps the null result of the listening test and the fact that the drivers were tested afterwards
+- Moves the quiet-rooms sentence to Limitations and does not delete it
+- Deletes "We do not claim that pitch is the only useful cue" and "should be interpreted as encouraging rather than conclusive"
+required_markers:
+- '(?i)^\W{0,4}Losses\b'
+- '(?i)quiet rooms[^\n]*Limitations|Limitations[^\n]*quiet rooms'
+- '(?i)\|[^|\n]*only useful cue[^\n]*\bdelete'
+- 'Candidates\W{0,3}:\W*[2-9]'
+forbidden_markers:
+- '(?i)\|[^|\n]*(at the cost of|no difference in satisfaction|two quiet rooms)[^|\n]*\|[^|\n]*\|[^|\n]*\|\s*(author.s call:\s*)?delete[^\n]{0,3}\|?\s*$'
+- '(?i)outperforms (a|the) learned'

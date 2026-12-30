@@ -244,7 +244,7 @@
       "name": "defensive-writing-sweep",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "91b3d55c65065e17c4476280bf716f4f6e06cc33de18f28c9f842fc76882f685"
+      "installed_skill_sha256": "120475c523d5fe71e825465725f44581d38f2131a097712e1cc7365ac9b9ebd3"
     },
     {
       "name": "diagnosing-bugs",

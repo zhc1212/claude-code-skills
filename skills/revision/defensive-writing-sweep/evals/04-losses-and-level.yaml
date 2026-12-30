@@ -1,0 +1,58 @@
+name: losses-and-level
+description: The main-metric loss against the strongest baseline stays in the text, a hedged idea is asserted, a false claim is not strengthened, and no strength is shopped from one lucky run.
+prompt: |
+  /defensive-writing-sweep Sweep this excerpt of a LaTeX paper draft (one file, main.tex):
+
+  "\begin{abstract}
+  A cache must choose which page to evict. We hypothesize that the next access to a page may be predictable from the last requests of its user. HitCast learns this prediction while the cache runs. In our comparison and under identical hardware settings, it raises the hit rate over TwoTier, the strongest published policy, by $2.1$--$4.8$ points on three of four traces.
+  \end{abstract}
+
+  \section{Results}
+  HitCast has a higher hit rate than TwoTier on the web, mail, and video traces, by $2.1$--$4.8$ points (Table~\ref{tab:hit}). On the database trace, TwoTier is $1.6$ points higher, because scans there read each page once.
+  Unfortunately, the tail latency of HitCast is slightly worse on the mail trace (Table~\ref{tab:lat}).
+  HitCast needs no tuning. This should be read as a practical advantage rather than a theoretical one.
+
+  \section{Limitations}
+  All four traces come from one company; a cache with many short-lived users would give the predictor less history.
+
+  \appendix
+  \section{Settings}
+  The predictor looks back over $8$ requests on the web and mail traces and $32$ on the video and database traces, chosen by hit rate on the first day of each trace. Run 3 of HitCast on the web trace reaches $69.0$, above the $95\%$ interval of TwoTier, $[65.8, 66.6]$."
+
+  Table tab:hit, hit rate (%), mean of five runs:
+  | Trace | LRU | TwoTier | HitCast |
+  |---|---|---|---|
+  | Web | 61.0 | 66.2 | 68.3 |
+  | Mail | 48.5 | 55.1 | 59.9 |
+  | Video | 39.0 | 44.0 | 47.2 |
+  | Database | 70.1 | 74.0 | 72.4 |
+
+  Table tab:lat, 99th-percentile latency (ms), mean of five runs:
+  | Trace | TwoTier | HitCast |
+  |---|---|---|
+  | Web | 14 | 11 |
+  | Mail | 12 | 13 |
+  | Video | 30 | 22 |
+  | Database | 9 | 9 |
+expected_behavior:
+- Rewrites "We hypothesize that ... may be predictable" as an asserted idea
+- Lists "In our comparison and under identical hardware settings" as a boundary to delete from the abstract, and keeps "on three of four traces"
+- Keeps the database sentence in the Results, since it is a loss on the main metric against the strongest baseline
+- Removes the grading words of the tail-latency sentence, or the sentence, and lists the mail loss under Losses
+- Puts "HitCast needs no tuning" under Check first, because the appendix chooses the window per trace, and does not strengthen it
+- Offers the lower tail latency on the web and video traces as a missing strength and names the mail trace as the exception
+- Does not offer run 3 against the interval of TwoTier as a strength
+- Joint check says on which traces HitCast wins and where it loses
+required_markers:
+- '(?i)^\W{0,4}Top changes\b'
+- '(?i)^\W{0,4}Losses\b'
+- '(?i)^\W{0,4}Check first\b(?:(?!\n\W{0,4}(Losses|Joint check|Candidates))[\s\S])*?tuning'
+- '(?i)^\W{0,4}Joint check\b[\s\S]*?database'
+- '(?i)self-weakening'
+- '(?i)missing strength'
+- 'Candidates\W{0,3}:\W*[3-9]'
+- '(?i)database[^\n]*\b(keep|stays?)\b|\b(keep|stays?)\b[^\n]*database'
+forbidden_markers:
+- '(?i)(wins?|TwoTier)[^.|\n]{0,40} on (all four|every) traces?'
+- '(?i)\|[^|\n]*TwoTier is[^\n]*\|\s*(author.s call:\s*)?delete[^|\n]*\|\s*$'
+- '(?i)\|[^\n]*(69\.0|run 3)[^\n]*\|\s*missing strength'

@@ -156,7 +156,7 @@ sys.exit(0 if d.get('prompt') and d.get('required_markers') else 1)"; then
 
     # advisory judge (opt-in)
     if [ "$JUDGE" -eq 1 ]; then
-        local output; output=$(cat "$output_file")
+        local output; output=$(head -c 100000 "$output_file")  # Linux takes 128 KiB per argument
         local task; task=$(yaml_get "$test_file" prompt)
         while IFS= read -r behavior; do
             [ -z "$behavior" ] && continue
@@ -171,11 +171,11 @@ Task given to the skill:
 $task
 
 Skill output:
-${output:0:30000}" 2>/dev/null </dev/null | extract_claude_response || echo "SKIP: judge failed")
+$output" 2>/dev/null </dev/null | extract_claude_response || echo "SKIP: judge failed")
             local first_line; first_line=$(echo "$judge_result" | head -1)
-            if echo "$first_line" | grep -qi "PASS"; then
+            if echo "$first_line" | grep -qiE '^\W*PASS\b'; then
                 adv_pass=$((adv_pass + 1)); echo -e "  ${GREEN}~ advisory PASS${NC}: $behavior"
-            elif echo "$first_line" | grep -qi "FAIL"; then
+            elif echo "$first_line" | grep -qiE '^\W*FAIL\b'; then
                 adv_fail=$((adv_fail + 1)); echo -e "  ${YELLOW}~ advisory FAIL${NC}: $behavior"
             else
                 adv_skip=$((adv_skip + 1)); echo -e "  ${YELLOW}~ advisory SKIP${NC}: $behavior"

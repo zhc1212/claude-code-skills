@@ -268,6 +268,28 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## defensive-writing-sweep starts from the evidence — v1.0.68
+
+A paper is still a launch, and every candidate now starts from the cell or proof behind the claim it touches.
+
+- **Level**: a table gives the wording that each kind of evidence carries, so a claim below its evidence is a candidate like a
+  defensive one. An idea is asserted as the authors' position; a statement about the world that nobody measured is not.
+- **Losses**: where the method does not win on its main metric against its own control, the strongest baseline, or the closest
+  method, the results say so once. A loss in every setting on another metric gets a sentence, and the price of the headline win
+  stays beside it. Scattered losses need only the scope of the claim. The output lists each loss that a change takes out of the
+  prose, with the place that still shows it, and each sentence that the results owe.
+- **Kept on purpose**: comparisons that found no difference, and analyses marked as planned or as done afterwards. A real limit
+  that stands outside Limitations moves there.
+- **Check first** holds each claim that is wider than its evidence. The **joint check** reads the paper with all changes
+  applied, and again with the changes that the author picked. Earlier decisions of the author stand.
+- A strength is missing only when no sentence of the paper states it; the abstract and the conclusion choose what to carry.
+- `Verdicts` prints only the tables, figures, and appendix sections with a problem.
+- New cases 04 and 05. The judge of `run_tests.sh` no longer counts "FAIL: … passes …" as a pass or cuts long replies.
+
+Tested with Claude subagents that did not see the expected answers, one run each: cases 03 to 05 on the final text; 01, 02, and
+a full paper on earlier drafts. A fresh reader wrote an output that hid a main loss and still passed the markers of case 04;
+these markers are stricter now.
+
 ## oral-paragraph-audit reads a whole body, and its tests read by section — v1.0.67
 
 A third outside review and a second fresh reader looked at v1.0.66. The core writing rules stay as they were. The tests,

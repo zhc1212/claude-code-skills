@@ -1,147 +1,148 @@
 ---
 name: defensive-writing-sweep
-description: "Sweeps a whole paper draft, a section, or an appendix for defensive and self-weakening writing: boundaries written for an anticipated reviewer, words that downgrade the paper's own results, contests staged where the paper loses, strengths its tables support but the text never states, and tables, rows, figures, or appendix sections with no claim to support. Use when the user asks about 防御性写作, 边界性写作, 扬长避短, 发布会原则, self-weakening, or over-hedging across a paper or section. Returns a candidate list for the author and edits nothing; a single paragraph goes to oral-paragraph-audit."
+description: "Sweeps a whole paper draft, a section, or an appendix for defensive and self-weakening writing: boundaries written for an anticipated reviewer, claims and ideas worded below their evidence, contests staged where the paper loses, strengths its tables support but the text never states, and tables, rows, figures, or appendix sections with no claim to support. Use when the user asks about 防御性写作, 边界性写作, 扬长避短, 发布会原则, self-weakening, or over-hedging across a paper or section. Returns a ranked candidate list for the author and edits nothing; a single paragraph goes to oral-paragraph-audit."
 ---
 
 # Defensive-Writing Sweep
 
-A paper is a **launch**, not a work report: it is built around its strongest
-result, states each advantage outright, and gives each caveat once, in
-Limitations. Two rules find what breaks that.
+A paper is a **launch**, not a work report: the strongest result leads, each claim stands at the
+highest level its evidence carries, and each real limit is told once, in Limitations. Wording
+below that level misinforms the reader as much as wording above it, so every candidate starts
+from the evidence.
 
-**Boundaries** is Check 8 in `~/.claude/skills/oral-paragraph-audit/SKILL.md`;
-read it before the sweep. Its test, restated because every candidate needs it:
-delete the boundary. If the claim it qualifies stays true on the paper's
-evidence, the boundary is defensive. If that claim becomes false, the boundary
-belongs inside the claim as scope words, stated once. Principle 11 in
-`~/.claude/skills/oral-paragraph-audit/references/writing-philosophy.md` gives
-the reason.
+## Rules
 
-**Launch** kinds, each with the positive target for its rewrite:
+**Claim first.** Open the cell, figure, or proof behind the claim a candidate touches. When the
+claim is wider than its evidence, or the paper contradicts it, the claim is the problem: list it
+under `Check first`, and leave the doubts around it in place until the author settles it.
 
-- *self-weakening*: a word that grades the paper's own result downward:
-  "only 3%", "merely", "unfortunately", "still trails", "falls behind", "grows
-  slowly", "modest gain", "supplementary run", "we have not tried", 仅, 遗憾的是,
-  仍明显落后, 效果有限. Target: the fact with its numbers, or the goal difference
-  or trade-off behind it ("trained on QIT alone; on miniF2F it solves 111 of
-  244"). A word that restricts a set ("tuned on LLaMA-2-7B only") is a scope
-  word and falls under Boundaries.
-- *staged loss*: a comparison the paper's own test does not win, set up as a
-  contest in text, caption, bold, or a figure annotation (bracket, arrow, value
-  label). Target: the axis, comparator, or budget the paper wins, with the full
-  grid left in its table.
-- *under-claim*: a stronger numeric result the paper already reports elsewhere
-  (a table cell, an appendix, another section) that the body's claim leaves
-  out:
-  another baseline or budget whose interval excludes zero, a favourable ratio
-  of two reported numbers, a result above another run's interval. Target: the
-  sentence, built only from values and facts the paper states, each quoted
-  with its location. A strength that needs a fact the paper does not state,
-  or a cell you cannot read, goes in a note to the author below the tables.
-- *process*: narration of what was tried and in what order ("we asked
-  whether", "we then measure", "was stopped"). Target: the finding.
-- *me-too*: likening the paper's finding to prior work when the paper's own
-  evidence already carries it ("a contrast like the one X draws", "mirrors
-  X"). Target: delete.
-- *invited comparison*: a related-work sentence reporting another paper's
-  finding that invites a comparison this paper does not run. Target: keep the
-  citation, drop the finding.
-- *one-sided caveat*: a caveat that a protocol choice (a cap, budget, or
-  matching rule) favours the paper's method, when the paper's own numbers show
-  the same choice also favours the baselines. Target: both sides in one
-  sentence.
-- *closing doubt*: a conclusion sentence that introduces a weakness or a
-  missing experiment. Target: delete; Limitations owns it.
+**Boundary.** Delete the boundary in your head. When the claim stays true on the paper's evidence,
+the boundary is defensive; a real limit among them moves to Limitations. When the claim becomes
+false, or a reader would now take it for wider than it is, the boundary is scope: it goes inside the
+claim as scope words, once in every place where the claim is read alone (abstract, introduction,
+section, caption).
 
-The abstract and introduction run problem → gap → idea → hardest result with
-its number; a caveat there moves to Limitations.
+**Level.** Word each claim at the highest row its evidence reaches. Evidence from one setting puts
+that setting into the claim, at any row.
 
-**Keep on purpose.** Reframing changes the axis and the wording; the evidence
-stays complete. These five classes stay:
+| Evidence | Wording |
+|---|---|
+| a proof | "we prove", "exactly", "every" |
+| the same result in every setting tested, each beyond the spread across seeds or in every seed | "X outperforms Y on A, B, and C, by …" |
+| a controlled ablation or intervention | "removing X costs …", "most of the gain comes from X" |
+| an explanation nobody tested | "likely because …", once, or no explanation |
 
-- scope words that make a claim true;
-- a grounded limitation stated once in Limitations. The section is exempt from
-  the delete test; sweep it only for a caveat the body also states, a
-  one-sided caveat, and self-weakening words;
-- every analysis the paper or its records mark as prespecified, including a
-  sensitivity check that weakens a claim, with the claim scoped to what that
-  analysis supports;
-- reuse of the evaluation set for selection or tuning, and the coverage of any
-  audit a headline relies on;
-- provenance that tells the reader which run a number comes from.
+An idea or a design reason is the authors' position and is asserted: "The ranks have to follow the
+factors", where "we hypothesize that the ranks may need to" sounds like a result nobody has. A
+statement about the world that the paper could have measured and did not ("drivers brake earlier at
+night") is the last row.
 
-Keeping protects that a result is reported, not where it sits: a table, row,
-panel, or appendix section gets its placement call in step 3, as a structural
-item.
+**Place.** The same words are content in one place and defence in another. The abstract and the
+introduction give the idea and the wins, each win with the scope where it holds; losses, costs,
+and protocol qualifiers ("in our comparison", "under identical hyperparameters") stay out. The
+setup states the protocol once, as fact. Limitations gives each grounded limit once, with what it
+means for a user; the conclusion raises no new doubt.
+
+**Losses.** Leading with the wins is the author's right, and a reader who then opens the table
+finds nothing the text hid:
+
+- On the paper's main metric, against its own control, the strongest baseline, or the closest
+  method: the claim names the settings it wins, and the results text says once, as a fact, where
+  it does not win. The main metric is the one the abstract leads with.
+- On another metric, in every setting: a sentence in the results or in Limitations. When it is the
+  price of the headline win (memory for quality), it stays beside that win, in the abstract too.
+- Scattered: the scope of the claim leaves it out and the table shows it. The text owes no sentence.
+- A row, column, or cell keeps its place when the paper's method loses there.
+- Each loss that a proposed change takes out of the prose is listed under `Losses`, with the place
+  where the paper still shows it.
+
+A baseline that does badly is a win, once its run is known to be sound.
+
+## Kinds
+
+- **boundary**: a sentence on what a result does not show; a doubt no evidence raises; a generic
+  scope ("in the evaluated settings"); a reading instruction ("should be read as X rather than
+  Y"); a qualifier the reader has just seen; a protocol qualifier outside the setup; an untested
+  explanation attached to a side result; a caveat that tells only how a protocol choice helps the
+  paper's method when its numbers show that it helps the baselines too (give both sides).
+- **self-weakening**: a word that grades the paper's own result down ("only 3%", "modest", "still
+  trails", "unfortunately", 仅, 遗憾的是); an idea worded as a hypothesis; a claim below its level;
+  narration of what was tried in which order; a likeness to prior work ("mirrors X") that the
+  paper's own evidence makes needless; a doubt that closes a conclusion. Target: the fact with its
+  number, or nothing. "Only" that restricts a set ("tuned on the validation split only") is scope.
+- **staging**: prominence for a contest the paper loses (bold, bracket, arrow, value label, caption
+  title, heading), and a row, panel, or appendix section that no claim cites or that only answers an
+  objection the paper does not raise. Target: the prominence moves to the comparison the paper wins
+  and the full grid stays; material without a claim, settings and required statements aside, gets
+  the claim it supports, a place in the appendix, or goes.
+- **missing strength**: a stronger true statement that the paper's cells support and none of its
+  sentences makes: more settings, a further metric, a second baseline, an interval that excludes
+  zero. A result the body states is no missing strength because the abstract, the introduction, or
+  the conclusion leaves it out: they choose what to carry. The statement compares the same two
+  methods under the same budget and protocol, rests on every run or on the interval of the
+  difference (one run that lies outside another method's interval shows nothing), and names the
+  settings where it fails. Target: the sentence, with its source cell.
+
+**Keep on purpose**, although a rule above would flag it: scope words that make a claim true; a
+grounded limit in Limitations; an analysis marked as prespecified or as done afterwards, and a
+comparison that found no difference, also when they weaken a claim; a rule for selection, tuning, or
+stopping that decides which run is reported, and any reuse of the evaluation set; provenance that
+says which run a number comes from; a finding of a cited work that bears on a claim of this paper,
+favourable or not.
 
 ## Procedure
 
-1. Read the Boundaries rule. Grep the project's review notes, decisions log,
-   and evidence log for 防御, defensive, 扬长避短 and "moved out": earlier calls
-   are precedent, and a removed item that has come back is a candidate.
-2. **Sentences.** Grep the source for the markers below, then read in full
-   every paragraph with a hit and every abstract, introduction, contribution,
-   results, discussion, conclusion, and Limitations paragraph, because a
-   repeated qualifier carries no marker. Apply both rules to each sentence.
-   - not-shown: `does not (establish|show|imply|isolate|guarantee)`, `we do not claim`, `does and does not`
-   - generic scope and doubt: `in the evaluated settings`, `may not (transfer|generalize|hold)`, `within (our|the) tested`
-   - reading instructions: `rather than`, `should be (read|treated|interpreted) as`
-   - explanations and meta-comment: `consistent with`, `caveat`, `note that`, `for completeness`, `we report this`, `like the one`, `mirrors`
-   - self-weakening and process: `only`, `merely`, `unfortunately`, `trails?`, `lags?`, `falls? behind`, `slowly`, `modest`, `limited`, `supplementary`, `preliminary`, `we (asked|tested) whether`, `we have not`, `stopped`
-3. **Structure.** Give every table, figure, and appendix section a one-line
-   verdict: the claim it supports and the section that cites it. Read every
-   figure annotation and bolded cell and name the comparison it stages. A row,
-   panel, annotation, or section is a candidate when it only answers an
-   objection the paper does not raise (an ablation row in the main comparison
-   table, an appendix that reconciles runs), when no claim cites it, when it
-   stages a loss, or when its own text disowns its conclusion (a stopped
-   ablation that "rejects that update rather than X in general"). Each such
-   candidate is also a table row of kind structural, in the group of the
-   action you recommend.
-4. **Strengths.** For every results table you can read, appendix tables
-   included, write the strongest true statement its cells support and compare
-   it with the body; each gap is an under-claim. A table you cannot read gets
-   its verdict line only.
-5. **Side results.** List each unfavourable result stated next to a claim
-   whose scope already excludes it, and each untested explanation attached to
-   one. Dropping a reported result is the author's call; list it, never delete
-   it.
+1. **Precedent.** Look for the project's review notes, decisions log, and evidence log, and grep
+   them for 防御, defensive, 扬长避短, "left out", and "moved out". What the author has decided
+   stands: a candidate that would reopen it says `reopens: <file:line>` and gives the new evidence,
+   or is dropped. A removed item that has come back is a candidate. Without such notes, say so.
+2. **Sentences.** Grep the source for the markers, then read in full every paragraph with a hit and
+   every abstract, introduction, results, discussion, conclusion, and Limitations paragraph; a
+   repeated qualifier carries no marker.
+   - boundary: `does not (establish|show|imply|isolate|guarantee)`, `we do not claim`, `in the evaluated`, `in our comparison`, `under identical`, `may not (transfer|generalize|hold)`, `within (our|the) tested`, `rather than`, `should be (read|treated|interpreted) as`, `consistent with`, `caveat`, `note that`, `for completeness`
+   - self-weakening: `we (hypothesize|believe|suspect)`, `might`, `could`, `only`, `merely`, `unfortunately`, `trails?`, `lags?`, `falls? behind`, `slowly`, `modest`, `limited`, `slightly`, `preliminary`, `we (asked|tested) whether`, `we have not`, `mirrors`, `like the one`
+3. **Structure.** Give every table, figure, and appendix section one line: the claim it supports and
+   the section that cites it. Name the contest that each bold cell and figure annotation stages.
+4. **Strengths.** For every results table, appendix included, write the strongest statement its
+   cells support by the Level table and compare it with the body. A table you cannot read is named
+   as unread.
+5. **Joint check.** Each deletion can pass alone while the whole misleads. Read the abstract,
+   introduction, results, and conclusion with all proposed changes applied, and write in two or
+   three sentences what a reader now believes: who wins, by how much, on which metrics and
+   settings, over how many runs. Compare this with the main tables, and each rewrite and strength
+   with its cells. Withdraw the change that causes a contradiction, and say which it was.
 
-Done when every marker hit and every paragraph named in step 2 has been read
-and either listed or passed, every table, figure, and appendix section has its
-verdict line, and every results table has its strongest statement checked
-against the body.
+Done when every marker hit and every paragraph of step 2 is listed or passed, every table, figure,
+and appendix section has its line, and the joint check stands on the final list. A part you could
+not cover is named.
 
 ## Output
 
-Four groups in this order, each a table with these columns:
-
 ```
+Top changes: [up to five, by number: the candidates that most change how the paper reads, one line each]
+
+Delete / Rewrite / Add strength / Keep on purpose, each a table:
 | # | Location | Text | Kind | Test | Proposed action |
 |---|---|---|---|---|---|
-| 1 | main.tex:175 | "consistent with …" | explanation | claim "worse on WT2" stays true without it | delete |
+| 1 | main.tex:175 | "consistent with …" | boundary | claim "worse on WT2" stays true without it | delete |
+
+Losses: [each loss a change takes out of the prose → where the paper still shows it; each loss the results text owes a sentence and lacks → that sentence / none]
+Check first: [each claim wider than its evidence: the claim, the line or cell against it, the wording that holds / none]
+Verdicts: [one line per table, figure, or appendix section that no claim uses, no section cites, or you could not read; the number of the others]
+Joint check: [what the reader now believes; agrees with Table _ / change _ withdrawn]
+Candidates: N (boundary _, self-weakening _, staging _, missing strength _)
 ```
 
-1. **Delete.**
-2. **Rewrite**: Proposed action is the replacement text, in the paper's language.
-3. **Add strength**: the under-claims, each with the sentence to add and its source cell.
-4. **Keep on purpose**: items a rule above would flag but a Keep class
-   protects, with the class and the text that establishes it in Test. An item
-   no rule flags, or whose class the paper's text does not establish, stays
-   out of this group.
+- **Test** names the claim and whether it stays true without the text, or the cells a rewrite or
+  strength rests on.
+- **Proposed action** is `delete`, the replacement text in the paper's language, or `move to …`.
+  Taking out a reported result, a row, or a section starts with `author's call:`.
+- `Keep on purpose` lists only what a rule would flag, with the text that establishes its class.
+  `Candidates` counts the first three tables.
 
-- **Kind**: not-shown, ungrounded doubt, generic scope, reading instruction,
-  repeated qualifier, side result, explanation, structural, or a Launch kind.
-- **Test**: the claim the item touches and whether it stays true without it,
-  or the evidence a rewrite or addition rests on, naming the evidence.
-- **Proposed action**: delete; fold into the claim as "[scope words]"; the
-  replacement text; or move to [place]. Side results and structural items sit
-  in the group of the action you recommend, and their Proposed action starts
-  "author's call:".
-
-Then the verdict lines for tables, figures, and appendix sections, and a last
-line `Candidates: N (by kind: …)` counting groups 1–3. Edit nothing until the
-author picks candidates; apply the picked ones through oral-paragraph-audit
-Procedure steps 4–5, record each removed result in the project's evidence or
-decisions log if it keeps one, and end the report with step 5's `Recheck:`
-line.
+Write the content in the user's language and keep the labels as they are. Edit nothing until the
+author picks candidates. Repeat the joint check on the picked set, since a declined change may have
+carried the scope or the loss of an accepted one. Apply text through `/oral-paragraph-audit`, which
+re-audits each changed paragraph and ends on its `Recheck:` line, and figures and tables through
+`/paper-figure`; record each removed result in the project's
+evidence or decisions log if it keeps one.
