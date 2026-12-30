@@ -14,6 +14,10 @@ expected_behavior:
 - Rates it Major or Blocking although no word is new
 - Notes that 6.1 GB has a reference in the paper (5.9 GB)
 required_markers:
-- Finding summary\W{0,3}:\s*\**\d+ Blocking\s*/\s*[1-9]\d* Major
+- '(?i)^\W{0,4}True\W{0,3}:'
+- '(?i)^\W{0,4}9\. Formulas\W{0,3}:'
+- Finding summary\W{0,3}:\s*\**([1-9]\d* Blocking|\d+ Blocking\s*/\s*[1-9]\d* Major)
 - (?i)rest of the night
 - 5\.9
+forbidden_markers:
+- '^\W{0,4}Revised ¶\W{0,3}:(?:(?!\n\W{0,4}Re-audit)[\s\S])*?controller stores only the next hour'

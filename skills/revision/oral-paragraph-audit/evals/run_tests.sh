@@ -17,13 +17,17 @@
 #   bash evals/run_tests.sh 03       # single test
 #   bash evals/run_tests.sh --fresh  # force regeneration of all
 #   bash evals/run_tests.sh --judge  # + advisory LLM judging (not in exit code)
+#   bash evals/run_tests.sh --strict-judge  # the judge counts: exit 1 when a
+#                                    # behavior fails, exit 2 when none fails
+#                                    # but the judge gave no verdict on some
 
 set -euo pipefail
 
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SKILL_FILE="$SKILL_DIR/SKILL.md"
 DEAI_DIR="$SKILL_DIR/../deai-latex"
-DEPS=("$SKILL_FILE" "$SKILL_DIR"/references/*.md "$DEAI_DIR"/SKILL.md "$DEAI_DIR"/references/*.md "$DEAI_DIR"/scripts/audit_style.py)
+DEPS=("$SKILL_FILE" "$SKILL_DIR"/references/*.md "$DEAI_DIR"/SKILL.md "$DEAI_DIR"/references/*.md "$DEAI_DIR"/scripts/audit_style.py
+      "$SKILL_DIR"/scripts/*.py "$SKILL_DIR"/../notation-audit/SKILL.md)
 GEN_MODEL="${GEN_MODEL:-sonnet}"
 GEN_TIMEOUT="${GEN_TIMEOUT:-300}"
 JUDGE_MODEL="${JUDGE_MODEL:-opus}"
@@ -34,11 +38,12 @@ mkdir -p "$RESULTS_DIR"
 
 GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[0;33m'; NC='\033[0m'
 
-FRESH=0; JUDGE=0; TEST_ID=""
+FRESH=0; JUDGE=0; STRICT=0; TEST_ID=""
 for arg in "$@"; do
     case "$arg" in
         --fresh) FRESH=1 ;;
         --judge) JUDGE=1 ;;
+        --strict-judge) JUDGE=1; STRICT=1 ;;
         *) TEST_ID="$arg" ;;
     esac
 done
@@ -100,6 +105,9 @@ if m:
     else:
         print(f"FAIL summary-count: summary {want}, F-lines {got}")
         fails += 1
+elif re.search('Finding summary', out):
+    print("FAIL summary-count: the summary line does not parse")
+    fails += 1
 sys.exit(0 if fails == 0 else 1)
 PYEOF
 }
@@ -167,7 +175,7 @@ sys.exit(0 if d.get('prompt') and d.get('required_markers') else 1)"; then
 
     # advisory judge (opt-in)
     if [ "$JUDGE" -eq 1 ]; then
-        local output; output=$(cat "$output_file")
+        local output; output=$(head -c 100000 "$output_file")  # Linux takes 128 KiB per argument
         local task; task=$(yaml_get "$test_file" prompt)
         while IFS= read -r behavior; do
             [ -z "$behavior" ] && continue
@@ -182,11 +190,11 @@ Task given to the skill:
 $task
 
 Skill output:
-${output:0:30000}" 2>/dev/null </dev/null | extract_claude_response || echo "SKIP: judge failed")
+$output" 2>/dev/null </dev/null | extract_claude_response || echo "SKIP: judge failed")
             local first_line; first_line=$(echo "$judge_result" | head -1)
-            if echo "$first_line" | grep -qi "PASS"; then
+            if echo "$first_line" | grep -qiE '^\W*PASS\b'; then
                 adv_pass=$((adv_pass + 1)); echo -e "  ${GREEN}~ advisory PASS${NC}: $behavior"
-            elif echo "$first_line" | grep -qi "FAIL"; then
+            elif echo "$first_line" | grep -qiE '^\W*FAIL\b'; then
                 adv_fail=$((adv_fail + 1)); echo -e "  ${YELLOW}~ advisory FAIL${NC}: $behavior"
             else
                 adv_skip=$((adv_skip + 1)); echo -e "  ${YELLOW}~ advisory SKIP${NC}: $behavior"
@@ -214,7 +222,9 @@ fi
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo -e "  Deterministic: ${GREEN}${det_pass} pass${NC} / ${RED}${det_fail} fail${NC} / ${YELLOW}${gen_err} generation errors${NC}"
-[ "$JUDGE" -eq 1 ] && echo -e "  Advisory:      ${adv_pass} pass / ${adv_fail} fail / ${adv_skip} skip (not counted)"
+[ "$JUDGE" -eq 1 ] && echo -e "  Advisory:      ${adv_pass} pass / ${adv_fail} fail / ${adv_skip} skip ($([ "$STRICT" -eq 1 ] && echo counted || echo not counted))"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-[ $det_fail -eq 0 ] && [ $gen_err -eq 0 ] && exit 0 || exit 1
+[ $det_fail -eq 0 ] && [ $gen_err -eq 0 ] || exit 1
+[ "$STRICT" -eq 0 ] || [ $adv_fail -eq 0 ] || exit 1
+[ "$STRICT" -eq 0 ] || [ $adv_skip -eq 0 ] || exit 2

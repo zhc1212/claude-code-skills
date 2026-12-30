@@ -4,7 +4,7 @@ It covers one whole section and finds what no single ¶ shows. Run it before the
 first ¶ audit in that section, even when the request names one ¶, and again when
 the section's last ¶ is revised. Within a conversation the later ¶s cite its open
 F-numbers instead of running it again. With pasted text, write the text to a temp
-file first.
+file first, each heading as `\section{…}` or `\subsection{…}` and the abstract in its environment.
 
 ## Table
 
@@ -26,7 +26,7 @@ rests on. "None" is a valid answer when the lines show it.
    section that a body sentence cites, or goes.
 2. **Space and order.** Do the shares and the order follow the main claims? The parts
    that carry the paper's own claims come first, in the order in which the abstract makes
-   them. It is a finding when a part without a main claim, other than the setup, stands before them. Then write two sums:
+   them. It is a finding when a part without a main claim, other than the setup or the finding that motivates the method, stands before them. Then write two sums:
    the words of the parts that carry a claim, and the words of the setup plus the parts with "none".
    It is a finding of its own when the second is larger. Take the lengths as they stand:
    a cut proposed for another reason does not settle it. Name what is shortened and what moves

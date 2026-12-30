@@ -14,11 +14,15 @@ Audit one paragraph, or several paragraphs in turn. Checks 4 and 5 read the
 other paragraphs and sections as context; when auditing a paragraph from a
 file, read the paragraphs before and after it.
 
-**Minimal-change rule**: prefer the smallest edit that fixes the issue. Do not
-rewrite wholesale unless sentence order or claim structure is broken. When a
-fix changes the paragraph count or a heading, show it as `Restructure
-(proposal):` an old → new outline, and keep each Revised text within the
-current paragraph.
+**Minimal-change rule**: prefer the smallest edit that fixes the issue. When a fix changes the
+paragraph count or a heading, show it as `Restructure (proposal):` an old → new outline, and
+keep each Revised text within the current paragraph.
+
+**Editorial judgment**: the rules on organization and wording (Checks 1–4 and 7) are strong
+defaults. Before flagging a departure, name what the reader would misunderstand, have to recover,
+or fail to notice. A departure that serves the argument better stays, with the reason (Procedure
+step 2). Truth, the bounds of the evidence, the point in S1 (Check 3a), and what the author has
+asked for stay binding.
 
 **Section pass**: a ¶ audit takes the ¶'s existence, place, and length as given, so it
 cannot see a section whose setup outweighs its findings, a ¶ that no claim needs, or a
@@ -49,9 +53,8 @@ apply says "skipped" and why. A quick look (Edge Cases) shortens the report only
    pass goes on its sentence's `Checked` line with the reason in a few words. A sentence that
    another reader calls false gets an F-line until the source settles it, also when they marked the
    point optional; a fix taken in part leaves the F-line open for the rest.
-3. Provide replacement text with reasoning for Blocking and Major issues. For
-   a Minor issue a one-line note suffices when the fix is obvious. Flag every
-   Minor even when you don't rewrite it. Build every Revised text only from facts in the supplied
+3. Provide replacement text with reasoning for Blocking and Major issues. Every
+   Minor issue gets at least a one-line note. Build every Revised text only from facts in the supplied
    text and in sources you read; a fact the fix needs but the text lacks goes
    in as `[fill: what is needed]`. Keep what the text supplies: a `[fill]`
    stands only for a missing fact, never for content the text already has.
@@ -85,7 +88,8 @@ apply says "skipped" and why. A quick look (Edge Cases) shortens the report only
    pointer is enough, also when a reader asked for it here. Done when: the output
    carries the re-audit ledger of the revised ¶ (`references/audit-format.md`).
 5. Whenever you apply Revised texts to a file, in this turn or after the
-   author approves them later, read the ¶ back from the file and recheck before
+   author approves them later, first copy the paper's `.tex` files to a temp directory, once per
+   conversation (`scripts/round_check.py` compares with this copy). Then read the ¶ back from the file and recheck before
    reporting. The `compare` report covers protected spans and new content words only; it
    cannot see a lost blank line, a subject–verb gap that grew, or an anaphor
    that now binds to the wrong sentence. Done when: every changed sentence and
@@ -122,8 +126,7 @@ name it, the finding is Minor, whatever the table or a reference file says. A on
 is Major when the word changes the claim or the computation: a wrong scientific statement
 outranks a gap in the argument, that a structural fault, and that a matter of style.
 
-**Calibration**: do not invent defects to satisfy a check — an evidence-backed
-PASS is a successful audit result. A clean paragraph ends with `0 Blocking /
+**Calibration**: an evidence-backed PASS is a successful audit result. A clean paragraph ends with `0 Blocking /
 0 Major` plus the evidence lines. A missing citation for a background technique
 is a finding only when the text claims novelty or priority (Check 8).
 
@@ -171,9 +174,6 @@ map to a claim, are rated by the test alone.
 - **Long excerpts (>5 paragraphs)** whose ¶s are to be audited: audit every paragraph, then
   run Check 5 once over the whole excerpt. When output limits stop you, say exactly which
   paragraphs and checks remain unaudited.
-- **LaTeX-heavy input**: preserve all macros, `\cite{}`, `\ref{}`, `\label{}`,
-  custom commands, and math environments in revised text. Rewrite only the
-  prose within them.
 
 ## The Checks
 
@@ -205,8 +205,9 @@ Within each sentence:
 - **Load**: name the questions the sentence answers (does it win, by how much, where, at what
   cost). It is a finding when the question changes inside the sentence and the reader has to go
   back for the first answer: "it beats the timetable at all nine depots, by 2–9% in summer and
-  8–15% in winter, with half the chargers". Split at the change; two comparisons on different
-  metrics always split. Length alone, or a count of facts, is no finding.
+  8–15% in winter, with half the chargers". Split at the change. Two comparisons on different metrics
+  split too, unless their contrast is the point ("fewer delays, but more battery wear"). Length
+  alone, or a count of facts, is no finding.
 - **Stress position**: the sentence end carries its new information. Flag an
   end that holds old information, a bare citation tail, or a modifier attached
   to the wrong noun.
@@ -289,7 +290,8 @@ supports it.
   share a sentence when it says what each does and how one feeds the other ("a map
   turns logits into ranks (§2.2), and gates at these ranks carry the gradient (§2.3)").
   Write the map (§2.1 → S2, §2.2 → S3, …). A part whose job the reader cannot find, a
-  different order, or a sentence without a part is a finding.
+  different order, or a sentence without a part is a finding; the Method's opening also
+  gives the input and output.
 - **Step B** — Label each S(i>1) by its relation to S1, using Check 2's nine
   labels. Flag a sentence that has no relation to S1.
 - **Step C** — Two claims that cannot be unified under S1 are mixed messages:
@@ -301,9 +303,11 @@ supports it.
   conclusion ("this contributes to our understanding of X" without saying
   what) is a finding.
 
-Dataset/Setup and Limitations paragraphs may enumerate: S1 need not state a claim, and
-Step D is relaxed. What each limit has to say stays (`references/section-rules.md`). A contribution list is audited
-item by item instead: the bold title is that item's S1, Step C applies to the
+Three positions have another shape (`references/section-rules.md`). In an abstract, an Introduction
+challenge ¶, and a Related Work ¶, S1 names the problem or the dimension, and the ¶ ends on the
+result, the gap, or the positioning. Dataset/Setup and Limitations paragraphs may enumerate: S1 need not state a claim, and
+Step D is relaxed. A contribution list is audited
+item by item: the bold title is that item's S1, Step C applies to the
 item, and the title covers every sentence under it.
 
 **3b Density.** Tag every sentence `+new` (adds information), `=echo`
@@ -429,12 +433,12 @@ Everything beyond that writes for an anticipated reviewer instead of the
 reader: a sentence on what the result does not show ("does not establish", "we
 do not claim"), a doubt the evidence does not raise, a generic scope ("in the
 evaluated settings"), "should be read as X rather than Y", a qualifier that
-repeats a scope the ¶ already states, an unfavourable side result the claim's scope already excludes,
+repeats a scope the ¶ already states, an isolated unfavourable cell the claim's scope already excludes,
 or an untested explanation attached to one. Test each boundary by deleting it. If the claim it qualifies stays
 true on the paper's evidence, the boundary is defensive: delete it. If that
 claim becomes false, the boundary is part of the claim: fold it into the
-claim's scope words, once in the reader's view. Dropping a reported result is the author's call:
-the F-line names the result. A Limitations ¶ states grounded limits
+claim's scope words, once in the reader's view. A reported result that is worse in every setting stays, and
+dropping or moving any reported result is the author's call: the F-line names it. A Limitations ¶ states grounded limits
 and is exempt.
 
 **Refutable claims**: a claim must be specific enough that a reader can tell whether it is true. A sentence on
@@ -507,8 +511,7 @@ item stays in its check line unless a Revised text or the ¶'s main claim depend
 - **Full-paper sweep**: if multiple paragraphs have Blocking issues, suggest
   `/paper-presubmit-audit` for a holistic pass.
 
-Beyond the two skills that Checks 6 and 9 load, do not auto-invoke others. Present findings,
-let the user decide.
+Beyond the two skills that Checks 6 and 9 load, do not auto-invoke others.
 
 ## Further Reference
 

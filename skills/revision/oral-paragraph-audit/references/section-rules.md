@@ -117,12 +117,16 @@ someone who uses the work or reads its results. Candid tone; S1 needs no claim.
   setup fact stays when it marks such an edge ("winter was tested at one depot"); one that only
   repeats the setup goes
 - **Trade-off**: a loss that holds across seeds or settings while the main metric wins (Check 8,
-  What else the table shows). The author decides whether it enters
+  What else the table shows). To find one, open the tables of the paper's main comparison, secondary
+  metrics and per-seed rows included, also when the ¶ cites none of them. The author decides
+  whether it enters
 
-Keep the one or two limits a user or a reader of the results would act on, each in one or two
-sentences with its consequence. Any other limit the paper's own tables and text show is one line
-under `Decisions for the author`. The setup facts that go make room for the consequences, so the ¶
-stays near its length. A technical statement here is held to Check 9 like one in the Method.
+A limit the ¶ states stays when it changes how a reader would use the method or read its results, in
+one or two sentences with its consequence; limits that overlap are merged. A limit that the paper's
+tables and text show and the ¶ lacks is one line under `Decisions for the author`. The setup facts
+that go make room for the consequences, so the ¶ stays near its length. A limit and its consequence
+are held to Check 9 like a statement in the Method: an error that settles after three months does
+not make the method unusable before.
 
 ## Discussion
 
@@ -171,7 +175,6 @@ encoding the picture leaves open. Reasons and discussion stay in the text.
 - Always use digits for years, statistics, data values, and measurements.
 - Date and number ranges use an unspaced en-dash: 1840–2010, 3–5 layers
   (not hyphen, not spaced en-dash).
-- Spaces around = in inline equations: $x = 5$, not $x=5$.
 - Figure/table captions: sentence case; a caption written in sentences ends with a period.
 - Source notes: "Author's construction" / "Author's calculations" (not
   "Calculated by the author"). Single source → "Source:", multiple → "Sources:".

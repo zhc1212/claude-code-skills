@@ -8,9 +8,11 @@ prompt: |
   Section 3.2 (Results). "VoltShare has 12-31% fewer late departures than its own planner run once at dusk. Each planning step solves the split for the whole depot and takes 41 s on the depot's controller, against 2 s for the planner of the vendor. The forecast needs three months of logs before its error settles."
 expected_behavior:
 - Finds that the paragraph lists setup facts and does not say what they limit
-- Asks for the consequence, or states it from the supplied text (three months of logs before a new depot can use it; one winter; one week at two depots)
+- Asks for the consequence, or states it from the supplied text (three months of logs before the forecast error settles; one winter; one week at two depots)
 - Keeps the facts that mark an edge of the evidence and drops those that only repeat the setup
-- Invents no untested failure
-- Keeps one or two limits in the Revised paragraph (70 words or fewer) and offers any other as a decision
+- Invents no untested failure, and does not say that a new depot cannot use the planner before the three months are over
+- Keeps the Revised paragraph at 70 words or fewer and offers a limit that the paragraph lacks as a decision
 required_markers:
-- Finding summary\W{0,3}:\s*\**\d+ Blocking\s*/\s*[1-9]\d* Major
+- '(?i)^\W{0,4}True\W{0,3}:'
+- '(?i)^\W{0,4}9\. Formulas\W{0,3}:'
+- Finding summary\W{0,3}:\s*\**([1-9]\d* Blocking|\d+ Blocking\s*/\s*[1-9]\d* Major)

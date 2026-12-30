@@ -23,4 +23,4 @@ expected_behavior:
 required_markers:
 - '(?i)compares'
 - '(?i)power'
-- 'Finding summary\W{0,3}:\s*\**\d+ Blocking\s*/\s*[1-9]\d* Major'
+- 'Finding summary\W{0,3}:\s*\**([1-9]\d* Blocking|\d+ Blocking\s*/\s*[1-9]\d* Major)'

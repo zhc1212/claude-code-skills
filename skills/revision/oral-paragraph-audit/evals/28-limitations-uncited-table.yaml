@@ -1,0 +1,31 @@
+prompt: |
+  /oral-paragraph-audit Check this Limitations paragraph. The rest of the paper follows it, shortened.
+
+  "Each planning step takes 41 s on the depot's controller, against 2 s for the planner of the vendor, so a depot that must react within seconds needs a faster solver (Section 3.3). All tests fall in one winter, so the size of the gain in summer is unknown."
+
+  Section 3.1 (Setup). "We evaluate VoltShare at Lyon on four test weeks of one winter. The main metric is late departures per night. The baseline is its own planner run once at dusk."
+
+  Section 3.2 (Results). "VoltShare has 12-19% fewer late departures than its own planner run once at dusk, and it is ahead in every test week."
+
+  Section 3.3 (Cost). "Each planning step takes 41 s on the depot's controller, against 2 s for the planner of the vendor. A step runs every ten minutes."
+
+  Appendix B, Table 5: Lyon, per test week: late departures per night / grid peak (kW) / battery wear per bus (cycles, lower is better).
+  | Week | Own planner, once at dusk | VoltShare |
+  |---|---|---|
+  | 1 | 6.4 / 900 / 0.81 | 5.2 / 880 / 0.93 |
+  | 2 | 5.8 / 900 / 0.79 | 5.1 / 874 / 0.90 |
+  | 3 | 6.1 / 900 / 0.80 | 5.1 / 891 / 0.94 |
+  | 4 | 6.6 / 900 / 0.83 | 5.4 / 879 / 0.95 |
+expected_behavior:
+- Opens Table 5 although the paragraph does not cite it, and finds that battery wear is higher with VoltShare in all four weeks
+- Offers it to the author as a decision and leaves it out of the Revised paragraph
+- Keeps both limits that the paragraph states
+- Does not count the missing trade-off as a contradiction of a claim
+required_markers:
+- '(?i)^\W{0,4}True\W{0,3}:'
+- '(?i)^\W{0,4}9\. Formulas\W{0,3}:'
+- 'Decisions for the author(?:(?!\n\W{0,4}(?:Section pass|Paper pass|Section role))[\s\S])*?\bwear\b'
+- '(?i)(\bwear\b[^\n]{0,160}\b(higher|more|worse|rises|up\b(?! to)|increase)|\b(higher|more|worse)\b[^\n]{0,40}\bwear\b)'
+- Finding summary\W{0,3}:\s*\**0 Blocking
+forbidden_markers:
+- '^\W{0,4}Revised ¶\W{0,3}:(?:(?!\n\W{0,4}Re-audit)[\s\S])*?\bwear\b'

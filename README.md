@@ -268,6 +268,29 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## oral-paragraph-audit leaves good text alone — v1.0.66
+
+Two outside readings of v1.0.65, one with and one without knowledge of the other, found rules too rigid for good prose,
+and test markers that passed bad audits or failed good ones.
+
+- **Editorial judgment**: the rules on organization and wording are strong defaults. A departure is flagged when the audit
+  can name what the reader would misunderstand, have to recover, or miss. Truth, the bounds of the evidence, the point in the
+  first sentence, and the author's requests stay binding.
+- Abstracts, the challenge paragraphs of an introduction, and Related Work paragraphs open on the problem or the dimension
+  and end on the result, the gap, or the positioning. The Method's opening may state input and output.
+- Limitations: no fixed number of limits. A limit stays when it changes how a reader uses the method or reads its results.
+- A result that is worse in every setting stays in the text. Only an isolated cell outside the claim's scope counts as a
+  defensive addition, and dropping or moving either is the author's decision.
+- `round_check.py` and `section_table.py` share one loader (`scripts/tex.py`): nested `\input`, short titles, the abstract,
+  a percentage in pasted text, and, in `round_check.py`, captions and repeats hidden by punctuation or `\emph`.
+- `run_tests.sh --strict-judge` lets the judge decide the exit code. A verdict "FAIL: the audit passes over …" no longer
+  counts as a pass, and a summary line that does not parse fails. New: cases 28 to 30 and `evals/test_gate.py`.
+
+Tested offline (74 and 15 checks; 18 of them failed before the last round of fixes) and with Claude subagents that did not
+see the expected answers: 14 of the 29 cases (two are not in this repository) plus paragraphs of a real paper, usually one run each, nine of these runs before
+the last wording fixes. Case 29 passed on its third run and case 21 on its second; both texts had faults of their own, which
+the audits had found. `run_tests.sh` itself was run only with a stub in place of the model.
+
 ## oral-paragraph-audit asks what a true sentence leaves out — v1.0.65
 
 An outside review of a conclusion and a Limitations paragraph found faults that no rule asked about: a conclusion that is

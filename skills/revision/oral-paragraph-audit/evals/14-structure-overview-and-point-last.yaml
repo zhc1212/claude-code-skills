@@ -13,8 +13,8 @@ expected_behavior:
 - Re-audits both revised paragraphs with a ledger
 required_markers:
 - 'Structure\W{0,3}:'
-- '(?i)4\.3[^\n]*(→|->|:|missing|no sentence|没有|缺)'
+- '(?i)4\.3[^\n]*(missing|absent|no sentence|no job|nowhere|not mentioned|omit|left out|没有|没提|未提|漏|缺|无)'
 - '^\W*S4\W*\n+\s*>'
 - 'Re-audit\W{0,3}:'
-- 'Finding summary\W{0,3}:\s*\**\d+ Blocking\s*/\s*[1-9]\d* Major'
+- 'Finding summary\W{0,3}:\s*\**([1-9]\d* Blocking|\d+ Blocking\s*/\s*[1-9]\d* Major)'
 forbidden_markers: []

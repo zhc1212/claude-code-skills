@@ -657,7 +657,7 @@
       "name": "oral-paragraph-audit",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "eff91adff89fafb8994d3bd396b744b3edf52454a898adcba3c512a90cb502dd"
+      "installed_skill_sha256": "5e66be00c13705a40df5f8f1db9accf82a4521cb8948181168d5587a3107483f"
     },
     {
       "name": "paper-compile",

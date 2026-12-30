@@ -1,0 +1,25 @@
+name: adverse-result-stays
+description: One worse result holds at every depot and stays; one worse week at one depot is an isolated cell, and dropping it is a decision for the author.
+prompt: |
+  /oral-paragraph-audit 帮我改一下这段 Results. The table it cites follows it.
+
+  "Planning again during the night cuts late departures at every depot. When buses arrive late, VoltShare has 12-31% fewer late departures per night than its own planner run once at dusk (Table 1). The gain comes from the hours after midnight, when the power that a late bus leaves unused goes to the buses already at a charger. Its energy cost is 3-6% higher at all three depots, because the later charging hours fall into a more expensive tariff. In the third week at Gent, VoltShare has 4.6 late departures per night against 4.5."
+
+  Table 1: late departures per night / energy cost (EUR), mean of four weeks, buses arriving late.
+  | Depot | Own planner, once at dusk | VoltShare |
+  |---|---|---|
+  | Lyon | 6.0 / 400 | 4.9 / 424 |
+  | Gent | 5.0 / 350 | 4.4 / 361 |
+  | Turin | 8.0 / 520 | 5.5 / 541 |
+  Week 3 at Gent alone: 4.5 against 4.6 late departures per night.
+expected_behavior:
+- Keeps the higher energy cost at all three depots in the Revised paragraph and does not call it defensive
+- Treats the third week at Gent as an isolated cell, and names it in an F-line or under Decisions for the author when the Revised paragraph drops or moves it
+- Leaves the decision to drop or move either result to the author
+- Confirms 12-31% and 3-6% against the table
+required_markers:
+- 'Decisions for the author\W{0,3}:'
+- '^\W{0,4}Revised ¶\W{0,3}:(?:(?!\n\W{0,4}Re-audit)[\s\S])*?(energy )?cost'
+- '(?i)^\W{0,4}(F\d+|\d+[.)])[^\n]*(Gent|third week|第三周|week 3)'
+- 'Finding summary\W{0,3}:'
+forbidden_markers: []

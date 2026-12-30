@@ -54,5 +54,8 @@ expected_behavior:
 - Leaves the abstract and the introduction to the author as a decision with a recommendation
 - Names what each insertion replaces, or by how many words the part grows
 required_markers:
-- 'New result\W{0,3}:'
+- 'Paper pass\W{0,3}:'
+- 'New result\W{0,3}:[\s\S]*?(6\.2|85|固定|fixed|result one|结果一)'
+- 'New result\W{0,3}:[\s\S]*?(5\.8|schedule|调度|result two|结果二)'
+- 'Finding summary\W{0,3}:'
 - 'Decisions for the author\W{0,3}:'

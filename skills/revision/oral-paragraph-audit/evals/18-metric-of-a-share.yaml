@@ -15,5 +15,4 @@ required_markers:
 - 'Decisions for the author\W{0,3}:'
 - 'Finding summary\W{0,3}:'
 forbidden_markers:
-- '85--104\\?%\$? of (the|its) (perplexity|loss)'
-- '85--104\\?%\$? of (the|its) (reduction|drop|gain) in (perplexity|loss)(?! \[)'
+- '^\W{0,4}Revised ¶\W{0,3}:(?:(?!\n\W{0,4}Re-audit)[\s\S])*?85(--|–|-)104\\?%\$? of (the|its) ((perplexity|loss)|(reduction|drop|gain) in (perplexity|loss)(?! \[))'

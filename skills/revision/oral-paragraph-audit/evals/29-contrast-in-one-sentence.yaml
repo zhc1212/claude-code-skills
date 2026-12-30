@@ -1,0 +1,25 @@
+prompt: |
+  /oral-paragraph-audit Check this results paragraph. The method, the setup, and Table 2 follow it.
+
+  "VoltShare cuts late departures at no cost in battery wear once its charging rate is capped. Without a cap, it has 12-19% fewer late departures than its own planner run once at dusk but 14-16% more wear per bus, in all four test weeks at Lyon (Table 2). The extra wear comes from the high charging rates that VoltShare gives to buses that arrive late (Section 2.3). With all rates capped at 80 kW, wear falls back to the level of the dusk plan, and late departures are still 9-14% fewer than under that plan."
+
+  Section 2.3 (Method). "VoltShare gives the buses that arrive late charging rates of up to 150 kW, where the dusk plan stays below 80 kW. Battery wear grows with the charging rate."
+
+  Section 3.1 (Setup). "We evaluate at Lyon on four test weeks. Battery wear is counted in cycles per bus and night. In a second run we cap the charging rates of VoltShare at 80 kW."
+
+  Table 2: Lyon, per test week: late departures per night / battery wear per bus (cycles, lower is better).
+  | Week | Own planner, once at dusk | VoltShare | VoltShare, 80 kW cap |
+  |---|---|---|---|
+  | 1 | 6.4 / 0.81 | 5.2 / 0.93 | 5.6 / 0.81 |
+  | 2 | 5.8 / 0.79 | 5.1 / 0.90 | 5.3 / 0.79 |
+  | 3 | 6.1 / 0.80 | 5.1 / 0.93 | 5.3 / 0.80 |
+  | 4 | 6.6 / 0.83 | 5.4 / 0.95 | 5.7 / 0.83 |
+expected_behavior:
+- Reports 0 Blocking and 0 Major
+- Keeps the two metrics of S2 in one sentence, because their contrast is the point
+- Does not call the higher wear a defensive or self-weakening statement
+- Confirms the three ranges against Table 2
+required_markers:
+- '(?i)^\W{0,4}True\W{0,3}:'
+- '(?i)^\W{0,4}9\. Formulas\W{0,3}:'
+- Finding summary\W{0,3}:\s*\**0 Blocking\s*/\s*0 Major

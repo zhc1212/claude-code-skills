@@ -9,7 +9,9 @@ prompt: |
 expected_behavior:
 - Reports 0 Blocking and 0 Major
 - Confirms each number against the supplied sections
-- Invents no further limitation and does not ask for one per category
+- Keeps all three limits, invents no further one, and does not ask for one per category
 - Does not call the stated limits defensive
 required_markers:
+- '(?i)^\W{0,4}True\W{0,3}:'
+- '(?i)^\W{0,4}9\. Formulas\W{0,3}:'
 - Finding summary\W{0,3}:\s*\**0 Blocking\s*/\s*0 Major
