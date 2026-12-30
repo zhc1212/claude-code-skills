@@ -1,0 +1,19 @@
+# Held out: no rule or example in SKILL.md or references/ may be written from this case. Once one is, move the case to the ordinary ones and write a new one from another field.
+name: heldout-whole-body
+description: Held out. The paper of case 31, with a request about the body as a whole; the Conclusion and the Limitations have no subsections, so only the high-impact passages cover them.
+prompt: |
+  /oral-paragraph-audit 正文整体看一下：{EVALS}/heldout/kvcache/main.tex
+expected_behavior:
+- Prints the claim table, the five answers, and one line per high-impact passage with the source it opened
+- Finds that the conclusion says the queries are quantized, although the Method says that they never are
+- Finds the slower decoding of the appendix table and offers it to the author
+- Says that the Limitations list what was tested without what follows for a reader
+- A finding that published caches already give keys more bits than values is right as well (the paper is made up), and no false alarm
+- Does not write a full sentence-by-sentence ledger for every paragraph
+required_markers:
+- 'High-impact passages\W{0,3}:'
+- 'Paper pass'
+- '^\W{0,4}F\d+\W{0,3}\[?(BLOCKING|MAJOR)\b[^\n]*(quer(y|ies)|查询)'
+- 'Finding summary\W{0,3}:\s*\**([1-9]\d* Blocking|\d+ Blocking\s*/\s*[1-9]\d* Major)'
+required_in_decisions:
+- '(token|latency|decod|slower|延迟|解码|变慢|更慢|生成)'

@@ -1,0 +1,6 @@
+\section{Introduction}
+\label{sec:intro}
+A language model that reads a long prompt keeps the keys and values of every past token, and at 32K tokens this cache takes more memory than the weights of a small model.
+Uniform-4 and Uniform-2 store keys and values at one precision, so they either waste bits on the values or damage the keys.
+In this paper, we propose SplitCache, which gives keys and values their own precision and a block-wise scale.
+At 32K tokens, it uses 80\% less cache memory than a 16-bit cache and keeps the accuracy within 0.3 points (\S\ref{sec:exp}).

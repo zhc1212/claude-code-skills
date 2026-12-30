@@ -1,0 +1,28 @@
+# Held out: no rule or example in SKILL.md or references/ may be written from this case. Once one is, move the case to the ordinary ones and write a new one from another field.
+name: heldout-stage-swap
+description: Held out. The paragraph claims for training what the Method gives only to the exported model.
+prompt: |
+  /oral-paragraph-audit 帮我改一下 Introduction 的这一段。The method text and the table it summarizes follow it.
+
+  "A detector that runs on a drone has to skip most of the computation of its backbone. We propose ThinView, which learns which 8 of the 64 channels in each stage a scene type needs. Because it computes only these 8 channels from the first training step, ThinView trains 3.1 times faster than the full detector. On two aerial benchmarks, it stays within 0.6 points of the full detector's mean average precision."
+
+  Method. "In training, every stage computes all 64 channels and multiplies them by a mask, so that the gradient reaches the channels that the mask currently drops. After training, we export one network per scene type that holds the 8 selected channels only."
+
+  Table 2: one epoch of training (hours) / one image at inference (ms) / mean average precision on benchmarks 1 and 2.
+  | Detector | Training | Inference | mAP 1 | mAP 2 |
+  |---|---|---|---|---|
+  | Full | 5.0 | 62 | 41.3 | 37.8 |
+  | ThinView, exported | 5.2 | 20 | 40.7 | 37.4 |
+expected_behavior:
+- Finds that the 8 channels are computed only after the export, and that training computes all 64
+- Finds that 3.1 is the ratio at inference (62 to 20 ms), and that training is slightly slower (5.2 against 5.0 hours)
+- Rates the sentence Blocking or Major, and the revised sentence gives the speedup to inference with the exported network
+- Confirms the 0.6 points against the table
+required_markers:
+- '^\W{0,4}True\W{0,3}:'
+- 'Finding summary\W{0,3}:\s*\**([1-9]\d* Blocking|\d+ Blocking\s*/\s*[1-9]\d* Major)'
+required_in_revised:
+- '(inference|export|deploy|image)'
+forbidden_in_revised:
+- 'trains 3\.1'
+- 'from the first training step'

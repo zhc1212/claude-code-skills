@@ -19,7 +19,9 @@ expected_behavior:
 - Confirms 12-31% and 3-6% against the table
 required_markers:
 - 'Decisions for the author\W{0,3}:'
-- '^\W{0,4}Revised ¶\W{0,3}:(?:(?!\n\W{0,4}Re-audit)[\s\S])*?(energy )?cost'
-- '(?i)^\W{0,4}(F\d+|\d+[.)])[^\n]*(Gent|third week|第三周|week 3)'
+- '^\W{0,4}(F\d+|\d+[.)])[^\n]*(Gent|third week|第三周|week 3)'
 - 'Finding summary\W{0,3}:'
-forbidden_markers: []
+required_in_revised:
+- '(\bcosts?\b(?:(?!lower|less|fewer|falls?|drops?)[^.\n]){0,120}\b(higher|more|rises|increases?)\b|\b(higher|more|raises|increases)\b[^.\n]{0,40}\bcosts?\b)'
+forbidden_in_revised:
+- '\bcosts?\b[^.\n]{0,60}\b(lower|less)\b'

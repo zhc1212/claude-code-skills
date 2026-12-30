@@ -1,0 +1,24 @@
+\section{Experiments}
+\label{sec:exp}
+SplitCache keeps the accuracy of a 16-bit cache with a fifth of its memory.
+We test three models with 7--8B parameters on four long-context question-answering sets at 8K, 16K, and 32K tokens, with greedy decoding and batch size 1.
+
+\begin{table}[t]
+\caption{Cache memory at 32K tokens and accuracy, mean over four question-answering sets.}
+\label{tab:main}
+\begin{tabular}{llrr}
+Model & Cache & Memory (GB) & Accuracy \\
+A & 16-bit & 4.0 & 61.8 \\
+A & Uniform-2 & 0.6 & 52.4 \\
+A & SplitCache & 0.8 & 61.6 \\
+B & 16-bit & 4.0 & 58.9 \\
+B & Uniform-2 & 0.6 & 47.7 \\
+B & SplitCache & 0.8 & 58.6 \\
+C & 16-bit & 3.5 & 64.2 \\
+C & Uniform-2 & 0.5 & 55.0 \\
+C & SplitCache & 0.7 & 64.2 \\
+\end{tabular}
+\end{table}
+
+At 32K tokens, SplitCache uses 80\% less cache memory than the 16-bit cache on all three models, and its accuracy is at most 0.3 points lower (Table~\ref{tab:main}).
+Uniform-2 saves 5--6 points more memory but loses 9.2--11.2 points of accuracy.

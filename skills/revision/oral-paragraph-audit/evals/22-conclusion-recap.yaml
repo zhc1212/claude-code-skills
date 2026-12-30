@@ -12,8 +12,9 @@ expected_behavior:
 - Brings in the copied split (78-95% of the gain), which only the body gives, and lets a repeated comparison go for it
 - Adds no number or claim that the results do not have
 required_markers:
-- '(?i)^\W{0,4}True\W{0,3}:'
-- '(?i)^\W{0,4}9\. Formulas\W{0,3}:'
-- '(?i)shared with the abstract\W{0,4}(1[2-9]|[2-9]\d)'
-- '^\W{0,4}Revised ¶\W{0,3}:(?:(?!\n\W{0,4}Re-audit)[\s\S])*?78'
-- Finding summary\W{0,3}:\s*\**(?!0 Blocking\s*/\s*0 Major\s*/\s*0 Minor)\d+ Blocking
+- '^\W{0,4}True\W{0,3}:'
+- '^\W{0,4}9\. Formulas\W{0,3}:'
+- 'shared with the abstract\W{0,4}(1[2-9]|[2-9]\d)'
+- 'Finding summary\W{0,3}:\s*\**(?!0 Blocking\s*/\s*0 Major\s*/\s*0 Minor)\d+ Blocking'
+required_in_revised:
+- '78'

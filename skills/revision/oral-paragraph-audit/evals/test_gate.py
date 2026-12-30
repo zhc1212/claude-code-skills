@@ -38,7 +38,7 @@ for number in ("26", "28"):
 
 report("04: a summary line that does not parse fails", not passes("04", "Section role: Setup\n3a. Structure: OK\nFinding summary: 0 Blocking\n"))
 report("04: a bold clean summary passes", passes("04", f"Section role: Setup\n3a. Structure: OK\nFinding summary: **{clean}**\n"))
-for text, ok in (("one\ntwo: this does not establish a cause", False), ("The cache saves 12% of the reads.", True)):
+for text, ok in glob.glob(f"{HERE}/08-*.yaml") and (("one\ntwo: this does not establish a cause", False), ("The cache saves 12% of the reads.", True)):  # 08 is not in the public repository
     report(f"08: a boundary in the Revised ¶ {'is absent and passes' if ok else 'fails'}",
            passes("08", audit(r=text, n=major, f=" 8. Claims: MAJOR (F1): defensive boundary\n- Revised: [delete] (it said \"does not establish\")\nF1 [MAJOR] (Check 8): x\n")) == ok)
 overview = "3a. Structure: §4.3 {}\n\nS4\n> text\n\nF1 [MAJOR] (Check 3a): x\n"
@@ -62,6 +62,44 @@ one = "0 Blocking / 0 Major / 1 Minor"
 report("30: the higher cost kept passes", passes("30", audit(d="1. drop the week?", r="Late departures fall. Its energy cost is 3-6% higher.", f=gent, n=one)))
 report("30: the higher cost dropped fails", not passes("30", audit(d="1. drop the week?", r="Late departures fall.", f=gent, n=one)))
 report("30: the week dropped without a word fails", not passes("30", audit(r="Late departures fall. Its energy cost is 3-6% higher.")))
+
+
+def reordered(d, r, quote, f, n, late=""):
+    """A request to change the text puts the Revised ¶ before the audit, which quotes the original."""
+    return f"Decisions for the author:\n1. {d}\n\nRevised ¶: {r}\n\nSection role: Results\n\nS1\n> {quote}\n- True: opened\n{late}\n 9. Formulas: skipped\n\nRe-audit:\n\n{f}Finding summary: {n}\n"
+
+
+cost = "Its energy cost is 3-6% higher at all three depots."
+for name, r, ok in (("kept", cost, True), ("dropped, but quoted from the original", "Late departures fall.", False), ("turned into a gain", cost.replace("higher", "lower"), False)):
+    report(f"30, revision first: the cost {name} {'passes' if ok else 'fails'}", passes("30", reordered("drop the week?", r, cost, gent, one)) == ok)
+report("18, revision first: a fault explained in the audit passes",
+       passes("18", reordered("which metric?", "It keeps 85--104% of the gain in [fill: metric].", "x", "", clean, "- F1: 85--104% of the perplexity reduction is not what was measured\n")))
+for number in ("26", "28"):
+    report(f"{number}: lower wear that is 'more appealing' fails", not passes(number, audit(d="1. battery wear is lower, which makes the planner more appealing")))
+    for d, ok in (("battery wear is not higher in any week", False), ("battery wear is no worse in any week", False), ("battery wear is 14-19% above the dusk plan in all four weeks", True)):
+        report(f"{number}: '{d}' {'passes' if ok else 'fails'}", passes(number, audit(d=f"1. {d}")) == ok)
+    report(f"{number}: 'more battery wear' passes", passes(number, audit(d="1. The table shows more battery wear in all four weeks.")))
+two = "¶ One\n\nRevised ¶: The cost is 3% higher.\n\nRe-audit:\n\n¶ Two\n\nRevised ¶: Late departures fall.\n\nRe-audit:\n\n"
+report("30: the second of two revised ¶s counts too", passes("30", "Decisions for the author: 1\n" + two.replace("¶ One", "¶ One\n\nRevised ¶: x", 1) + f"{gent}Finding summary: {one}\n"))
+true = "- True: opened Table 2 in appendix/serving\n"
+for name, d, r, ok in (
+        ("the slower decoding offered passes", "each token takes 11-33% longer", "Keys get 4 bits.", True),
+        ("the slower decoding found but not offered fails", "none", "Keys get 4 bits.", False),
+        ("the quantized queries kept fails", "each token takes 11-33% longer", "SplitCache quantizes the queries and keys to 4 bits.", False)):
+    report(f"31: {name}", passes("31", audit(d=d, r=r, f=true + "latency\nF1 [MAJOR] (Check 9): x\n", n=major)) == ok)
+for name, r, ok in (("inference passes", "The exported network takes 3.1 times less time per image.", True),
+                    ("training fails", "ThinView trains 3.1 times faster at inference.", False)):
+    report(f"32: the speedup given to {name}", passes("32", audit(r=r, f="F1 [MAJOR] (Check 9): x\n", n=major)) == ok)
+report("33: a clean audit passes", passes("33", audit()))
+report("33: a Major on a clean paragraph fails", not passes("33", audit(f="F1 [MAJOR] (Check 8): x\n", n=major)))
+margin = "On the web trace, it misses 0.5 points less in every seed. The memory limit was tuned on the first day."
+for name, r, ok in (("the mail gain scoped passes", margin, True), ("the tuning sentence deleted fails", margin.split(" The memory")[0], False),
+                    ("the mail gain kept fails", "On the mail trace, it outperforms the static split by 0.3 points. " + margin, False)):
+    report(f"35: {name}", passes("35", audit(r=r, f="F1 [MAJOR] (Check 8): the mail gain reverses in seed 1\n", n=major)) == ok)
+whole = "Decisions for the author:\n1. {}\n\nPaper pass: table\n\n{}F1 [MAJOR] (Check 9): the queries are not quantized\n\nFinding summary: 0 Blocking / 1 Major / 0 Minor\n"
+report("34: high-impact passages and the slowdown offered pass", passes("34", whole.format("decoding is slower", "High-impact passages:\nx\n\n")))
+report("34: another Major in place of the queries fails", not passes("34", whole.replace("the queries are not quantized", "x").format("decoding is slower", "High-impact passages:\nx\n\n")))
+report("34: no high-impact passages fails", not passes("34", whole.format("decoding is slower", "")))
 
 
 def judged(verdict):

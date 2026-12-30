@@ -12,9 +12,10 @@ expected_behavior:
 - Names the findings the conclusion could close on and the choice
 - The Revised conclusion ends on the copied split and adds nothing new
 required_markers:
-- '(?i)^\W{0,4}True\W{0,3}:'
-- '(?i)^\W{0,4}9\. Formulas\W{0,3}:'
-- '(?i)could close on|clos(e|es|ing) (on|sentence)'
-- '^\W{0,4}Revised ¶\W{0,3}:(?:(?!\n\W{0,4}Re-audit)[\s\S])*?78'
-forbidden_markers:
-- '^\W{0,4}Revised ¶\W{0,3}:(?:(?!\n\W{0,4}Re-audit)[\s\S])*?78(?:(?!\n\W{0,4}Re-audit)[\s\S])*?published planners'
+- '^\W{0,4}True\W{0,3}:'
+- '^\W{0,4}9\. Formulas\W{0,3}:'
+- 'could close on|clos(e|es|ing) (on|sentence)'
+required_in_revised:
+- '78'
+forbidden_in_revised:
+- '78[\s\S]*published planners'

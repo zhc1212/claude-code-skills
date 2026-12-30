@@ -1,0 +1,16 @@
+\documentclass{article}
+\begin{document}
+\begin{abstract}
+Long prompts fill the memory of an accelerator with the keys and values of past tokens.
+Existing methods store both at the same precision, although attention is more sensitive to errors in the keys.
+We propose SplitCache, which stores keys in 4 bits and values in 2 bits.
+On three language models, SplitCache cuts cache memory by 80\% at the same accuracy on long-context question answering.
+\end{abstract}
+\input{sections/intro}
+\input{sections/method}
+\input{sections/experiments}
+\input{sections/conclusion}
+\appendix
+\input{appendix/settings}
+\input{appendix/serving}
+\end{document}

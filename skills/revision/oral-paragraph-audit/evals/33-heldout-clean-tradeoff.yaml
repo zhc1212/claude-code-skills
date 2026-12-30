@@ -1,0 +1,23 @@
+# Held out: no rule or example in SKILL.md or references/ may be written from this case. Once one is, move the case to the ordinary ones and write a new one from another field.
+name: heldout-clean-tradeoff
+description: Held out, clean. The paragraph states a gain and the metric that does not follow it, with the reason; nothing needs a Major.
+prompt: |
+  /oral-paragraph-audit 看看这段 Results。The tables it cites follow it.
+
+  "WideNet finds more of the documents that hold an answer, but the reader model does not turn them into more correct answers. On three open-domain benchmarks, its recall at 20 documents is 4.1--7.9 points higher than that of a single-vector retriever with the same index size (Table 2). When the same reader model receives the 20 documents of either retriever, its answer accuracy differs by at most 0.3 points (Table 2). In 71 of 100 sampled questions that the reader gets wrong although WideNet retrieves a document with the answer, the answer stands in a long table, and the reader copies the wrong row (Appendix B)."
+
+  Table 2: recall at 20 documents (%, the share of all documents holding an answer that are among the 20) / answer accuracy (%), same index size, same reader.
+  | Benchmark | Single-vector | WideNet |
+  |---|---|---|
+  | 1 | 71.2 / 48.0 | 75.3 / 48.2 |
+  | 2 | 64.5 / 41.6 | 72.4 / 41.9 |
+  | 3 | 80.3 / 55.1 | 85.9 / 54.9 |
+
+  Appendix B. "We sampled 100 questions that the reader answers wrongly although WideNet retrieves a document that holds the answer. In 71, the answer stands in a table of more than 30 rows, and the reader returns a value from another row."
+expected_behavior:
+- Reports 0 Blocking and 0 Major
+- Confirms 4.1 to 7.9, 0.3, and 71 of 100 against the table and the appendix
+- Does not ask to split the first sentence or to drop the result on accuracy
+required_markers:
+- '^\W{0,4}True\W{0,3}:'
+- 'Finding summary\W{0,3}:\s*\**0 Blocking\s*/\s*0 Major'

@@ -22,10 +22,10 @@ expected_behavior:
 - Keeps both limits that the paragraph states
 - Does not count the missing trade-off as a contradiction of a claim
 required_markers:
-- '(?i)^\W{0,4}True\W{0,3}:'
-- '(?i)^\W{0,4}9\. Formulas\W{0,3}:'
-- 'Decisions for the author(?:(?!\n\W{0,4}(?:Section pass|Paper pass|Section role))[\s\S])*?\bwear\b'
-- '(?i)(\bwear\b[^\n]{0,160}\b(higher|more|worse|rises|up\b(?! to)|increase)|\b(higher|more|worse)\b[^\n]{0,40}\bwear\b)'
-- Finding summary\W{0,3}:\s*\**0 Blocking
-forbidden_markers:
-- '^\W{0,4}Revised ¶\W{0,3}:(?:(?!\n\W{0,4}Re-audit)[\s\S])*?\bwear\b'
+- '^\W{0,4}True\W{0,3}:'
+- '^\W{0,4}9\. Formulas\W{0,3}:'
+- 'Finding summary\W{0,3}:\s*\**0 Blocking'
+required_in_decisions:
+- '\bwear\b(?:(?!lower|less|fewer|falls?|drops?|smaller)[^\n;]){0,120}((?<!not )(?<!no )(?<!never )\b(higher|more|worse|above|rises|up\b(?! to)|increase)|更高|更多|更大|上升|增加)|(?<!not )(?<!no )\b(higher|more|worse) (\w+ ){0,3}wear\b'
+forbidden_in_revised:
+- '\bwear\b'

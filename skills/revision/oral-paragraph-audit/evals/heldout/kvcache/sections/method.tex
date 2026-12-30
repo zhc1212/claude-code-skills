@@ -1,0 +1,7 @@
+\section{Method}
+\label{sec:method}
+SplitCache stores keys in 4 bits and values in 2 bits, because an error in a key changes which tokens attention selects, while an error in a value only changes what a selected token adds.
+
+\paragraph{Writing.} New keys and values enter a 16-bit buffer of 64 tokens. When the buffer is full, we quantize it as one block, with one scale per attention head, and append it to the cache.
+
+\paragraph{Reading.} At every decoding step, the blocks are expanded to 16 bits before attention is computed. The queries are never quantized.

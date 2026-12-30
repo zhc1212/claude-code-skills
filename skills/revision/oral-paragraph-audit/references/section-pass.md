@@ -1,9 +1,8 @@
 # Section Pass
 
-It covers one whole section and finds what no single ¶ shows. Run it before the
-first ¶ audit in that section, even when the request names one ¶, and again when
-the section's last ¶ is revised. Within a conversation the later ¶s cite its open
-F-numbers instead of running it again. With pasted text, write the text to a temp
+It covers one whole section and finds what no single ¶ shows. Within a
+conversation the later ¶s cite its open F-numbers instead of running it again, unless a ¶ was
+added, moved, or deleted since. With pasted text, write the text to a temp
 file first, each heading as `\section{…}` or `\subsection{…}` and the abstract in its environment.
 
 ## Table

@@ -268,6 +268,33 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## oral-paragraph-audit reads a whole body, and its tests read by section — v1.0.67
+
+A third outside review and a second fresh reader looked at v1.0.66. The core writing rules stay as they were. The tests,
+the whole-body request, and three small rules changed (Claims and Wording below).
+
+- **Whole body**: a request about the body as a whole now holds the high-impact passages to their sources, one line each:
+  the abstract, the conclusion, the introduction's gap, idea, and results, the first sentence of each section and results
+  paragraph, the caption titles, and the limits (`references/paper-pass.md`). Until now such a request compared sections with
+  each other and never opened a table.
+- **Applying edits**: the subagent that audits new sentences is part of the step that writes them into the file. An edited
+  version that the author returns gets the same recheck, and a wording finding that the author declined stays closed.
+- **Claims**: a margin smaller than the spread across seeds carries "outperforms" only when it holds in every seed. A fact on
+  how a number was obtained is no defensive boundary.
+- **Wording**: a content word may appear twice in a sentence; a tautology is still a finding.
+- **Section pass**: a paragraph that was added, moved, or deleted since the last pass calls for a new one.
+- **Tests**: the marker gate reads the revised paragraph and the decisions as sections, so an original quoted later in the
+  audit no longer hides a dropped result or fails a good revision, and a loss reported in the wrong direction fails.
+  `evals/test_gate.py` runs without the cases that are not in this repository; in v1.0.66 it stopped there.
+- **Held-out cases** 31 to 34: a paper in several files whose key evidence stands in an appendix table that no sentence cites,
+  a claim given to the wrong stage, a clean trade-off, and a whole-body request. No rule or example may be written from them.
+  Case 35 covers a gain inside the seed spread.
+
+Tested offline (107 and 15 checks, 99 and 15 in this repository; all four faults that the review built were reproduced on v1.0.66 first) and with Claude
+subagents that did not see the expected answers, one run each. Cases 31, 32, and 34 ran on the version before the fresh
+reader's fixes and passed. Case 33 first got a Major that was right, since its text gave a wrong denominator; with the text
+corrected it passed on the final rules, as did 21 and 35. `run_tests.sh` itself was run only with a stub in place of the model.
+
 ## oral-paragraph-audit leaves good text alone — v1.0.66
 
 Two outside readings of v1.0.65, one with and one without knowledge of the other, found rules too rigid for good prose,

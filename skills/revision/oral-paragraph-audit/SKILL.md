@@ -32,8 +32,9 @@ on the whole section. Skip it only when nothing but the ¶ was supplied.
 
 **Paper pass**: a section audit cannot see that another section already makes the point. Run
 `references/paper-pass.md` when the request covers more than one section, and before a new
-result enters a written paper, whichever skill writes the text. A request about the body as a
-whole gets the Paper pass and the Section passes; ¶ audits follow for the ¶s the author picks.
+result enters a written paper, whichever skill writes the text. A whole-body request gets the
+Paper pass with its high-impact passages, then the Section passes; ¶ audits follow where the
+author picks.
 
 **Standard check**: every request for a ¶ gets the full Procedure, whatever its wording.
 Every check shows its work. A pass names what was assessed ("Claims: no strong claim
@@ -76,9 +77,9 @@ apply says "skipped" and why. A quick look (Edge Cases) shortens the report only
    flagged item may stay when it comes from a source you opened (then list it
    under `Added facts:`) or when the text already states it elsewhere.
    A statement that fails the check becomes `[fill: …]`.
+
    Then re-audit the whole revised ¶ as if another author had submitted it, also when a
-   reviewer's comment or a page limit asked for the change: all
-   nine checks again, 3a first, every sentence and its neighbours, unchanged ones
+   reviewer or a page limit asked for it: all nine checks again, 3a first, every sentence and its neighbours, unchanged ones
    included. Fix what this finds and repeat until nothing new appears. A rewrite
    brings defects of its own, length among them: a Revised ¶ longer than its Original, or
    than it was before the first edit of this conversation (`scripts/round_check.py`),
@@ -87,12 +88,13 @@ apply says "skipped" and why. A quick look (Edge Cases) shortens the report only
    sentence, search the other sections for its point; when one argues it in full, a clause or a
    pointer is enough, also when a reader asked for it here. Done when: the output
    carries the re-audit ledger of the revised ¶ (`references/audit-format.md`).
-5. Whenever you apply Revised texts to a file, in this turn or after the
-   author approves them later, first copy the paper's `.tex` files to a temp directory, once per
-   conversation (`scripts/round_check.py` compares with this copy). Then read the ¶ back from the file and recheck before
-   reporting. The `compare` report covers protected spans and new content words only; it
-   cannot see a lost blank line, a subject–verb gap that grew, or an anaphor
-   that now binds to the wrong sentence. Done when: every changed sentence and
+5. Whenever you apply Revised texts to a file, now or after a later approval, first copy the paper's `.tex` files to a temp directory, once per
+   conversation (`scripts/round_check.py` compares with this copy), and let one subagent audit the
+   new sentences (`references/section-pass.md`, last part), since you read them for what you meant;
+   a report without it says that only their writer has checked them. Then read the ¶ back from the
+   file and recheck before reporting, also when the author returns an edited version. A wording
+   finding that the author declined stays closed. `compare` cannot see a lost blank line, a
+   subject–verb gap that grew, or an anaphor that now binds to the wrong sentence. Done when: every changed sentence and
    the sentence on each side of it re-pass Checks 1–4; every sentence a clause
    was moved or deleted *out of* still holds for each item it describes; text
    moved *into* another paragraph keeps its numbers, scope, and conditions and
@@ -215,9 +217,8 @@ Within each sentence:
 - **Wording**: the verb fits its object ("score weights *with* proxies" is a stretch; "rank
   by a proxy computed on weights" is not), and the subject is the thing that does it, with no
   qualifiers that cancel ("the timetable alone, with retrained drivers, cuts delays": the
-  drivers running it cut them, and "alone" denies "with"); no content word appears twice in one sentence
-  ("differentiable gates make the loss differentiable"), unless it is a term that a synonym
-  would blur; a quantity named in prose carries the right unit ("rank shares that sum to the
+  drivers running it cut them, and "alone" denies "with"); the claim is no
+  tautology ("differentiable gates make the loss differentiable"); a quantity named in prose carries the right unit ("rank shares that sum to the
   parameter budget" adds ranks to parameters — a wrong dimension, rated by the Anchors);
   every phrase parses one way on first read ("what training during warm-up gains" first
   reads as "warm-up gains").
@@ -290,8 +291,7 @@ supports it.
   share a sentence when it says what each does and how one feeds the other ("a map
   turns logits into ranks (§2.2), and gates at these ranks carry the gradient (§2.3)").
   Write the map (§2.1 → S2, §2.2 → S3, …). A part whose job the reader cannot find, a
-  different order, or a sentence without a part is a finding; the Method's opening also
-  gives the input and output.
+  different order, or a sentence without a part is a finding.
 - **Step B** — Label each S(i>1) by its relation to S1, using Check 2's nine
   labels. Flag a sentence that has no relation to S1.
 - **Step C** — Two claims that cannot be unified under S1 are mixed messages:
@@ -395,7 +395,8 @@ Apply the rules of the ¶'s position from `references/section-rules.md`, plus th
 ### 8. Claim-Evidence Alignment
 
 Every strong claim needs support within or near the paragraph. Check:
-- "X outperforms Y" → table/figure ref or inline number
+- "X outperforms Y" → table/figure ref or inline number; a margin smaller than the spread across
+  seeds carries it only when it holds in every seed
 - "significantly improves" → quantified, not just the word
 - "X is the first/novel" → citation gap or novelty argument
 - "all / every / never / none / each / existing methods" → test it against the
@@ -438,8 +439,8 @@ or an untested explanation attached to one. Test each boundary by deleting it. I
 true on the paper's evidence, the boundary is defensive: delete it. If that
 claim becomes false, the boundary is part of the claim: fold it into the
 claim's scope words, once in the reader's view. A reported result that is worse in every setting stays, and
-dropping or moving any reported result is the author's call: the F-line names it. A Limitations ¶ states grounded limits
-and is exempt.
+dropping or moving any reported result is the author's call: the F-line names it. Exempt are the grounded limits of
+a Limitations ¶ and a fact on how a number was obtained ("we tuned the cap on the weeks we report").
 
 **Refutable claims**: a claim must be specific enough that a reader can tell whether it is true. A sentence on
 what something fails to show says what it does show: "the pilot survey does not reveal the
@@ -499,9 +500,6 @@ item stays in its check line unless a Revised text or the ¶'s main claim depend
 
 - **De-AI escalation**: if the tells cluster across 2+ paragraphs, recommend a
   full-section `/deai-latex` pass.
-- **Your own sentences**: you read a sentence you wrote for what you meant. Before new
-  sentences go into the file, one subagent audits them (`references/section-pass.md`, last
-  part). In a report without it, say that only their writer has checked them.
 - **Fresh reader**: offer the author one independent reader (`references/section-pass.md`, last
   part) for an abstract at its first audit, and for a section once every ¶ of it has been
   revised in this conversation.

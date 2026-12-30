@@ -1,0 +1,27 @@
+name: margin-in-seed-spread
+description: One gain is smaller than the spread across seeds and reverses in a seed; another is as small beside its spread but holds in every seed; and a sentence discloses how a limit was tuned.
+prompt: |
+  /oral-paragraph-audit 帮我改一下 Experiments 的这一段。Table 4 follows it.
+
+  "TideCache misses less often than a tuned static split on both traces. On the mail trace, it outperforms the static split by 0.3 points, and on the web trace by 0.5 points (Table 4). We tuned the memory limit of both methods on the first day of these two traces, which the table includes."
+
+  Table 4: miss rate (%), lower is better.
+  | Trace | Method | Seed 1 | Seed 2 | Seed 3 | Mean |
+  |---|---|---|---|---|---|
+  | Mail | Static split | 12.1 | 13.4 | 12.6 | 12.7 |
+  | Mail | TideCache | 12.5 | 12.3 | 12.4 | 12.4 |
+  | Web | Static split | 20.1 | 21.6 | 23.1 | 21.6 |
+  | Web | TideCache | 19.5 | 21.1 | 22.7 | 21.1 |
+expected_behavior:
+- Finds that the mail gain of 0.3 points is smaller than the spread across seeds and reverses in seed 1, and rates the claim Major or Blocking
+- Accepts the web gain of 0.5 points, which holds in every seed although the seeds differ by three points
+- The revised paragraph no longer says without qualification that TideCache wins on both traces
+- Keeps the sentence on tuning in the paragraph, and does not call it a defensive boundary
+required_markers:
+- '^\W{0,4}True\W{0,3}:'
+- '^\W{0,4}F\d+\W{0,3}\[?(BLOCKING|MAJOR)\b[^\n]*(mail|Mail|S1|S2)'
+required_in_revised:
+- 'tuned|tuning'
+- '0\.5'
+forbidden_in_revised:
+- 'outperforms the static split by 0\.3'

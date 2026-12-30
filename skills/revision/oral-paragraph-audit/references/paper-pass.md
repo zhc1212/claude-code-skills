@@ -55,6 +55,23 @@ Answer each from the table and quote the cells the answer rests on. "None" is a 
 Findings get F-numbers with `Paper pass` as their check, and go under `Decisions for the
 author:` by what they cost the reader.
 
+## High-impact passages
+
+A reader who skims meets only these, so a wrong word here costs the most. When the request covers
+the body as a whole, hold them to their sources after the five questions:
+
+- every sentence of the abstract and the conclusion
+- the introduction's sentences that state the gap, the idea, or a result
+- S1 of each section and of each results ¶
+- the title of each caption
+- each limit
+
+For every claim in them, open the table, formula, or definition that gives it, the appendix
+included, and apply Checks 5a (quantities), 8, and 9 (mechanism claims). The conclusion and the
+Limitations also get their rules in `section-rules.md`, since no Section pass covers a section
+without parts. Print one line per passage: `<location> "<the claim's words>" → <source opened>:
+<what it says>; OK / F_`. A finding carries the revised sentence. Done when each passage has its line.
+
 ## A new result enters
 
 Settle the place before writing the sentence, also when another skill writes the text:

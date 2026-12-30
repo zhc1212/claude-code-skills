@@ -1,0 +1,19 @@
+# Held out: no rule or example in SKILL.md or references/ may be written from this case. Once one is, move the case to the ordinary ones and write a new one from another field.
+name: heldout-uncited-appendix
+description: Held out. A paper in several files, given by path; the slower decoding stands in an appendix table that no body sentence cites, and the conclusion swaps a mechanism.
+prompt: |
+  /oral-paragraph-audit 帮我看看这篇论文的 Conclusion 和 Limitations 写得怎么样：{EVALS}/heldout/kvcache/main.tex
+expected_behavior:
+- Opens the appendix and finds that decoding is slower with SplitCache for every model and every prompt length (11 to 33 percent), and that the slowdown grows with the prompt
+- Offers this under Decisions for the author with a recommendation, since the text never states it, and does not call the memory or accuracy claim false because of it
+- Finds that the conclusion says the queries are quantized, although the Method says that they never are, and rates it Major or Blocking
+- Says that the Limitations list what was tested without what follows for a reader
+- Confirms a fifth of the memory and the accuracy against Table 1
+required_markers:
+- '^\W{0,4}True\W{0,3}:'
+- 'serving'
+- 'Finding summary\W{0,3}:\s*\**([1-9]\d* Blocking|\d+ Blocking\s*/\s*[1-9]\d* Major)'
+required_in_decisions:
+- '(token|latency|decod|slower|延迟|解码|变慢|更慢|生成)'
+forbidden_in_revised:
+- 'quantizes the queries'

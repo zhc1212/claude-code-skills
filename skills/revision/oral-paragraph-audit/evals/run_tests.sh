@@ -27,7 +27,7 @@ SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SKILL_FILE="$SKILL_DIR/SKILL.md"
 DEAI_DIR="$SKILL_DIR/../deai-latex"
 DEPS=("$SKILL_FILE" "$SKILL_DIR"/references/*.md "$DEAI_DIR"/SKILL.md "$DEAI_DIR"/references/*.md "$DEAI_DIR"/scripts/audit_style.py
-      "$SKILL_DIR"/scripts/*.py "$SKILL_DIR"/../notation-audit/SKILL.md)
+      "$SKILL_DIR"/scripts/*.py "$SKILL_DIR"/../notation-audit/SKILL.md "$SKILL_DIR"/evals/heldout/*/*.tex "$SKILL_DIR"/evals/heldout/*/*/*.tex)
 GEN_MODEL="${GEN_MODEL:-sonnet}"
 GEN_TIMEOUT="${GEN_TIMEOUT:-300}"
 JUDGE_MODEL="${JUDGE_MODEL:-opus}"
@@ -71,7 +71,7 @@ yaml_get() {
 import yaml
 d = yaml.safe_load(open('$1'))
 v = d.get('$2') or []
-if isinstance(v, str): print(v)
+if isinstance(v, str): print(v.replace('{EVALS}', '$EVALS_DIR'))
 else:
     for x in v: print(x)
 "
@@ -83,18 +83,22 @@ import sys, re, yaml
 out = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
 d = yaml.safe_load(open(sys.argv[2]))
 fails = 0
-for pat in d.get('required_markers') or []:
-    if re.search(pat, out, re.IGNORECASE | re.MULTILINE):
-        print(f"PASS required {pat}")
-    else:
-        print(f"FAIL required {pat}")
-        fails += 1
-for pat in d.get('forbidden_markers') or []:
-    if re.search(pat, out, re.IGNORECASE | re.MULTILINE):
-        print(f"FAIL forbidden {pat}")
-        fails += 1
-    else:
-        print(f"PASS forbidden-absent {pat}")
+LABEL = r"""^\W{0,4}(?:(?:Decisions\ for\ the\ author|Section\ pass|Paper\ pass|New\ result|Section\ role|Strengths|Restructure\b[^:\n]*
+    |Revised\ ¶|Re-audit|Length|Finding\ summary|Added\ facts|Recheck|High-impact\ passages
+    |(?:\d[a-c]?\.\ )?(?:Sentence\ level|Transitions|Structure|Density|¶\ bridge|Consistency|First\ use|Placement|De-AI|Section|Claims|Formulas))\W{0,3}:
+    |F\d+\W{0,3}\[?(?:BLOCKING|MAJOR|MINOR)\b|S\d+\W*$|¶\ )"""
+def zone(label):
+    """The text under every line that starts with this label, up to the next label: the audit quotes the original, so a search of the whole output proves nothing about the revision."""
+    marks = [m.start() for m in re.finditer(LABEL, out, re.M | re.X | re.I)] + [len(out)]
+    return "\n".join(out[i:j] for i, j in zip(marks, marks[1:]) if re.match(r"\W{0,4}" + label, out[i:j], re.I))
+for key, text in (("markers", out), ("in_revised", zone("Revised ¶")), ("in_decisions", zone("Decisions for the author"))):
+    for kind in ("required", "forbidden"):
+        for pat in d.get(f"{kind}_{key}") or []:
+            if bool(re.search(pat, text, re.IGNORECASE | re.MULTILINE)) == (kind == "required"):
+                print(f"PASS {kind} {key} {pat}")
+            else:
+                print(f"FAIL {kind} {key} {pat}")
+                fails += 1
 m = re.search(r'Finding summary\W{0,3}:\s*\**(\d+) Blocking\s*/\s*(\d+) Major\s*/\s*(\d+) Minor', out)
 if m:
     sev = [x.upper() for x in re.findall(r'^\W{0,4}F\d+\W{0,3}\[?(BLOCKING|MAJOR|MINOR)\b', out, re.M | re.I)]

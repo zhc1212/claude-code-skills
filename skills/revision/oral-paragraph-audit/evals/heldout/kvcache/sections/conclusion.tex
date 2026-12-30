@@ -1,0 +1,9 @@
+\section{Conclusion}
+\label{sec:concl}
+Keys and values deserve different precision in a compressed cache.
+SplitCache quantizes the queries and keys to 4 bits and the values to 2 bits, and it keeps the accuracy of a 16-bit cache with a fifth of its memory at 32K tokens.
+A cache that knows which of its parts attention depends on can therefore spend its bits where they matter.
+
+\section{Limitations}
+\label{sec:limits}
+Our experiments cover three models with 7--8B parameters and prompts of up to 32K tokens, in English.

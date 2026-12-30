@@ -67,8 +67,8 @@ Added facts: [none / each statement about a cited work, a number, or a mechanism
 
 ## The body as a whole
 
-`Decisions for the author:`, the Paper pass with its claim table, one Section pass per section
-with subsections, the F-lines, `Finding summary:`, and `Added facts:`.
+`Decisions for the author:`, the Paper pass with its claim table, `High-impact passages:` with one
+line each, one Section pass per section with subsections, the F-lines, `Finding summary:`, and `Added facts:`.
 
 ## Several paragraphs
 

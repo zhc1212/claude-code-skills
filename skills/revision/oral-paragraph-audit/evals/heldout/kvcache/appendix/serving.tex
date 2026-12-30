@@ -1,0 +1,15 @@
+\section{Serving Measurements}
+\label{app:serving}
+Table~\ref{tab:serving} gives the time per generated token, measured over 500 tokens after the prompt has been read.
+
+\begin{table}[h]
+\caption{Time per generated token (ms), mean of five runs; the largest deviation of a run from its mean is 0.3 ms.}
+\label{tab:serving}
+\begin{tabular}{lrrrrrr}
+ & \multicolumn{2}{c}{8K} & \multicolumn{2}{c}{16K} & \multicolumn{2}{c}{32K} \\
+Model & 16-bit & SplitCache & 16-bit & SplitCache & 16-bit & SplitCache \\
+A & 21.0 & 23.5 & 24.2 & 29.0 & 30.5 & 40.3 \\
+B & 21.4 & 24.0 & 24.9 & 29.9 & 31.2 & 41.5 \\
+C & 19.8 & 22.0 & 22.7 & 27.0 & 28.6 & 37.5 \\
+\end{tabular}
+\end{table}
