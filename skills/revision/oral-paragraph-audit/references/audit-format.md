@@ -52,7 +52,7 @@ Re-audit: [skipped: text unchanged / the ledger below, on the revised ¶]
 |---|---|---|---|---|
 | prev | last sentence of the previous ¶ | — | → S1: relation; linking words | |
 | S1 | ... | | | |
-Length: [N → M words; when longer, F_ names the missing fact; an abstract: sentences too, neither count up]
+Length: [N → M words, from K before this conversation's first edit; when longer, F_ names the missing fact; an abstract: sentences too, neither count up]
 3a: point at S1: "[quoted]"; overview map: [...]. Checks 1–9 on the revised ¶: [each check whose result changed, with the new result]; new findings: [F_ / none]
 
 F1 [BLOCKING / MAJOR / MINOR] (Checks _, _): [the defect, one line]

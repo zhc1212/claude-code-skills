@@ -69,3 +69,12 @@ check the formulas, the claims, and the agreement with the other sections; then 
 most eight problems by what they would cost in review, each with its location, the
 smallest fix, and whether it was verified. Check each point against the source yourself
 before you report it.
+
+**For sentences you wrote** the subagent starts without a separate request, since this skill
+prescribes it. Put them into a copy of the paper, list them with `scripts/round_check.py`, and
+give the subagent the copy, the list, and the path of this skill. Its brief: audit each listed
+sentence, with the sentence on each side, as another author's text (Checks 1, 2, 5, 8, and 9);
+open every definition, table, and section the sentence rests on; report each defect with the
+line that shows it and the smallest fix, and for a sentence without one, what was checked.
+Check each report against the paper before you act on it, then send the sentences you changed
+back to the same subagent once.

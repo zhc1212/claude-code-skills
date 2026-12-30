@@ -78,7 +78,8 @@ Cases) shortens the report and runs the same check.
    reviewer's comment or a page limit asked for the change: all
    nine checks again, 3a first, every sentence and its neighbours, unchanged ones
    included. Fix what this finds and repeat until nothing new appears. A rewrite
-   brings defects of its own, length among them: a Revised ¶ longer than its Original
+   brings defects of its own, length among them: a Revised ¶ longer than its Original, or
+   than it was before the first edit of this conversation (`scripts/round_check.py`),
    needs an F-line that names the missing fact the words carry (an abstract may not grow:
    `references/section-rules.md`). Before a Revised text adds a
    sentence, search the other sections for its point; when one argues it in full, a clause or a
@@ -200,12 +201,17 @@ Within each sentence:
   layer to the end or cut it; layers that each close before the next one opens are fine.
 - **Joined parts**: "X does A, and Y does B" lists two parts of a design. When the paper
   makes one use the other, that sentence or an earlier one of the ¶ says which uses which.
+- **Inner cause**: for "so", "because", or "therefore" inside a sentence, take the reason away.
+  When the consequence still stands, the link is wrong: "routes differ in length, so each bus
+  needs a battery" (it needs one on equal routes too; its own battery size is what follows).
 - **Stress position**: the sentence end carries its new information. Flag an
   end that holds old information, a bare citation tail, or a modifier attached
   to the wrong noun.
 - **"this"**: with a noun ("this bound") whenever it could point to more than one thing.
 - **Wording**: the verb fits its object ("score weights *with* proxies" is a stretch; "rank
-  by a proxy computed on weights" is not); no content word appears twice in one sentence
+  by a proxy computed on weights" is not), and the subject is the thing that does it, with no
+  qualifiers that cancel ("the timetable alone, with retrained drivers, cuts delays": the
+  drivers running it cut them, and "alone" denies "with"); no content word appears twice in one sentence
   ("differentiable gates make the loss differentiable"), unless it is a term that a synonym
   would blur; a quantity named in prose carries the right unit ("rank shares that sum to the
   parameter budget" adds ranks to parameters — a wrong dimension, rated by the Anchors);
@@ -334,7 +340,8 @@ one of its parts (checker, evaluator, agent, loop) to the name the other
 sections use, and report each mismatch. Do the same for every quantity it says is met, held,
 or saved (budget, cost, size, steps): open its definition and compare what that counts, and in
 which unit, with what the sentence says (a "memory limit" that the method counts in pages and
-only the export in bytes). With a single ¶ and no other section,
+only the export in bytes). When the paper counts it both ways, open both and name the one for
+which the sentence is true. With a single ¶ and no other section,
 run only the within-view part and mark the cross-section part skipped.
 
 **5b First use** (runs when other sections are supplied, or when the paragraph
@@ -352,7 +359,8 @@ a sentence or argument that another section already states: name both
 locations and keep the copy where the claim does its work. An Introduction
 preview, a contribution or findings list, a Limitations item, a Conclusion that restates
 the argument in a sentence, the credit beside a shared property, and a line the
-argument breaks without are not repeats (`references/paper-pass.md`, question 1).
+argument breaks without are not repeats (`references/paper-pass.md`, question 1), as long as the wording is new: 12 or
+more words in a row shared with the abstract (`scripts/round_check.py`) are a finding.
 
 ### 6. De-AI Pass (delegated)
 
@@ -428,7 +436,9 @@ the F-line names the result. A Limitations ¶ states grounded limits by design
 and is exempt.
 
 **Refutable claims** ([SPJ](https://simon.peytonjones.org/great-research-paper/)):
-a claim must be specific enough that a reader can tell whether it is true.
+a claim must be specific enough that a reader can tell whether it is true. A sentence on
+what something fails to show says what it does show: "the pilot survey does not reveal the
+shift" becomes "the pilot survey ranks the routes as the full one does, and both miss the shift".
 
 **Narrative arc**: if S1 frames a question, the paragraph must answer it by
 the final sentence. A question posed for later (an Introduction's research
@@ -496,6 +506,9 @@ supplied text does not, so the author can verify it.
 
 - **De-AI escalation**: if the tells cluster across 2+ paragraphs, recommend a
   full-section `/deai-latex` pass.
+- **Your own sentences**: you read a sentence you wrote for what you meant. Before new
+  sentences go into the file, one subagent audits them (`references/section-pass.md`, last
+  part). In a report without it, say that only their writer has checked them.
 - **Fresh reader**: offer the author one independent reader (`references/section-pass.md`, last
   part) for an abstract at its first audit, and for a section once every ¶ of it has been
   revised in this conversation.

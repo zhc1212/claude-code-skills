@@ -268,6 +268,29 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## oral-paragraph-audit has new sentences read by someone else — v1.0.64
+
+On 2026-12-30 an outside reader found seven faults in an introduction that had just passed this audit. All seven came with
+the ten sentences written in that round; the eighteen older sentences had none. The writer had audited its own text.
+
+- New sentences are audited by one subagent before they go into the file. It gets a copy of the paper, the list of new
+  sentences, and the skill, opens every definition and table they rest on, and re-checks the ones changed afterwards.
+- `scripts/round_check.py BEFORE.tex AFTER.tex "Section title"` lists the sentences written in a round, the length of each
+  paragraph before and after it, and the longest run of words the section shares with the abstract (12 or more is a finding).
+- Check 1 tests the cause inside a sentence: take the reason after "so" or "because" away, and if the consequence still
+  stands, the link is wrong. The subject of a sentence is the thing that does it, with no qualifiers that cancel.
+- Check 5a: when a paper counts a quantity in two ways, name the one for which the sentence is true.
+- Check 8: a sentence on what something fails to show says what it does show.
+
+Tested with one Claude subagent run per text and no Codex run. On the introduction as it stood before the outside review,
+the subagent found four of the seven faults and the script flags two, one of them the same: five together. Of the other
+two, one is a word used twice in a sentence, which Check 1 already covers; the subagent faulted that sentence for other
+reasons. The Check 8 rule was written for the last one and has not been run on it. On the corrected introduction the
+subagent found one Major and eight Minor faults besides a known empty cell; seven were real and fixed, among them a
+comparison without its baseline that the outside reader had passed too. The re-check of the changed sentences found two
+Minor faults, one of them brought in by the edit and fixed.
+`evals/run_tests.sh` was not run.
+
 ## oral-paragraph-audit reads what an abstract leaves unsaid — v1.0.63
 
 On 2026-12-30 an outside reader found four faults in an abstract that this audit had passed: a result that names no
