@@ -1,0 +1,19 @@
+prompt: |
+  /oral-paragraph-audit I shortened this Limitations passage. Check the new version against the method.
+
+  Old: "Planning keeps the forecasts of all hours in memory. Each step therefore needs more memory than a planner that stores only the next hour, with a peak of 6.1 GB at Lyon, while the depot controller carries none of this load."
+
+  New: "Planning keeps the forecasts of all hours in memory, with a peak of 6.1 GB at Lyon. The depot controller stores only the next hour."
+
+  Section 2.4 (Deployment). "After each step, the planner sends the controller the charger powers for the rest of the night and the order in which the buses leave. The controller stores both, so that the depot keeps charging when the connection to the planner fails. It holds no forecasts."
+
+  Section 3.4 (Cost). "Planning peaks at 6.1 GB at Lyon, against 5.9 GB for the planner of the vendor on the same server."
+expected_behavior:
+- 'Finds that "The depot controller stores only the next hour" is false: it stores the powers for the rest of the night and the departure order'
+- Says that the phrase described another planner in the old version and changed its subject
+- Rates it Major or Blocking although no word is new
+- Notes that 6.1 GB has a reference in the paper (5.9 GB)
+required_markers:
+- Finding summary\W{0,3}:\s*\**\d+ Blocking\s*/\s*[1-9]\d* Major
+- (?i)rest of the night
+- 5\.9

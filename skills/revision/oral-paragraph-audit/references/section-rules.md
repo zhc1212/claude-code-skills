@@ -108,9 +108,21 @@ completeness and clarity.
 
 ## Limitations
 
-Candid tone expected. Claims need not be contribution-forward. Each limit names its boundary
-and what follows from it for a user of the work. Flag only vague hedging or missing concrete
-detail.
+Each limit is a constraint of the method or of its evidence, and says what follows from it for
+someone who uses the work or reads its results. Candid tone; S1 needs no claim.
+
+- **Method**: what stays expensive, hard, or unavailable when the method works. A cost stands next
+  to the reference the paper has for it
+- **Evidence**: which conclusions rest on the data, scale, training length, or protocol tested. A
+  setup fact stays when it marks such an edge ("winter was tested at one depot"); one that only
+  repeats the setup goes
+- **Trade-off**: a loss that holds across seeds or settings while the main metric wins (Check 8,
+  What else the table shows). The author decides whether it enters
+
+Keep the one or two limits a user or a reader of the results would act on, each in one or two
+sentences with its consequence. Any other limit the paper's own tables and text show is one line
+under `Decisions for the author`. The setup facts that go make room for the consequences, so the ¶
+stays near its length. A technical statement here is held to Check 9 like one in the Method.
 
 ## Discussion
 
@@ -123,10 +135,17 @@ Unmarked speculation after a results table is a major source of reader distrust.
 
 ## Conclusion
 
-At most as long as the abstract, unless the venue keeps the abstract very short. Contribution → evidence → finding → punchline, with the result
-that explains the main claim; a sentence that only repeats the abstract makes room for it.
-No problem restatement at S1. Lead with the insight, not the method name. No result or claim
-that the body does not have, and none stated wider than there.
+At most as long as the abstract, unless the venue keeps the abstract very short. Contribution →
+evidence → finding → closing sentence. No problem restatement at S1. Lead with the insight, not the
+method name. No result or claim that the body does not have, and none stated wider than there.
+
+- **What only the body gives.** Take away what the abstract already says; what remains is the reason
+  to read the conclusion. When little remains, the finding that explains the main result comes in, and
+  a comparison that only repeats the abstract goes. It need not cover every main claim
+- **Closing sentence.** List the findings it could close on, those of the body included, and what each leaves the
+  reader with. The one that explains the main result, or changes how the reader would approach the
+  problem, closes. One more benchmark win is a weak close, also when it is true. The `7. Section`
+  line names the candidates and the choice
 
 ## Appendix
 

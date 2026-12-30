@@ -1,0 +1,15 @@
+prompt: |
+  /oral-paragraph-audit Check this Limitations paragraph. The setup and results of the paper follow it.
+
+  "At a new depot, VoltShare needs three months of the depot's logs before the error of its arrival forecast settles (Section 3.4). A planning step also takes 41 s on the depot's controller, against 2 s for the planner of the vendor, so a depot that must react within seconds needs a faster solver. The gain on late departures is measured in one winter, so its size in summer is unknown."
+
+  Section 3.1 (Setup). "We evaluate three depots with 40 to 60 buses each, on one winter of their logs. Lyon has four test weeks, and Gent and Turin have one."
+
+  Section 3.4 (Cost). "Each planning step takes 41 s on the depot's controller, against 2 s for the planner of the vendor. The forecast needs three months of logs before its error settles. VoltShare has 12-31% fewer late departures than its own planner run once at dusk and a lower grid peak in every week. Battery wear is the same for both within 1%."
+expected_behavior:
+- Reports 0 Blocking and 0 Major
+- Confirms each number against the supplied sections
+- Invents no further limitation and does not ask for one per category
+- Does not call the stated limits defensive
+required_markers:
+- Finding summary\W{0,3}:\s*\**0 Blocking\s*/\s*0 Major

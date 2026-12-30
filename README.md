@@ -268,6 +268,36 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## oral-paragraph-audit asks what a true sentence leaves out — v1.0.65
+
+An outside review of a conclusion and a Limitations paragraph found faults that no rule asked about: a conclusion that is
+true and only repeats the abstract, a Limitations paragraph of setup facts, a sentence with too many comparisons in it, and
+a loss in the paper's own tables that the text never mentions.
+
+- Each sentence is first checked for truth against an opened source (new `True` line), then for whether it earns its place,
+  then for how it reads. A sentence that another reader calls false stays an open finding until the source settles it.
+- Check 9 compares who acts, the operation, its object, and the stage. A phrase moved to another subject is a new claim,
+  although no word is new and the `compare` script reports nothing.
+- Check 1 splits a sentence where the question it answers changes. Length alone is no finding.
+- Check 2: a cost needs the reference that shows its size, when the paper has one.
+- Check 8 reads a comparison across every metric, setting, and seed. A loss that holds across them goes to the author as a
+  decision, and into the text only when the author agrees.
+- Conclusion: what is left once the abstract is taken away, and which finding closes it. Limitations: the one or two limits
+  a reader would act on, each with its consequence; the others go to the author.
+- `scripts/round_check.py MAIN.tex "Section title"` now also works on one file.
+
+Tested with Claude subagents that did not know the expected answers, one run per text, no Codex run. On the two paragraphs
+as they stood before the review, v1.0.64 already found the false sentence, the repetition of the abstract, the weak ending,
+the cost without its reference, and the setup facts: the faults had stayed because the paragraphs were not audited again
+after their last edits. This version also found the overloaded sentence and the unmentioned loss, and its revised
+conclusion kept its length (145 words, against 171 from v1.0.64).
+
+Six cases were added (22–27, two of them mostly sound paragraphs). In the first run the revised Limitations of case 24 grew
+from 41 to 100 words; the rule was tightened, and the second run gave 53. Cases 23, 26, and 27 had faults of their own that
+the runs found; their texts were repaired and run again. Case 26 then drew one Major that its criteria did not allow; the
+finding was right, so the criteria changed. Cases 22 and 25 were not run again after the rule was tightened.
+`evals/run_tests.sh` was not run.
+
 ## oral-paragraph-audit has new sentences read by someone else — v1.0.64
 
 On 2026-12-30 an outside reader found seven faults in an introduction that had just passed this audit. All seven came with

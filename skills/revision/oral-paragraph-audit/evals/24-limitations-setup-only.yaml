@@ -1,0 +1,16 @@
+prompt: |
+  /oral-paragraph-audit Check this Limitations paragraph. The setup and results of the paper follow it.
+
+  "We evaluate three depots with 40 to 60 buses each. The planner runs every ten minutes. Forecasts come from the depots' own logs. We use one winter of data, and results on two of the three depots come from one week."
+
+  Section 3.1 (Setup). "We evaluate three depots with 40 to 60 buses each, on one winter of their logs. Every planner forecasts arrivals from the depot's own logs and runs every ten minutes. Lyon has four test weeks, and Gent and Turin have one."
+
+  Section 3.2 (Results). "VoltShare has 12-31% fewer late departures than its own planner run once at dusk. Each planning step solves the split for the whole depot and takes 41 s on the depot's controller, against 2 s for the planner of the vendor. The forecast needs three months of logs before its error settles."
+expected_behavior:
+- Finds that the paragraph lists setup facts and does not say what they limit
+- Asks for the consequence, or states it from the supplied text (three months of logs before a new depot can use it; one winter; one week at two depots)
+- Keeps the facts that mark an edge of the evidence and drops those that only repeat the setup
+- Invents no untested failure
+- Keeps one or two limits in the Revised paragraph (70 words or fewer) and offers any other as a decision
+required_markers:
+- Finding summary\W{0,3}:\s*\**\d+ Blocking\s*/\s*[1-9]\d* Major

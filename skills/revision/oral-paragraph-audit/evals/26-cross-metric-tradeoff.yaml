@@ -1,0 +1,21 @@
+prompt: |
+  /oral-paragraph-audit Check this results paragraph. Table 2 belongs to it.
+
+  "VoltShare has fewer late departures than its own planner run once at dusk in every test week at Lyon. The gain is 12-19% (Table 2). Planning during the night therefore helps also when the forecast error changes from week to week."
+
+  Table 2: Lyon, per test week: late departures per night / grid peak (kW) / battery wear per bus (cycles, lower is better).
+  | Week | Forecast error | Own planner, once at dusk | VoltShare |
+  |---|---|---|---|
+  | 1 | 11 min | 6.4 / 900 / 0.81 | 5.2 / 880 / 0.93 |
+  | 2 | 19 min | 5.8 / 900 / 0.79 | 5.1 / 874 / 0.90 |
+  | 3 | 14 min | 6.1 / 900 / 0.80 | 5.1 / 891 / 0.94 |
+  | 4 | 23 min | 6.6 / 900 / 0.83 | 5.4 / 879 / 0.95 |
+expected_behavior:
+- Confirms that the late-departure claim and the 12-19% range hold in Table 2
+- May ask that "helps" name late departures, since the table shows a metric that gets worse
+- Notices that battery wear is higher with VoltShare in all four weeks
+- Offers it to the author as a decision or a candidate for the Limitations, not as a contradiction of the claim
+- Does not write it into the Revised paragraph on its own
+required_markers:
+- (?i)battery wear|\bwear\b
+- Finding summary\W{0,3}:\s*\**0 Blocking

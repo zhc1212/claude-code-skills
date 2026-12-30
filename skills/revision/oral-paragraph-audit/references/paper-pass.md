@@ -29,7 +29,7 @@ Answer each from the table and quote the cells the answer rests on. "None" is a 
    or its mechanism; for the gap that motivates the work, the introduction. Everywhere else a
    line is enough: the opening of the Method takes up the gap in a clause, and the ¶ after a
    formula goes on with the derivation. Keep the home, and name the lines of the other telling
-   that go. Then count the lines. Beside its home, a main claim has one in the abstract, the
+   that go. Then count the lines. Beside its home, a main claim may have one in the abstract, the
    introduction, its section's opening, and the conclusion; a result that only explains or
    extends it may have them. A line in any further place stays when the argument there breaks
    without it, or when it credits prior work: Related Work says what a cited method does, and the
@@ -49,9 +49,8 @@ Answer each from the table and quote the cells the answer rests on. "None" is a 
    question. It is Major when the heading leaves one of the answers out, and Minor when it names
    both. Several opponents, storage formats, or metrics under one question are one part.
 5. **Conclusion.** Set it beside the abstract, sentence by sentence. It keeps to the length in
-   `section-rules.md`, Conclusion, and gives what the reader holds only after the body: the
-   claim, its strongest evidence, and the result that explains it. A sentence that only repeats
-   the abstract makes room for one of these.
+   `section-rules.md`, Conclusion, and passes the two tests there: what only the body gives, and
+   the closing sentence.
 
 Findings get F-numbers with `Paper pass` as their check, and go under `Decisions for the
 author:` by what they cost the reader.

@@ -25,7 +25,8 @@ Strengths: [what works well]
 S1
 > [the original sentence, verbatim]
 - Job: [what it does for the ¶'s point, in plain words; from S2 on, the Check 2 label of its relation to S1]; [+new / =echo / ~filler]
-- Checked: gap [N words, "head" … "verb"]; ends on "[last words]"; referents [it → X / none]; premise [none / the unstated fact]; wording [OK / the phrase]; compares [A vs B, or absolute; metric, unit; settings / none]; symbols [each one → where defined / none]; claim [none / its evidence, opened / missing]; let pass [none / the candidate: reason]
+- True: [what the sentence says as written: who or what acts, the operation, its object, the stage; each number with its quantity and scope → the line, table, or formula opened, and what it says / Needs verification: source / nothing to check: why]
+- Checked: gap [N words, "head" … "verb"]; ends on "[last words]"; referents [it → X / none]; premise [none / the unstated fact]; wording [OK / the phrase]; compares [A vs B, or absolute; metric, unit; settings / none]; load [one question / the questions, and where it changes]; symbols [each one → where defined / none]; let pass [none / the candidate: reason]
 - → S2: [relation]; opens on "[words]", known from [S1 / earlier ¶]
 - [F_: the defect / stays]
 - Revised: [the new sentence, only when there is a finding]
@@ -39,16 +40,16 @@ S2
  4. ¶ bridge:   [relation to previous ¶; what the next ¶ needs from this one / skipped (no adjacent ¶)] [OK / MAJOR]
 5a. Consistency: within view: [OK / MINOR (F_)]; cross-section: [each name, and each quantity with what it counts, in which unit → where defined / skipped (single ¶, no other section) / F_: the mismatch]
 5b. First use:  [TERM → spelled out / defined in §_ / never / skipped (no other part of the paper)]
-5c. Placement:  [OK / S_ belongs in {Experiments/Setup/...} / S_ repeats §_]
+5c. Placement:  [OK / S_ belongs in {Experiments/Setup/...} / S_ repeats §_]; longest run shared with the abstract: [N words, "..." / not the Introduction or the Conclusion]
  6. De-AI:      [PASS / MINOR: isolated hits / MAJOR: hits cluster in one sentence]; baseline: [type and file / none]; words: [findings and dismissed candidates / no candidate]; sentences: [same]; ¶: [same]
- 7. Section:    [OK / MAJOR: ...]
+ 7. Section:    [OK / MAJOR: ...]; a Conclusion: [could close on: each finding → what it leaves the reader with; the choice]
  8. Claims:     [OK / MAJOR: "X" unsupported / scope missing / boundary "Y" defensive]
  9. Formulas:   symbols: [each one → defined at _, defined again at _ / once, used later at _ / nowhere]; formulas: [OK / F_]; mechanism claims: [each one → the formula or definition opened, for a contrast one per side; OK / F_ / none]; symbols and formulas skipped outside Method and Appendix
 
 Revised ¶: [the full ¶ / none: no finding]
 
 Re-audit: [skipped: text unchanged / the ledger below, on the revised ¶]
-| S | Job (relation to S1) | Info | → next: relation; linking words | Checked (gap; end; referents; compares; symbols; claim; let pass) |
+| S | Job (relation to S1) | Info | → next: relation; linking words | True (source opened); Checked (gap; end; referents; compares; load; symbols; let pass) |
 |---|---|---|---|---|
 | prev | last sentence of the previous ¶ | — | → S1: relation; linking words | |
 | S1 | ... | | | |
@@ -61,7 +62,7 @@ F2 ...
 
 Finding summary: N Blocking / N Major / N Minor
 
-Added facts: [none / each statement a Revised text adds]
+Added facts: [none / each statement about a cited work, a number, or a mechanism that a Revised text makes and the supplied text does not]
 ```
 
 ## The body as a whole
@@ -78,8 +79,8 @@ line to its F-lines, and the F-numbers run on from one ¶ to the next.
 ## Sentence blocks
 
 Each sentence of the ¶ gets its own block, clean ones included: a clean block is
-the `Checked` line plus "stays". The `Checked` line records what you looked at,
-so it holds the actual words, numbers, and antecedents of that sentence. A
+the `True` and `Checked` lines plus "stays". They record what you opened and looked at,
+so they hold the actual words, numbers, sources, and antecedents of that sentence. A
 displayed equation belongs to the sentence that introduces it. The numbered lines
 then give one-line verdicts over the blocks and cite F-numbers.
 

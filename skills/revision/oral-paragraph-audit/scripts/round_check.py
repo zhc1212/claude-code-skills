@@ -1,5 +1,6 @@
 """What a round of edits did to one section: words per paragraph, the longest run of words shared with the abstract, and the sentences the old version lacks.
-usage: python3 round_check.py BEFORE.tex AFTER.tex "Section title"   (BEFORE is the file as it stood before the first edit of the round)"""
+usage: python3 round_check.py BEFORE.tex AFTER.tex "Section title"   (BEFORE is the file as it stood before the first edit of the round)
+       python3 round_check.py MAIN.tex "Section title"               (one file: words per paragraph and the shared run)"""
 import difflib, re, sys
 
 
@@ -22,8 +23,13 @@ def shared(paragraphs, abstract):
 
 
 sentences = lambda ps: [s for p in ps for s in re.split(r"(?<=[.?!])\s+(?=[A-Z\\$])", p)]
-if len(sys.argv) != 4:
+if len(sys.argv) not in (3, 4):
     sys.exit(__doc__)
+if len(sys.argv) == 3:
+    ps, abstract = read(*sys.argv[1:])
+    print("words per paragraph:", [len(p.split()) for p in ps])
+    print("longest run shared with the abstract: %d: %s" % shared(ps, abstract) if abstract else "no abstract in this file")
+    sys.exit()
 (old, old_abs), (new, new_abs) = (read(p, sys.argv[3]) for p in sys.argv[1:3])
 count = lambda ps: [len(p.split()) for p in ps]
 print("words per paragraph:", count(old), "->", count(new))

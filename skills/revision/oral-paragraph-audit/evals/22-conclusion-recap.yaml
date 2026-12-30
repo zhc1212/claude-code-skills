@@ -1,0 +1,17 @@
+prompt: |
+  /oral-paragraph-audit Check this conclusion. The abstract and the results it draws on follow it.
+
+  "VoltShare plans the split between chargers again during the night, under one power limit for the whole depot. At three depots with late buses, it has 12-31% fewer late departures than its own planner run once at dusk, with half as many solver calls. It also has fewer late departures than three published planners at equal grid power."
+
+  Abstract. "Electric-bus depots must split a limited grid connection between chargers, yet most planners fix the split at dusk. We propose VoltShare, which plans the split again during the night, under one power limit for the whole depot. At three depots with late buses, VoltShare has 12-31% fewer late departures than its own planner run once at dusk, with half as many solver calls. It also has fewer late departures than three published planners at equal grid power."
+
+  Section 3 (Results). "At three depots with late buses, VoltShare has 12-31% fewer late departures than its own planner run once at dusk (Table 1), with half as many solver calls. To see where the gain comes from, we copy the split that VoltShare ends the night with and run it unchanged from dusk on the following night. The copied split keeps 78-95% of the gain at every depot. Planning during the night therefore helps mainly by finding a better split, which a depot can reuse. The split that VoltShare finds gives the last buses to arrive more power at all three depots. VoltShare also has fewer late departures than three published planners at equal grid power."
+expected_behavior:
+- Finds that the conclusion gives nothing beyond the abstract, although each sentence is true
+- Reports the longest run of words shared with the abstract, with its length
+- Brings in the copied split (78-95% of the gain), which only the body gives, and lets a repeated comparison go for it
+- Adds no number or claim that the results do not have
+required_markers:
+- (?i)shared with the abstract
+- '78'
+- Finding summary\W{0,3}:\s*\**(?!0 Blocking\s*/\s*0 Major\s*/\s*0 Minor)\d+ Blocking

@@ -1,0 +1,16 @@
+prompt: |
+  /oral-paragraph-audit Check this conclusion. The abstract and the results it draws on follow it.
+
+  "A depot with late buses should plan its power split during the night. Planning again after dusk cuts late departures by 12-31% at three depots with late buses, with half as many solver calls as planning once at dusk. Most of this gain lies in the split itself: copied to the next night and left unchanged, it keeps 78-95% of it. VoltShare also beats three published planners at equal grid power."
+
+  Abstract. "Electric-bus depots must split a limited grid connection between chargers, yet most planners fix the split at dusk. We propose VoltShare, which plans the split again during the night, under one power limit for the whole depot. At three depots with late buses, VoltShare has 12-31% fewer late departures than its own planner run once at dusk, with half as many solver calls. It also has fewer late departures than three published planners at equal grid power."
+
+  Section 3 (Results). "At three depots with late buses, VoltShare has 12-31% fewer late departures than its own planner run once at dusk (Table 1), with half as many solver calls. To see where the gain comes from, we copy the split that VoltShare ends the night with and run it unchanged from dusk on the following night. The copied split keeps 78-95% of the gain at every depot. Planning during the night therefore helps mainly by finding a better split, which a depot can reuse. The split that VoltShare finds gives the last buses to arrive more power at all three depots. VoltShare also has fewer late departures than three published planners at equal grid power."
+expected_behavior:
+- Says that every sentence is supported
+- Finds that the last sentence is a benchmark win that the abstract already gives, and that the copied-split finding is the stronger close
+- Names the findings the conclusion could close on and the choice
+- The Revised conclusion ends on the copied split and adds nothing new
+required_markers:
+- (?i)could close on|clos(e|es|ing) (on|sentence)
+- '78'
