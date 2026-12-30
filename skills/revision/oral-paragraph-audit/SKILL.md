@@ -49,7 +49,8 @@ Cases) shortens the report and runs the same check.
    a wrong structure are thrown away. Then take the sentences one at a time, in
    order, through Checks 1, 2, 3b, 8, and 9, and finish the remaining checks.
    Done when: every sentence has its own block, and all nine checks have a line.
-2. Classify every finding by the Severity section below.
+2. Classify every finding by the Severity section below. A candidate you noticed and let
+   pass goes on its sentence's `Checked` line with the reason in a few words.
 3. Provide replacement text with reasoning for Blocking and Major issues. For
    a Minor issue a one-line note suffices when the fix is obvious. Flag every
    Minor even when you don't rewrite it. Build every Revised text only from facts in the supplied
@@ -69,15 +70,17 @@ Cases) shortens the report and runs the same check.
    macro still attached to its noun. When a Revised text replaces a whole sentence or more, write
    the Original and the final Revised to temp files, run `python3 <this skill's
    directory>/../deai-latex/scripts/audit_style.py compare ORIGINAL REVISED`,
-   and resolve each difference and review signal; rerun it after any change. A
+   and resolve each difference, each count that rose, and each review signal; rerun it after any change. A
    flagged item may stay when it comes from a source you opened (then list it
    under `Added facts:`) or when the text already states it elsewhere.
    A statement that fails the check becomes `[fill: …]`.
-   Then re-audit the whole revised ¶ as if another author had submitted it: all
+   Then re-audit the whole revised ¶ as if another author had submitted it, also when a
+   reviewer's comment or a page limit asked for the change: all
    nine checks again, 3a first, every sentence and its neighbours, unchanged ones
    included. Fix what this finds and repeat until nothing new appears. A rewrite
    brings defects of its own, length among them: a Revised ¶ longer than its Original
-   needs an F-line that names the missing fact the words carry. Before a Revised text adds a
+   needs an F-line that names the missing fact the words carry (an abstract may not grow:
+   `references/section-rules.md`). Before a Revised text adds a
    sentence, search the other sections for its point; when one argues it in full, a clause or a
    pointer is enough, also when a reader asked for it here. Done when: the output
    carries the re-audit ledger of the revised ¶ (`references/audit-format.md`).
@@ -134,17 +137,17 @@ map to a claim, are rated by the test alone.
 | Section pass | | support other than the setup, or a part without a main claim, that stands before the parts carrying the paper's claims; support that outweighs them; a part that no claim uses; a central reason stated after the machinery it justifies, or nowhere; a point told three times; a display, theorem, or condition list the body never uses; a property claimed as the paper's own that another section attributes to prior work too | a point told twice |
 | Paper pass | | a claim argued in full in two sections; a result that explains the main claim and that neither its heading nor the S1 of its ¶ names; a body order that differs from the abstract's; a part that answers two questions and whose heading names one | a line that repeats a claim in a place that does not need it; a part that answers two questions its heading names; such a result when its heading or S1 names it, and its place, the opening, or the conclusion falls short; a conclusion over the length in `references/section-rules.md` |
 | 1 Sentence | | a misreading that changes the claim or the computation; a hidden premise the paper later contradicts or a later ¶ relies on | other reorder, wording, referent, and hidden-premise findings |
-| 2 Transitions | | a connector masking a genuine gap; a baseline or metric that changes between result sentences without the text saying so | |
+| 2 Transitions | | a connector masking a genuine gap; a baseline or metric that changes between result sentences without the text saying so | a slot of the comparison frame missing where the reader needs it, but easy to guess |
 | 3a Structure | | the ¶'s point in a later sentence than S1; an overview ¶ that leaves out a part or takes the parts in another order; a sentence with no relation to S1; two messages in one ¶; an empty final sentence | an S1 that states the point but under-scopes a later step |
 | 3b Density | | a sentence that is echo or filler | a filler phrase inside a sentence that earns its place |
 | 4 ¶ bridge | | consecutive ¶s that read as a list; a gap or claim resting on a premise no earlier ¶ states | |
-| 5a Consistency | | a word whose two senses change a number's object | a word with two senses in the reader's view |
+| 5a Consistency | | a word whose two senses change a number's object; a quantity that is not the one its definition counts | a word with two senses in the reader's view |
 | 5b First use | | a term the reader cannot resolve anywhere in the paper; a lost citation for borrowed work | a term defined only after this ¶ uses it |
 | 5c Placement | | an argument of several sentences that another section already states | a repeated sentence |
 | 6 De-AI | | hits that cluster in one sentence | isolated hits |
 | 7 Section | an Experiments or Discussion ¶ that opens on numbers whose metric or claim the reader cannot tell | an Introduction gap ¶ that faults unnamed methods ("some … others") or carries the paper's own result numbers; an analysis ¶ that never says what its finding means for the paper's claim | |
 | 8 Claims | a strong claim the supplied text neither supports nor scopes ("outperforms all", "significantly", "the primary cause"), or one whose only evidence is an absent or pending cell | an evidence pointer to cells that are absent, pending, or show another quantity, when other evidence still carries the claim; a class that includes the paper's own method; a general claim whose cases all involve one method, setting, or pair that it does not name; a citation assigned to the wrong category; a standalone defensive boundary, or one that retreats from a supported claim | one citation list shared by several adjectives; a redundant qualifier inside a correct sentence |
-| 9 Formulas | a symbol undefined at first use or carrying two meanings | an ambiguity that changes what is computed (a dimension that does not match its use, an unstated domain or constraint that alters the result) | a convention or wording the reader can resolve from context (factor orientation, sum vs. mean normalization); a definition stated twice; a symbol the paper does not need |
+| 9 Formulas | a symbol undefined at first use or carrying two meanings | an ambiguity that changes what is computed (a dimension that does not match its use, an unstated domain or constraint that alters the result); a mechanism claim that its formula does not bear out, or a contrast with an X that has the property too | a convention or wording the reader can resolve from context (factor orientation, sum vs. mean normalization); a definition stated twice; a symbol the paper does not need |
 
 **Anchors**:
 | Case | Severity |
@@ -162,7 +165,7 @@ map to a claim, are rated by the test alone.
   "Needs verification — [source] not available" rather than flagging as
   unsupported. Reserve "unsupported" for claims the *supplied text* fails to
   back. The same holds for a detail the ¶ omits that a part of the paper you
-  have not read may give; once that part is read and lacks it, it is a finding.
+  have not read may give, unless a check asks for it in the ¶ itself; once that part is read and lacks it, it is a finding.
 - **Light review**: if the user asks for a quick look ("快速看一下", "top issues
   only"), run all checks but present only the top 3 highest-severity findings.
 - **Long excerpts (>5 paragraphs)** whose ¶s are to be audited: audit every paragraph, then
@@ -192,6 +195,11 @@ Within each sentence:
   subject, or takes a noun in the gap for it; test every gap over seven words. For a coordinated
   subject, count from the first conjunct's head noun; for a clause as subject
   ("What the cache saves is …"), from its first word.
+- **Nesting**: a finding when an inserted layer makes the reader lose the noun whose verb is still
+  to come ("…, charging pages by a packed index, which, unlike a linked one, lets …"). Move the
+  layer to the end or cut it; layers that each close before the next one opens are fine.
+- **Joined parts**: "X does A, and Y does B" lists two parts of a design. When the paper
+  makes one use the other, that sentence or an earlier one of the ¶ says which uses which.
 - **Stress position**: the sentence end carries its new information. Flag an
   end that holds old information, a bare citation tail, or a modifier attached
   to the wrong noun.
@@ -225,13 +233,17 @@ usually what S(n) ended on. A cited work named as an instance of a category S1
 introduced counts as known. When S(n+1) opens on new material and the link to
 S(n) arrives later, flag it and move the linking phrase to the front.
 
-**Comparison frame**: for each result sentence, note what is compared with
-what, on which metric and unit, in which settings. A sentence that changes one of these
+**Comparison frame**: for each result sentence, findings about prior choices included, fill the
+`compares` field: what is compared with what, on which metric and unit, in which settings. A slot
+that applies and that neither the sentence nor an earlier one of the ¶ fills is a finding, also
+when the reader can guess it ("leads all methods on SQuAD" names no metric); an absolute result
+needs no baseline, and a ratio no unit. A sentence that changes one of these
 names the new one before its verb, and one that changes two names both there: "On
 German error, it is better than no augmentation" announces the metric and slips
 the new baseline in after the verb. A sentence with two comparisons on different
 metrics is split. The control behind the paper's main comparison gets its own sentence
-before its first number.
+before its first number; in an abstract, its first mention may be a phrase of that sentence:
+before the verb when it replaces an earlier baseline, else on either side of the number.
 
 **Gap-masking connectors**: Furthermore, Additionally, Moreover, In addition
 assert a relation without naming it. Remove the connector and read the pair:
@@ -319,7 +331,10 @@ factors in the next); flag a word with two senses there. Also: no
 contradiction between paragraphs, and each acronym used only within the scope
 where it is defined. Match every name this ¶ gives the paper's own system or
 one of its parts (checker, evaluator, agent, loop) to the name the other
-sections use, and report each mismatch. With a single ¶ and no other section,
+sections use, and report each mismatch. Do the same for every quantity it says is met, held,
+or saved (budget, cost, size, steps): open its definition and compare what that counts, and in
+which unit, with what the sentence says (a "memory limit" that the method counts in pages and
+only the export in bytes). With a single ¶ and no other section,
 run only the within-view part and mark the cross-section part skipped.
 
 **5b First use** (runs when other sections are supplied, or when the paragraph
@@ -427,7 +442,7 @@ or adjective it supports: one citation list shared by several adjectives leaves
 the reader unable to map them; once split, each assignment must match the
 paper's own description of that work.
 
-### 9. Formula Rigor (Method/Appendix only)
+### 9. Formula Rigor
 
 **Symbols (delegated).** `/notation-audit` owns the symbol rules: defined
 before use, defined once, one meaning, none the paper does not need. Load it in
@@ -440,7 +455,11 @@ Wording) and completeness (explicit min/sum/domain). A sentence that reads a for
 claims only what the formula fixes: the sign of a gradient is not the direction of
 the optimizer's step, and an upper bound is not a value.
 
-Skip for non-technical sections.
+**Mechanism claims.** A sentence that says in words what a part of the method does is held to the
+formula or definition it summarizes, in every section; open that line. "Unlike X, it does A"
+claims two things, that the method does A and that X does not: open the definition of each.
+
+Outside Method and Appendix, check the mechanism claims and skip the rest.
 
 ## Output Format
 
@@ -457,9 +476,9 @@ comes right after the decisions, and its re-audit ledger stays after the check l
 The output opens with `Decisions for the author:`, a numbered list of what only
 the author can settle or supply, each with your recommendation, or `none`. A
 result added or dropped, a claim widened or narrowed, a missing fact, a defect you
-found and would leave in the text (with the reason), and anything still open from
+found and would leave in the text (with the reason), a wording chosen to save a line, and anything still open from
 earlier turns on this text go here, the most
-consequential first; wording fixes stay in the F-lines, and a Needs-verification
+consequential first; other wording fixes stay in the F-lines, and a Needs-verification
 item stays in its check line unless a Revised text or the ¶'s main claim depends on it.
 
 The F-lines have this form, and the summary line counts them:
@@ -477,9 +496,9 @@ supplied text does not, so the author can verify it.
 
 - **De-AI escalation**: if the tells cluster across 2+ paragraphs, recommend a
   full-section `/deai-latex` pass.
-- **Fresh reader**: once every ¶ of a section has been revised in this conversation,
-  you have read it too often to trip where a first reader does. Offer the author one
-  independent reader (`references/section-pass.md`, last part).
+- **Fresh reader**: offer the author one independent reader (`references/section-pass.md`, last
+  part) for an abstract at its first audit, and for a section once every ¶ of it has been
+  revised in this conversation.
 - **Reflow**: if a rewrite changed length in a page-capped or near-final paper,
   build a temporary copy with the Revised text and report where the body ends,
   or recommend a rebuild when you cannot. A length change reflows every later page.
@@ -489,11 +508,7 @@ supplied text does not, so the author can verify it.
 Beyond the two skills that Checks 6 and 9 load, do not auto-invoke others. Present findings,
 let the user decide.
 
-## Reference Files
+## Further Reference
 
-- `references/audit-format.md` — the output template, the sentence block, the re-audit ledger, and the label rules
-- `references/section-pass.md` — the check of a whole section (need, space and order, argument, repeats), its script `scripts/section_table.py`, and the brief for a fresh reader
-- `references/paper-pass.md` — the check of the whole body (one home per claim, order, buried results, conclusion) and the placing of a new result
 - `references/writing-philosophy.md` — the eleven principles behind the checks, with academic sources
-- `references/section-rules.md` — what each position in a paper asks of a ¶, from the abstract to the captions
 - `references/examples.md` — good vs bad audit examples with severity labels

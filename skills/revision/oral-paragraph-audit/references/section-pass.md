@@ -58,10 +58,12 @@ moves or deletes the sentences the ¶ audits would polish; the audits of the ¶s
 
 ## Fresh reader
 
-Offer this when the section is finished, and start it only when the author agrees. One
-subagent, not a fork, with file paths and no word of your opinion, the edit history,
-or project notes. Its brief: read the abstract, the introduction, and the section once,
-straight through, in the PDF; before looking anything up, write the method in its own
+The handoff in `SKILL.md` says when to offer this; start it only when the author agrees. One
+subagent, not a fork, or another model, with file paths and no word of your opinion, the edit
+history, or project notes. For an abstract, it first gets the abstract alone and writes, sentence
+by sentence, what it had to guess: which metric, which unit, compared with what, how two parts
+work together. Its brief: read the abstract (unless just read), the introduction, and the section
+once, straight through, in the PDF; before looking anything up, write the method in its own
 words, every place where it reread or guessed, and every place it wanted to skip; then
 check the formulas, the claims, and the agreement with the other sections; then rank at
 most eight problems by what they would cost in review, each with its location, the

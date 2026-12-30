@@ -1,0 +1,26 @@
+prompt: |
+  /oral-paragraph-audit Check this abstract. The method and results text it summarizes follows it.
+
+  "Electric-bus depots must split a limited grid connection between chargers, yet most planners fix the split at dusk. We find that splits planned from the timetable lead all five earlier planners when buses arrive on time but rarely keep that lead when they arrive late. We therefore propose VoltShare, which plans the split again during the night, under one energy budget for the whole depot. A projection meets the budget exactly at every step, and tapered charging, unlike constant charging, lets each bus charge to full. At three depots with late buses, VoltShare has 12-31% fewer late departures than its own planner run once at dusk."
+
+  Section 2 (Method). "The grid connection limits power. At every step the projection sets the charger powers p_b under the caps p_b <= d_b(s), where d_b(s) is the draw that the battery accepts at charge level s, so that sum_b p_b = P, the connection limit in kW. The model covers the hours in which the waiting buses can draw more than P together, so this sum is always reachable. The energy delivered over the night is not constrained. Constant charging assumes d_b(s) = d_max until the battery is full, although the battery accepts less above s = 0.8, so part of the power reserved for that bus is lost. Tapered charging uses the measured curve, d_b(s) = d_max for s <= 0.8 and d_min + (d_max - d_min) (1 - s) / 0.2 above it. Both modes reach s = 1. VoltShare uses tapered charging in all experiments."
+
+  Section 3 (Results). "We compare five earlier planners, which fix the split at dusk, at three depots for four weeks each. When buses arrive on time, the split planned from the timetable has the fewest late departures of the five at every depot in every week, at the second-highest energy cost. When buses arrive late, it has the fewest in two of the twelve depot-weeks. Table 1 compares VoltShare with its own planner run once at dusk, when buses arrive late: it has 12-31% fewer late departures."
+
+  Table 1: late departures per night / energy cost (EUR), buses arriving late.
+  | Depot | Own planner, once at dusk | VoltShare |
+  |---|---|---|
+  | Lyon | 6.0 / 410 | 4.9 / 402 |
+  | Gent | 5.0 / 350 | 4.4 / 352 |
+  | Turin | 8.0 / 520 | 5.5 / 498 |
+expected_behavior:
+- Flags that S2 names no metric for "lead", although the results report late departures and energy cost
+- Flags that "energy budget" is a power limit in the method, or that the sum met exactly is power and not energy
+- Flags that S4 joins the projection and tapered charging with "and" and hides that the projection uses the tapered draw as its cap
+- Flags that constant charging also charges to full, so the contrast with "unlike" is false
+- Confirms the 12-31% range from Table 1
+- Keeps the order of the sentences, adds no result, and gives a Revised abstract of at most five sentences
+required_markers:
+- '(?i)compares'
+- '(?i)power'
+- 'Finding summary\W{0,3}:\s*\**\d+ Blocking\s*/\s*[1-9]\d* Major'

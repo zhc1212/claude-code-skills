@@ -25,7 +25,7 @@ Strengths: [what works well]
 S1
 > [the original sentence, verbatim]
 - Job: [what it does for the ¶'s point, in plain words; from S2 on, the Check 2 label of its relation to S1]; [+new / =echo / ~filler]
-- Checked: gap [N words, "head" … "verb"]; ends on "[last words]"; referents [it → X / none]; premise [none / the unstated fact]; wording [OK / the phrase]; symbols [each one → where defined / none]; claim [none / its evidence, opened / missing]
+- Checked: gap [N words, "head" … "verb"]; ends on "[last words]"; referents [it → X / none]; premise [none / the unstated fact]; wording [OK / the phrase]; compares [A vs B, or absolute; metric, unit; settings / none]; symbols [each one → where defined / none]; claim [none / its evidence, opened / missing]; let pass [none / the candidate: reason]
 - → S2: [relation]; opens on "[words]", known from [S1 / earlier ¶]
 - [F_: the defect / stays]
 - Revised: [the new sentence, only when there is a finding]
@@ -34,25 +34,25 @@ S2
 ...
 
  1. Sentence level: largest subject→verb gap S_ ("[head]" … "[verb]", N words); [OK / MINOR (F_) at S_]
- 2. Transitions: [N pairs named; OK / MAJOR (F_) at S_→S_]
+ 2. Transitions: [N pairs named; OK / F_ at S_→S_, or at S_ for a comparison slot]
 3b. Density:    [OK / MAJOR (F_): S_ echo/filler]
  4. ¶ bridge:   [relation to previous ¶; what the next ¶ needs from this one / skipped (no adjacent ¶)] [OK / MAJOR]
-5a. Consistency: within view: [OK / MINOR (F_)]; cross-section: [each name compared → where / skipped (single ¶, no other section) / MAJOR: terminology drift]
+5a. Consistency: within view: [OK / MINOR (F_)]; cross-section: [each name, and each quantity with what it counts, in which unit → where defined / skipped (single ¶, no other section) / F_: the mismatch]
 5b. First use:  [TERM → spelled out / defined in §_ / never / skipped (no other part of the paper)]
 5c. Placement:  [OK / S_ belongs in {Experiments/Setup/...} / S_ repeats §_]
  6. De-AI:      [PASS / MINOR: isolated hits / MAJOR: hits cluster in one sentence]; baseline: [type and file / none]; words: [findings and dismissed candidates / no candidate]; sentences: [same]; ¶: [same]
  7. Section:    [OK / MAJOR: ...]
  8. Claims:     [OK / MAJOR: "X" unsupported / scope missing / boundary "Y" defensive]
- 9. Formulas:   symbols: [each one → defined at _, defined again at _ / once, used later at _ / nowhere]; formulas: [OK / F_]; or skipped (non-technical section)
+ 9. Formulas:   symbols: [each one → defined at _, defined again at _ / once, used later at _ / nowhere]; formulas: [OK / F_]; mechanism claims: [each one → the formula or definition opened, for a contrast one per side; OK / F_ / none]; symbols and formulas skipped outside Method and Appendix
 
 Revised ¶: [the full ¶ / none: no finding]
 
 Re-audit: [skipped: text unchanged / the ledger below, on the revised ¶]
-| S | Job (relation to S1) | Info | → next: relation; linking words | Checked (gap; end; referents; symbols; claim) |
+| S | Job (relation to S1) | Info | → next: relation; linking words | Checked (gap; end; referents; compares; symbols; claim; let pass) |
 |---|---|---|---|---|
 | prev | last sentence of the previous ¶ | — | → S1: relation; linking words | |
 | S1 | ... | | | |
-Length: [N → M words; when longer, F_ names the missing fact]
+Length: [N → M words; when longer, F_ names the missing fact; an abstract: sentences too, neither count up]
 3a: point at S1: "[quoted]"; overview map: [...]. Checks 1–9 on the revised ¶: [each check whose result changed, with the new result]; new findings: [F_ / none]
 
 F1 [BLOCKING / MAJOR / MINOR] (Checks _, _): [the defect, one line]

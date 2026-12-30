@@ -268,6 +268,36 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## oral-paragraph-audit reads what an abstract leaves unsaid — v1.0.63
+
+On 2026-12-30 an outside reader found four faults in an abstract that this audit had passed: a result that names no
+metric, a budget named in one unit and counted in another, two parts of a design joined by "and" although one uses the
+other, and an "unlike X" contrast that leaves out what X does.
+
+- Check 2 fills a `compares` field for every result sentence: what against what, metric and unit, settings. A slot that
+  applies and stays empty is a finding, also when the reader can guess it.
+- Check 5a treats a quantity (budget, cost, size, steps) like a name: open its definition and compare what it counts.
+- Check 1 has two new bullets. "X does A, and Y does B" must say which uses which, and an inserted layer must not make
+  the reader lose the noun whose verb is still to come.
+- Check 9 now holds mechanism claims to their formula in every section, the abstract included. "Unlike X, it does A"
+  makes two claims, and the auditor opens the definition behind each.
+- An abstract keeps its length: a revision has no more sentences and no more words than its original. Seeds,
+  aggregation, and counts of settings stay in the body, and their absence is a finding only when the sentence reads
+  false without them.
+- A candidate the auditor lets pass is listed with its reason. An edit made for a reviewer or a page limit gets the same
+  re-audit as any other. A fresh reader is offered at an abstract's first audit and reads the abstract alone first.
+
+Tested on one real abstract before and after its review and on a sound control, one run per version and model, so the
+counts show direction and not rates. On the abstract before review the old text led Claude to one of the four faults and
+the new text to all four. Codex (GPT-6.3 Astra) went from the budget alone to the budget, the metric, and the joined
+parts; it reworded the contrast without reporting it as a fault. Revisions no longer grow: the last round gave
+179 to 179 words with Claude and 177 to 175, 184 to 184, and 107 to 107 with Codex, where the old text had let one
+abstract grow from 182 to 227. Codex remains the harsher auditor. On the sound control its Major findings fell from three
+to one, not to zero, and on the reviewed abstract it still reports four, two of which we would not act on. Codex
+reviewed the rules twice; its last review asked for one more fix and a few alignments, which are in, and it has not seen
+the text since. Cases 20 and 21 are new; both versions find most of what case 20 plants, so it guards against regressions
+and does not show the gain. They were run by hand and not through `run_tests.sh`.
+
 ## oral-paragraph-audit reads the whole paper — v1.0.62
 
 On 2026-12-29 an outside review found faults in a paper whose sections had each passed: one argument made in full in

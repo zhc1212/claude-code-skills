@@ -14,6 +14,14 @@ per main claim of the paper; a detail the introduction leaves out has no place h
   Your own method name is fine. Severity: **MAJOR**.
 - **Expand all abbreviations** on first use unless universally standard at the target venue.
 - **No section or table references** — the abstract is read in isolation.
+- **What the body holds.** Seeds, aggregation, counts of settings, and unit arithmetic stay in the
+  body. Their absence is a finding only when the sentence reads false without them (a win stated
+  for every ratio that holds at two); here this goes before Check 8.
+- **Same length.** A Revised abstract has no more sentences and no more words than its
+  Original. Put a missing metric, unit, or link inside the
+  sentence that lacks it and cut words that carry less; the introduction does the explaining. A
+  finding whose fix does not fit keeps its F-line, and the fix goes under `Decisions for the
+  author:` with the words it would replace.
 
 ## Introduction
 
