@@ -306,10 +306,6 @@ class Checks(unittest.TestCase):
         self.assertFalse(separate_rows(ink, *boxes, dpi=72))
 
     def test_shared_text_run_and_real_overlaps(self):
-        if not (
-            SCRIPTS.parents[1] / "nature-figure/scripts/audit_figure_collisions.py"
-        ).is_file():
-            self.skipTest("sibling nature-figure skill unavailable")
         with fitz.open() as doc:
             page = doc.new_page(width=240, height=96)
             page.insert_text((10, 20), "Q", fontsize=10)

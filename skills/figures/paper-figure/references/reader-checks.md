@@ -40,4 +40,4 @@ Verify the actual answers first. If a preferred version causes a factual error, 
 
 A missing or failed reader yields **INCOMPLETE** with exit 2. For `keep` each nonempty line needs three valid votes per image. Duplicate, missing or out-of-range answers invalidate the affected tally. On a complete tally exit 1 signals a loss on the **first** image. Put the candidate first. Check diagnostics for command errors before interpreting a nonzero status. An exit of 0 says only that the checks ran and no candidate majority loss was recorded. Treat command errors, unavailable readers and partial replies as missing evidence. Never turn an unanswered check into a pass.
 
-Local checks run with `python3 -m unittest discover -s tests -v`. The reader stubs exercise success and failure without contacting any service. Geometry tests require the sibling nature-figure collision script.
+Local checks run with `python3 -m unittest discover -s tests -v`. The reader stubs exercise success and failure without contacting any service.

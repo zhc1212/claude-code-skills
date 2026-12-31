@@ -1,7 +1,7 @@
 """Check exported figure PDFs before anyone reviews them: what the eye meets first, collisions, smallest text, objects cut by the page
 edge or too thin to see, and colours that merge in grayscale.
 usage: python3 check_plot.py OUT_DIR fig.pdf [fig2.pdf ...]
-Prints candidates and writes a grayscale and a blurred glance PNG per figure to OUT_DIR. The collision geometry comes from nature-figure's
+Prints candidates and writes a grayscale and a blurred glance PNG per figure to OUT_DIR. The collision geometry comes from
 audit_figure_collisions.py; a crossing it reports counts only when the page without its words shows an edge right behind the letters, so a
 line that ends under a disc, a cell or a label's mask is left out.
 The 10 L* threshold follows bigohofone/paper-figure-skill (MIT)."""
@@ -11,8 +11,7 @@ import fitz
 import numpy as np
 from PIL import Image, ImageFilter
 
-COLLIDE = Path(__file__).resolve().parents[2] / "nature-figure/scripts/audit_figure_collisions.py"
-if not COLLIDE.exists(): COLLIDE = Path("~/.claude/skills/nature-figure/scripts/audit_figure_collisions.py").expanduser()
+COLLIDE = Path(__file__).with_name("audit_figure_collisions.py")
 
 
 def lab_l(c):
@@ -157,22 +156,20 @@ def main(out, pdfs):
         ink = np.abs(full - bare).max(2) > 40
         lost = [w[4] for w in page.get_text("words") if not ink[max(0, int(w[1] * 300 / 72)):int(w[3] * 300 / 72) + 1, max(0, int(w[0] * 300 / 72)):int(w[2] * 300 / 72) + 1].any()]
         if lost: print(f"   words that cannot be seen, covered or in the colour of their ground, {len(lost)}: " + ", ".join(map(repr, lost[:6])))
-        if COLLIDE.exists():
-            r = subprocess.run([sys.executable, str(COLLIDE), str(pdf), "--json"], capture_output=True, text=True, timeout=60)
-            if not r.stdout.startswith("{"):
-                raise SystemExit(f"collision audit failed for {pdf} (exit {r.returncode}): {r.stderr.strip()[-200:]}")
-            F = json.loads(r.stdout)["findings"]
-            keep = []
-            for f in F:
-                if f["page"] == 1:
-                    if f["kind"] == "text-text" and separate_rows(ink, f["text_bbox"], f["other_bbox"]):
-                        continue
-                    if f["kind"] in ("text-stroke", "text-fill-edge") and not behind(full, bare, f["text_bbox"]):
-                        continue
-                keep.append(f)
-            for f in keep: print(f"   [{f['severity']}] {f['kind']}: {f['message']}: {f['text'].strip()[:40]!r}" + (f" and {f['other_text'].strip()[:40]!r}" if f["other_text"] else ""))
-            n = [sum(f["severity"] == v for f in keep) for v in ("FAIL", "WARN")]; print(f"   collisions: {n[0]} fail, {n[1]} warn" + (f"; {len(F) - len(keep)} ruled out at 300 dpi" if len(F) > len(keep) else ""))
-        else: print("   collisions not checked: nature-figure is not installed")
+        r = subprocess.run([sys.executable, str(COLLIDE), str(pdf), "--json"], capture_output=True, text=True, timeout=60)
+        if not r.stdout.startswith("{"):
+            raise SystemExit(f"collision audit failed for {pdf} (exit {r.returncode}): {r.stderr.strip()[-200:]}")
+        F = json.loads(r.stdout)["findings"]
+        keep = []
+        for f in F:
+            if f["page"] == 1:
+                if f["kind"] == "text-text" and separate_rows(ink, f["text_bbox"], f["other_bbox"]):
+                    continue
+                if f["kind"] in ("text-stroke", "text-fill-edge") and not behind(full, bare, f["text_bbox"]):
+                    continue
+            keep.append(f)
+        for f in keep: print(f"   [{f['severity']}] {f['kind']}: {f['message']}: {f['text'].strip()[:40]!r}" + (f" and {f['other_text'].strip()[:40]!r}" if f["other_text"] else ""))
+        n = [sum(f["severity"] == v for f in keep) for v in ("FAIL", "WARN")]; print(f"   collisions: {n[0]} fail, {n[1]} warn" + (f"; {len(F) - len(keep)} ruled out at 300 dpi" if len(F) > len(keep) else ""))
 
 
 if __name__ == "__main__":

@@ -268,6 +268,13 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## paper-figure carries its own collision check — v1.0.70
+
+`check_plot.py` called a script of `nature-figure`, an upstream skill, and relied on a fix that had never been committed
+here, so one test failed in a fresh clone since v1.0.61. The script with the fix is now
+`paper-figure/scripts/audit_figure_collisions.py` (from nature-skills, Apache-2.0, license beside it), and `nature-figure`
+matches its upstream again. The output on five print-size figures is unchanged.
+
 ## Figure skills act on what readers stumble on — v1.0.69
 
 A review of one paper's figures asked why earlier checks had passed them. The readers' remarks had been recorded, but no
