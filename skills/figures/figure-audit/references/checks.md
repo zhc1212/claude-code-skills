@@ -98,7 +98,8 @@ Check:
   never bridged by a line (K-Dense `scientific-visualization`)
 - **Ranges are deliberate**. Bars and filled areas start at zero, since length is the encoding;
   lines, points, intervals and confidence bands may use a narrower range chosen for the effect
-  size the claim warrants. Compared panels share a range. Log axes say so. A broken-axis mark does
+  size the claim warrants. Panels whose values are compared with each other share a range; panels that
+  each compare their own items may differ when the figure or caption says so. Log axes say so. A broken-axis mark does
   not remove the exaggeration a truncated range creates (Wilke ch. 17; Correll, Bertini &
   Franconeri, CHI 2020). MAJOR when the range magnifies an effect beyond the text's claim.
 - Legend complete — every data series appears

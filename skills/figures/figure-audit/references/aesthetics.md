@@ -106,7 +106,8 @@ Text of one role (panel label, axis label, tick label, legend, annotation) share
 weight and family; roles keep a visible order (panel labels ≥ axis labels ≥ tick labels).
 Figure text sits close to the caption size so the figure reads as part of the page (the bar:
 ratio ≥ 0.8, B7; a venue's own value, such as ICML's caption size, is checked under Check 10). The paper
-follows one family convention (sans throughout as Nature requires, or the body family); bold,
+follows one family convention (sans throughout as Nature requires, or the body family, or one per figure
+type when the author chose the split, as in Check 16); bold,
 italic and a math fallback (STIX, Computer Modern) belong to that family, and metric-compatible
 clones count as one (Liberation Serif, Nimbus Roman, TeX Gyre Termes and Times all read as Times). Casing and number
 formats stay consistent; units sit in parentheses; text is black or grey, except a direct label
@@ -115,7 +116,7 @@ in its series colour (B6; Nature: no coloured text).
   figure specifications.
 - Measure with `scripts/figure_text_audit.py`: `families`, `math_fonts`, and the size list with
   samples identify roles (`[measured]`).
-- Flag one role at several sizes, tick labels larger than axis labels, a second text family, or
+- Flag one role at several sizes, tick labels larger than axis labels, a second text family without such a split, or
   figure text below the bar (median under 0.8× caption). Minor; text below the
   venue floor is Check 2.
 

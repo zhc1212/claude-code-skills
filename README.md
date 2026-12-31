@@ -268,6 +268,18 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## Figure checks read captions and labels exactly — v1.0.71
+
+Two scripts misread some papers, and two rules of `figure-audit` were too strict. Each script fix has a regression test
+that fails on the old code.
+
+- `paper-figure/scripts/context.py` finds a `\caption` whose brace is on the next line, and a search for `tab:main` no
+  longer returns the text that cites `tab:main-extra`.
+- `figure-audit/scripts/figure_text_audit.py` no longer counts a wrapped caption line that starts with "Table 1." as a
+  new caption.
+- `figure-audit` accepts one font family per figure type when the author chose the split, and asks for a shared axis range
+  only in panels whose values are compared with each other.
+
 ## paper-figure carries its own collision check — v1.0.70
 
 `check_plot.py` called a script of `nature-figure`, an upstream skill, and relied on a fix that had never been committed

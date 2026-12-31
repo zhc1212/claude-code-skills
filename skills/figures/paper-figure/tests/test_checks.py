@@ -349,6 +349,21 @@ Nothing cited here.
         self.assertNotIn("Unrelated drawing", out)
         self.assertNotIn("Nothing cited", out)
 
+    def test_context_label_and_caption_boundaries(self):
+        (self.root / "main.tex").write_text(r"""
+\begin{table}\caption{Own claim.}\label{tab:main}\end{table}
+\begin{table}\caption
+{Split caption cites Table~\ref{tab:main}.}\label{tab:main-extra}\end{table}
+
+Only the longer label (Table~\ref{tab:main-extra}).
+
+A list of both \cref{fig:a, tab:main}.
+""")
+        out = self.run_script("context.py", "main.tex", "tab:main")
+        self.assertIn("Split caption", out)
+        self.assertIn("A list of both", out)
+        self.assertNotIn("Only the longer label", out)
+
 
 if __name__ == "__main__":
     unittest.main()

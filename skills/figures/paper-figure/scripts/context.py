@@ -20,8 +20,8 @@ text, label = load(Path(sys.argv[1])), sys.argv[2]
 floats = list(re.finditer(r"\\begin\{(figure|table)(\*?)\}.*?\\end\{\1\2\}", text, re.S))
 own = next((m[0] for m in floats if "\\label{%s}" % label in m[0]), None) or sys.exit(f"no figure or table labelled {label}")
 print("CAPTION\n" + " ".join(braces(own, own.index("{", own.index("\\caption"))).split()))
-captions = [braces(m[0], c.end() - 1) for m in floats if m[0] != own for c in re.finditer(r"\\caption\*?(?:\[[^\]]*\])?\{", m[0])]
+captions = [braces(m[0], c.end() - 1) for m in floats if m[0] != own for c in re.finditer(r"\\caption\*?\s*(?:\[[^\]]*\])?\s*\{", m[0])]
 for m in reversed(floats): text = text[:m.start()] + text[m.end():]
 for title, parts in (("PARAGRAPHS", re.split(r"\n\s*\n", text)), ("OTHER CAPTIONS", captions)):
-    cite = [" ".join(p.split()) for p in parts if re.search(r"ref\*?\{[^}]*\b%s\b" % re.escape(label), p)]
+    cite = [" ".join(p.split()) for p in parts if re.search(r"ref\*?\{(?:[^}]*,)?\s*%s\s*[,}]" % re.escape(label), p)]
     print(f"\n{title} THAT CITE IT\n" + "\n\n".join(cite or ["(none)"]))

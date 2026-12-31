@@ -141,6 +141,22 @@ def test_appendix_numbers(root):
         "Figure 3", "Figure A2", "Figure A10", "Figure S2"]
 
 
+def test_caption_continuation(root):
+    """A wrapped caption line that starts with "Figure 1." is no new caption; one after a full stop or beside it is."""
+    pdf = root / "continuation.pdf"
+    with fitz.open() as doc:
+        page = doc.new_page()
+        page.insert_text((40, 60), ["Figure 3. These ranks match the control in", "Figure 1. The order reverses.",
+                                    "Figure 2. A second caption."])
+        assert len(page.get_text("blocks")) == 1
+        page = doc.new_page()
+        page.insert_text((40, 60), "Figure 4. Accuracy")
+        page.insert_text((145, 60), "Figure 5. Loss")
+        assert len(page.get_text("blocks")) == 1
+        doc.save(pdf)
+    assert audit(pdf)["document"]["captions_without_graphics"] == ["Figure 2", "Figure 3", "Figure 4", "Figure 5"]
+
+
 def test_stack_boundaries(root):
     pdf = root / "stack.pdf"
     with fitz.open() as doc, fitz.open(root / "figA.pdf") as src:
@@ -210,4 +226,5 @@ if __name__ == "__main__":
         test_attribution(root)
         test_appendix_numbers(root)
         test_stack_boundaries(root)
+        test_caption_continuation(root)
     print("PASS")

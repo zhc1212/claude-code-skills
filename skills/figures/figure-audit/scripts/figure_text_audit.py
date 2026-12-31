@@ -336,6 +336,7 @@ def audit(path, floor):
         graphics = placements(doc, page)
         captions, lines = [], []
         for block in page.get_text("dict")["blocks"]:
+            wrapped = None  # middle of a caption line whose sentence runs on into the line below
             for line in block.get("lines", []):
                 spans = [s for s in line["spans"] if s["text"].strip()]
                 if not spans:
@@ -343,6 +344,11 @@ def audit(path, floor):
                 text = "".join(s["text"] for s in spans)
                 lines.append((fitz.Rect(line["bbox"]), text))
                 label = CAPTION.match(text)
+                if wrapped and line["bbox"][1] > wrapped:
+                    label = None
+                if label or wrapped:
+                    ended = text.rstrip().endswith((".", "!", "?", ")"))
+                    wrapped = None if ended else (line["bbox"][1] + line["bbox"][3]) / 2
                 if label:
                     word = "Table" if label.group(1) == "Table" else "Figure"
                     captions.append({"rect": fitz.Rect(line["bbox"]), "dir": tuple(line["dir"]),
