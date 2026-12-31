@@ -152,9 +152,9 @@ checks, on the contact sheet and the script's figure-set summary.
 
 | Property | Pass | Evidence |
 |---|---|---|
-| Text family | One family across figures (style variants and a math fallback included) | script `main_families` `[measured]` |
+| Text family | One family across figures (style variants and a math fallback included), or one per figure type when the author chose the split, e.g. drawings against plots | script `main_families` `[measured]` |
 | Text sizes by role | Tick labels match tick labels, axis labels match axis labels, across figures | script sizes with samples `[measured]`; a `median_spread` above about 1.5 pt is the trigger to compare roles |
-| Entity mapping | Each method, dataset or condition keeps one colour, marker, line style and name | contact sheet `[guideline]` |
+| Entity mapping | Each method, dataset, condition or role (e.g. trained, frozen) keeps one colour, marker, line style and name | contact sheet `[guideline]` |
 | Comparable quantities | Same units, transforms, axis direction and scale where figures are compared | contact sheet `[guideline]` |
 | Uncertainty | One encoding and one stated definition for the same kind of interval | captions and render `[guideline]` |
 | Line weights and panel labels | Data lines, axes and panel-label style match | zoomed crops `[guideline]` |

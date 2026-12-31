@@ -268,6 +268,23 @@ This repository tracks both the user-level snapshot and the earlier portable wor
 
 Use `USER_CLAUDE.md` for a user-level restore and adapt `workspace/CLAUDE.md` for a project-level setup; see the [snapshot notes](workspace/USER_LEVEL_SYNC.md).
 
+## Figure skills act on what readers stumble on — v1.0.69
+
+A review of one paper's figures asked why earlier checks had passed them. The readers' remarks had been recorded, but no
+rule made anyone act on them, and the figures had been checked one at a time.
+
+- `paper-figure`: a point where half the readers or more stumble, or a lost line of a keep list, is repaired when it is
+  layout or encoding. Otherwise the user hears which one stays and why (`references/reader-checks.md`).
+- `paper-figure` runs Check 16 of `figure-audit` on all figures of the paper after a change. The first sentence of a
+  caption follows from the axis, the equation or a visible comparison, and names the same quantity.
+- `scripts/context.py` also prints the captions of other figures and tables that cite the figure. It used to drop them:
+  for one table it returned 13 of 20 references, and now returns all 20. A new test covers this.
+- `figure-audit`: Design mode adds Check 7 (captions), Check 8 for tables, and Check 16 on the whole set. Check 16 also
+  follows roles such as trained and frozen, and accepts one font per figure type when the author chose it.
+
+The first rules were replayed on earlier versions of the same paper's figures: they flag the faulty ones and leave an
+approved one alone. The later rule changes have not been tried on another paper.
+
 ## defensive-writing-sweep starts from the evidence — v1.0.68
 
 A paper is still a launch, and every candidate now starts from the cell or proof behind the claim it touches.

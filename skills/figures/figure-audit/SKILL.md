@@ -20,7 +20,7 @@ check. It certifies nothing about overlap, encoding or aesthetics.
 ### Design (审美专项)
 Use for “哪些图值得继续改” or a targeted design critique. Freeze and measure as in Phase 1.
 Before reading captions, preserve a first look at each requested crop. Apply Phase 2's contract,
-Checks 3–6, 12, 14, 15 and the exemplar comparison to those figures. Check 16 where relevant.
+Checks 3–7, 12, 14, 15 (and 8 for tables) and the exemplar comparison to those figures, then Check 16 on the whole set.
 Reopen each reported issue. Name the scope and skipped checks. Rank changes by what the reader
 gains, include figures worth keeping and state what to preserve. This limited report cannot
 serve as a Full baseline or certify submission readiness.

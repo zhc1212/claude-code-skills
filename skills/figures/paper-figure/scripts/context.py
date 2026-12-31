@@ -1,4 +1,4 @@
-"""Print what a reviewer reads beside a figure: its caption and every paragraph that cites it.
+"""Print what a reviewer reads beside a figure: its caption and every paragraph or other caption that cites it.
 context.py MAIN.tex LABEL        (\\input files are followed)"""
 import re, sys
 from pathlib import Path
@@ -20,6 +20,8 @@ text, label = load(Path(sys.argv[1])), sys.argv[2]
 floats = list(re.finditer(r"\\begin\{(figure|table)(\*?)\}.*?\\end\{\1\2\}", text, re.S))
 own = next((m[0] for m in floats if "\\label{%s}" % label in m[0]), None) or sys.exit(f"no figure or table labelled {label}")
 print("CAPTION\n" + " ".join(braces(own, own.index("{", own.index("\\caption"))).split()))
+captions = [braces(m[0], c.end() - 1) for m in floats if m[0] != own for c in re.finditer(r"\\caption\*?(?:\[[^\]]*\])?\{", m[0])]
 for m in reversed(floats): text = text[:m.start()] + text[m.end():]
-cite = [" ".join(p.split()) for p in re.split(r"\n\s*\n", text) if re.search(r"ref\*?\{[^}]*\b%s\b" % re.escape(label), p)]
-print("\nPARAGRAPHS THAT CITE IT\n" + "\n\n".join(cite or ["(none)"]))
+for title, parts in (("PARAGRAPHS", re.split(r"\n\s*\n", text)), ("OTHER CAPTIONS", captions)):
+    cite = [" ".join(p.split()) for p in parts if re.search(r"ref\*?\{[^}]*\b%s\b" % re.escape(label), p)]
+    print(f"\n{title} THAT CITE IT\n" + "\n\n".join(cite or ["(none)"]))

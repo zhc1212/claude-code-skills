@@ -337,6 +337,22 @@ class Checks(unittest.TestCase):
         self.assertIn("[FAIL] text-stroke", out)
         self.assertIn("[FAIL] text-text", out)
 
+    def test_context_keeps_citations_in_other_captions(self):
+        (self.root / "main.tex").write_text(r"""
+\begin{table}\caption{Own claim.}\label{tab:main}\end{table}
+\begin{figure}\caption[Short]{These ranks give the \textbf{control} in Table~\ref{tab:main}.}\label{fig:a}\end{figure}
+\begin{figure}\caption{Unrelated drawing.}\label{fig:b}\end{figure}
+
+The gain holds (Table~\ref{tab:main}).
+
+Nothing cited here.
+""")
+        out = self.run_script("context.py", "main.tex", "tab:main")
+        self.assertIn("These ranks give", out)
+        self.assertIn("The gain holds", out)
+        self.assertNotIn("Unrelated drawing", out)
+        self.assertNotIn("Nothing cited", out)
+
 
 if __name__ == "__main__":
     unittest.main()

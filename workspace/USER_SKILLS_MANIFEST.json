@@ -314,7 +314,7 @@
       "name": "figure-audit",
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
-      "installed_skill_sha256": "f2dde28030494a3e1107bff5155aa252fa70c25bf209d45ddc5ba460dee8e7e5"
+      "installed_skill_sha256": "7480211707cc7aba82a5cdfa1ba02ee1dc10bfa2538cdc41b8c1d7e596fb2236"
     },
     {
       "name": "figure-designer",
@@ -672,7 +672,7 @@
       "origin": "own",
       "source": "https://github.com/zhc1212/claude-code-skills",
       "derived_from": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
-      "installed_skill_sha256": "b4a5520b4530b81d48e7c271f585d0bb76fd69a67a496c6c022115b8fea0df35"
+      "installed_skill_sha256": "b5742e5e77889261db11badb4fafddf9ed65dea8bc9b9b0e0d7064c6a4b50f7a"
     },
     {
       "name": "paper-plan",
